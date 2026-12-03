@@ -4,3 +4,5 @@ Disallow: /radarcore
 Disallow: /cockpit
 Disallow: /custos
 Disallow: /longevcore
+
+Sitemap: https://mastercore.app/sitemap.xml
