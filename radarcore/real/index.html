@@ -130,7 +130,8 @@
     <div class="kpis" id="kpis"></div>
 
     <div class="tabs" id="tabs" aria-label="Estado dos registros">
-      <button class="tab on" data-s="all" aria-pressed="true">Todas <span class="tab-count" id="tc-all"></span></button>
+      <button class="tab on" data-s="ativas" aria-pressed="true">Fila ativa <span class="tab-count" id="tc-ativas"></span></button>
+      <button class="tab" data-s="all" aria-pressed="false">Todas <span class="tab-count" id="tc-all"></span></button>
       <button class="tab" data-s="avaliacao" aria-pressed="false">Em avaliação <span class="tab-count" id="tc-avaliacao"></span></button>
       <button class="tab" data-s="fila" aria-pressed="false">Fila <span class="tab-count" id="tc-fila"></span></button>
       <button class="tab" data-s="acompanhamento" aria-pressed="false">Acompanhamento <span class="tab-count" id="tc-acompanhamento"></span></button>
@@ -153,7 +154,7 @@
 <script>
 var HUB='https://master-core-hub.base44.app/api/apps/6ac33e5bd58233f964488e87/functions/radarGate';
 var SES='mc_radar_session', CRED='mc_radar_cred';
-var DATA=null, TAB='all', FILTRO='all';
+var DATA=null, TAB='ativas';
 
 var SESSION_TIMER=null, AUTH_SEQ=0;
 function clearSession(){
@@ -194,15 +195,18 @@ function rowRegistry(it){
   var fields=[['Evidência registrada',it.evidencia],['Próximo tratamento',it.proximo],['Aprovação necessária',it.gate],['Verificado em',it.verificado],['Resultado e limites',it.limite],['Motivo',it.motivo],['Fontes e dossiês',it.fonte]];
   return '<tr class="data-row" tabindex="0" role="button" aria-expanded="false" onclick="toggle(this)"><td class="opp"><b>'+esc(it.iniciativa)+'</b><span class="sub">'+esc(it.id)+' · '+esc(it.titular)+'</span></td><td>'+esc(it.prazo)+'</td><td>'+esc(it.estado)+'</td><td class="chev">▾</td></tr><tr class="detail"><td colspan="4"><div class="det">'+fields.map(function(f){return '<p><span class="lbl">'+esc(f[0])+'</span><br>'+esc(f[1]||'Não informado')+'</p>';}).join('')+'<p>'+sourceLinks(it.fonte)+'</p></div></td></tr>';
 }
+function inView(row,view){
+  return view==='all'||(view==='ativas'?['fila','avaliacao','acompanhamento'].includes(row.grupo):row.grupo===view);
+}
 function render(){
-  var rows=DATA.vektor.registros.filter(function(r){return TAB==='all'||r.grupo===TAB;});
+  var rows=DATA.vektor.registros.filter(function(r){return inView(r,TAB);});
   document.getElementById('tb').innerHTML=rows.map(rowRegistry).join('');
   document.getElementById('empty').style.display=rows.length?'none':'block';
   document.querySelectorAll('tr.data-row').forEach(function(tr){tr.onkeydown=function(event){if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle(tr);}};});
 }
 function counts(){
-  ['all','avaliacao','fila','acompanhamento','nao_priorizadas','descartadas'].forEach(function(g){
-    var n=DATA.vektor.registros.filter(function(r){return g==='all'||r.grupo===g;}).length;
+  ['ativas','all','avaliacao','fila','acompanhamento','nao_priorizadas','descartadas'].forEach(function(g){
+    var n=DATA.vektor.registros.filter(function(r){return inView(r,g);}).length;
     document.getElementById('tc-'+g).textContent='('+n+')';
   });
 }
@@ -213,6 +217,15 @@ function setTab(t){
 }
 document.querySelectorAll('#tabs .tab').forEach(function(b){b.addEventListener('click',function(){setTab(b.getAttribute('data-s'));});});
 
+function freshnessLabel(meta, now){
+  var ts=Date.parse(meta&&meta.atualizado||'');
+  var mode=String(meta&&meta.modo||'').toUpperCase();
+  if(mode==='SINCRONIZADO'&&Number.isFinite(ts)&&ts<=now+60000&&now-ts<=36*3600000)
+    return 'Atualizado pelo piloto Vektor.';
+  if(mode==='SINCRONIZADO'||mode==='DESATUALIZADO')
+    return 'Sincronização atrasada. Exibindo a última leitura confirmada.';
+  return 'Cópia histórica. A atualização automática não está confirmada.';
+}
 async function showRadar(email,cred,seq){
   var response=await callGate(cred,'data');
   if(seq!==AUTH_SEQ)return;
@@ -222,13 +235,11 @@ async function showRadar(email,cred,seq){
   if(!expires||expires<=Date.now())throw Object.assign(new Error('sessao_expirada'),{code:'sessao_expirada'});
   DATA=d;
   document.getElementById('who').textContent='Conta autorizada: '+email;
-  document.getElementById('meta').textContent='Sincronizado do VEKTOR_RADAR em '+(d.meta&&d.meta.atualizado?new Date(d.meta.atualizado).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília)':'data não informada');
+  document.getElementById('meta').textContent='Última leitura confirmada: '+(d.meta&&d.meta.atualizado?new Date(d.meta.atualizado).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília)':'data não informada');
   document.getElementById('kpis').innerHTML=(d.kpis||[]).map(kpiHtml).join('');
   document.getElementById('gen').textContent=d.meta&&d.meta.atualizado||'';
-  var updated=Date.parse(d.meta&&d.meta.atualizado||'');
-  var stale=!Number.isFinite(updated)||Date.now()-updated>86400000;
-  document.getElementById('freshness').textContent=(stale?'Cópia sem sincronização nas últimas 24 horas. ':'Cópia sincronizada do registro oficial. ')+'Atualização pontual; não automática. '+(d.vektor.execucao&&d.vektor.execucao.evidencia||'')+' Estado em avaliação não comprova elegibilidade; prazo informado não comprova inscrição aberta.';
-  counts();render();
+  document.getElementById('freshness').textContent=freshnessLabel(d.meta,Date.now())+' Estado em avaliação não comprova elegibilidade; prazo informado não comprova inscrição aberta.';
+  counts();setTab('ativas');
   document.getElementById('gate').style.display='none';
   document.getElementById('panel').style.display='block';
   document.getElementById('logout').style.display='inline-block';
