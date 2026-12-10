@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agente de IA para WhatsApp: atende e qualifica | AgentCore</title>
+<meta name="description" content="Agente de IA para WhatsApp que responde 24h, qualifica clientes e reativa clientes parados. Veja a demonstração e fale com a AgentCore.">
+<meta name="keywords" content="agente de ia para whatsapp, atendimento automatizado whatsapp, qualificação de leads whatsapp, reativação de clientes, recuperar clientes inativos">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://mastercore.app/agentcore/">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-mastercore-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-mastercore-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/favicon-mastercore-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/brand/favicon-mastercore-512.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="AgentCore · MasterCore">
+<meta property="og:title" content="Agente de IA para WhatsApp: atende e qualifica | AgentCore">
+<meta property="og:description" content="Agente de IA para WhatsApp que responde 24h, qualifica clientes e reativa clientes parados. Veja a demonstração e fale com a AgentCore.">
+<meta property="og:url" content="https://mastercore.app/agentcore/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Agente de IA para WhatsApp: atende e qualifica | AgentCore">
+<meta name="twitter:description" content="Agente de IA para WhatsApp que responde 24h, qualifica clientes e reativa clientes parados. Veja a demonstração e fale com a AgentCore.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Agente de IA para WhatsApp: atendimento e qualificação de leads", "serviceType": "Atendimento automatizado e qualificação de leads no WhatsApp", "description": "Agente de IA no WhatsApp da empresa que responde em segundos, 24 horas por dia, faz as perguntas de qualificação definidas pela empresa e entrega à equipe um resumo de cada contato.", "provider": {"@type": "Organization", "name": "AgentCore (MasterCore)", "url": "https://mastercore.app/"}, "areaServed": "BR", "url": "https://mastercore.app/agentcore/"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Reativação de clientes parados no WhatsApp", "serviceType": "Reativação de clientes inativos por WhatsApp", "description": "Reativação de clientes: agente de IA que chama no WhatsApp da sua empresa os clientes que não voltaram, tira dúvidas de horário e marca na agenda. Piloto de 14 dias sem custo; depois, você só paga pelos atendimentos que aconteceram.", "provider": {"@type": "Organization", "name": "AgentCore (MasterCore)", "url": "https://mastercore.app/"}, "areaServed": "BR", "url": "https://mastercore.app/agentcore/#reativacao"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Outro tipo de agente para WhatsApp", "description": "Agente de IA sob medida para outra conversa que se repete no WhatsApp da sua empresa.", "provider": {"@type": "Organization", "name": "AgentCore (MasterCore)", "url": "https://mastercore.app/"}, "areaServed": "BR"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Onde o agente funciona?", "acceptedAnswer": {"@type": "Answer", "text": "O agente funciona no WhatsApp da sua empresa."}}, {"@type": "Question", "name": "O agente fala em nome da empresa?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, com o tom e as regras que você definir. A sua equipe pode assumir a conversa a qualquer momento."}}, {"@type": "Question", "name": "E os dados dos meus clientes?", "acceptedAnswer": {"@type": "Answer", "text": "Ficam com a sua empresa e são usados só para o atendimento que você contratou. Ninguém recebe mensagem sem ter dado o contato a você, e qualquer pessoa pode pedir para parar."}}, {"@type": "Question", "name": "Quanto custa?", "acceptedAnswer": {"@type": "Answer", "text": "Depende do volume e da oferta. Na reativação, o piloto de 14 dias não tem custo e depois você paga só pelos atendimentos que aconteceram."}}]}</script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root { --accent:#0ea5e9; --accent-hover:#38bdf8; --accent-contrast:#041c32; --accent-text:#38bdf8;
+  --bg:#0a192f; --surface:#10233f; --surface-elevated:#162f52; --text:#f8fafc; --text-muted:#94a3b8;
+  --border:#1e3a5f; --border-accent:rgba(14,165,233,.35); }
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.6; }
+a { color:var(--accent-text); }
+.wrap { max-width:960px; margin:0 auto; padding:0 24px; }
+header { padding:22px 0; border-bottom:1px solid var(--border); }
+header .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.brand { font-weight:800; letter-spacing:-.02em; font-size:1.1rem; color:var(--text); text-decoration:none; white-space:nowrap; }
+.brand span { color:var(--accent-text); }
+.btn { display:inline-block; background:var(--accent); color:var(--accent-contrast); font-weight:700; font-size:1rem; padding:.9rem 2rem; border-radius:8px; text-decoration:none; transition:all .2s ease; border:1px solid var(--accent); cursor:pointer; text-align:center; }
+.btn:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+.btn.sec { background:transparent; color:var(--accent-text); border:1px solid var(--border-accent); }
+.btn.sec:hover { border-color:var(--accent); color:var(--text); background:rgba(14,165,233,.12); }
+.btn.sm { padding:.5rem 1rem; font-size:.9rem; white-space:nowrap; }
+.hero { padding-top:64px; padding-bottom:40px; text-align:center; }
+.badge { display:inline-block; border:1px solid var(--border-accent); color:var(--accent-text); font-size:12px; letter-spacing:2px; padding:6px 16px; border-radius:999px; margin-bottom:24px; text-transform:uppercase; background:rgba(14,165,233,.12); }
+h1 { font-size:clamp(30px,6vw,52px); line-height:1.12; font-weight:800; letter-spacing:-.02em; margin-bottom:18px; }
+h1 em { font-style:normal; color:var(--accent-text); }
+h2 { font-size:clamp(24px,4vw,34px); margin-bottom:12px; line-height:1.2; }
+h3 { font-size:1.15rem; margin-bottom:8px; line-height:1.3; }
+.intro { color:var(--text-muted); font-size:1.05rem; max-width:720px; margin:0 auto 32px; }
+.hero .btns { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+section { padding:48px 0; }
+section > .wrap > h2 { text-align:center; }
+.offers { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:28px; }
+.box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.75rem; display:flex; flex-direction:column; text-align:left; }
+.box .tag { font-size:12px; text-transform:uppercase; letter-spacing:2px; color:var(--accent-text); margin-bottom:10px; }
+.box p { margin-bottom:1rem; color:var(--text-muted); }
+.box .btn { margin-top:auto; align-self:center; }
+ul.lista { list-style:none; padding:0; margin-bottom:1.25rem; }
+ul.lista li { padding:.4rem 0 .4rem 1.6rem; position:relative; color:var(--text-muted); font-size:.95rem; }
+ul.lista li::before { content:"→"; position:absolute; left:0; color:var(--accent-text); }
+.pilot { border:1px solid var(--border-accent); background:rgba(14,165,233,.12); color:var(--text); padding:.7rem 1rem; border-radius:8px; margin-bottom:1rem; font-weight:600; }
+.demo-wrap { display:flex; justify-content:center; margin-top:24px; }
+.note { font-size:.85rem; color:var(--text-muted); text-align:center; margin-top:14px; }
+.cmp { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:24px 0; }
+.cmp div { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.25rem; color:var(--text-muted); font-size:.95rem; }
+.cmp b { color:var(--text); }
+.quote { font-size:1.15rem; font-weight:700; color:var(--accent-text); max-width:760px; margin:0 auto; text-align:center; }
+ol.steps { max-width:720px; margin:0 auto; padding-left:1.4rem; color:var(--text-muted); }
+ol.steps li { margin-bottom:.6rem; font-size:1.02rem; padding-left:.3rem; }
+details { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:0 auto 10px; max-width:760px; }
+summary { cursor:pointer; font-weight:600; }
+details p { margin:10px 0 0; color:var(--text-muted); }
+.mailbtns { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:24px; }
+.mailopt { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.5rem; text-align:center; }
+#contato .mailopt .offer-title { font-size:1.15rem; font-weight:700; line-height:1.3; margin:0 0 14px; letter-spacing:normal; text-align:center; padding:0; text-indent:0; }
+.mailopt .note { margin-top:12px; }
+.legal { font-size:.78rem; color:var(--text-muted); max-width:640px; margin:1.5rem auto 0; text-align:center; }
+.legal a { color:var(--text-muted); }
+footer { border-top:1px solid var(--border); padding:24px 0; font-size:.85rem; color:var(--text-muted); text-align:center; }
+footer a { color:var(--text-muted); }
+.pol { max-width:760px; margin:0 auto; padding:48px 24px 56px; }
+.pol h1 { font-size:clamp(28px,5vw,40px); margin-bottom:20px; }
+.pol p { margin-bottom:1rem; color:var(--text-muted); }
+.pol p.upd { font-size:.9rem; }
+.pol .back { display:inline-block; margin-top:12px; }
+.exemplo { font-size:.92rem; color:var(--text-muted); border-left:3px solid var(--border-accent); padding-left:.8rem; }
+.mailopt-txt { color:var(--text-muted); font-size:.95rem; margin:0 0 16px; }
+.mailthird { display:flex; justify-content:center; margin-top:20px; }
+.mailthird .mailopt { width:calc((100% - 20px) / 2); }
+#contato h2, #contato .intro { text-align:center; margin-left:auto; margin-right:auto; padding-left:0; padding-right:0; text-indent:0; }
+@media (max-width:760px) { .mailthird .mailopt { width:100%; } }
+.outro-agente { text-align:center; font-size:.8rem; padding:0 16px 22px; }
+.outro-agente a { color:var(--text-muted); text-decoration:underline; text-underline-offset:3px; }
+.outro-agente a:hover { color:var(--accent-text); }
+.phone .optout { align-self:center; font-size:11.5px; color:var(--text-muted); text-align:center; padding:4px 0; opacity:.85; }
+.phone .card .card-tx { display:block; font-size:11.5px; color:var(--text-muted); margin-top:6px; line-height:1.3; }
+.phone .card-react { grid-column:1 / -1; }
+.phone .msg.user.typing span { background:rgba(4,28,50,.55); }
+.phone { width:100%; max-width:420px; background:#0d1b33; border:1px solid var(--border); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; height:640px; max-height:85vh; text-align:left; }
+.phone .banner { background:var(--surface-elevated); color:var(--text-muted); font-size:12px; text-align:center; padding:6px 8px; }
+.phone .hdr { background:var(--surface); border-bottom:1px solid var(--border); color:var(--text); display:flex; align-items:center; gap:10px; padding:10px 12px; }
+.phone .avatar { width:40px; height:40px; border-radius:50%; background:var(--surface-elevated); border:1px solid var(--border-accent); display:flex; align-items:center; justify-content:center; font-size:22px; }
+.phone .hdr .name { font-weight:600; }
+.phone .hdr .sub { font-size:12px; color:var(--text-muted); }
+.phone .hdr .back { background:none; border:none; color:var(--accent-text); font-size:22px; cursor:pointer; padding:0 4px; }
+.phone .chat { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:6px; background:var(--bg); }
+.phone .msg { max-width:82%; padding:7px 10px 5px; border-radius:8px; font-size:14.5px; line-height:1.35; white-space:pre-wrap; word-wrap:break-word; }
+.phone .bot { background:var(--surface-elevated); color:var(--text); align-self:flex-start; border-top-left-radius:0; }
+.phone .user { background:var(--accent); color:var(--accent-contrast); align-self:flex-end; border-top-right-radius:0; }
+.phone .time { display:block; text-align:right; font-size:10.5px; opacity:.7; margin-top:2px; }
+.phone .typing span { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--text-muted); margin:0 1px; animation:b 1s infinite; }
+.phone .typing span:nth-child(2){ animation-delay:.15s; } .phone .typing span:nth-child(3){ animation-delay:.3s; }
+@keyframes b { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-4px)} }
+.phone .opts { display:flex; flex-wrap:wrap; gap:6px; align-self:flex-start; margin:2px 0 4px; }
+.phone .opts button { background:transparent; border:1px solid var(--border-accent); color:var(--accent-text); border-radius:8px; padding:7px 13px; font-size:14px; cursor:pointer; }
+.phone .opts button:hover { background:rgba(14,165,233,.12); }
+.phone .composer { display:flex; gap:8px; padding:8px; background:var(--surface); border-top:1px solid var(--border); }
+.phone .composer input { flex:1; min-width:0; background:#0d1b33; border:1px solid var(--border); border-radius:8px; padding:11px 14px; font-size:15px; color:var(--text); outline:none; }
+.phone .composer input:focus { border-color:var(--border-accent); }
+.phone .composer button { width:46px; border:none; border-radius:8px; background:var(--accent); color:var(--accent-contrast); font-size:18px; cursor:pointer; }
+.phone .menu { padding:18px 16px; overflow-y:auto; }
+.phone .menu h3 { font-size:18px; margin:6px 0 4px; }
+.phone .menu p { color:var(--text-muted); font-size:14px; margin:4px 0 14px; }
+.phone .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.phone .card { background:var(--surface-elevated); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:16px 10px; font-size:15px; cursor:pointer; text-align:center; }
+.phone .card:hover { border-color:var(--accent); }
+.phone .card .ic { font-size:30px; display:block; margin-bottom:6px; }
+.phone .lead { align-self:flex-start; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:10px 12px; font-size:14px; max-width:92%; }
+.phone .lead h3 { margin:0 0 6px; font-size:14px; color:var(--accent-text); }
+.phone .lead table { border-collapse:collapse; } .phone .lead td { padding:2px 6px 2px 0; vertical-align:top; } .phone .lead td:first-child { color:var(--text-muted); }
+.phone .cta { align-self:stretch; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; font-size:14px; }
+.phone .cta .btns { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+.phone .cta button { background:var(--accent); color:var(--accent-contrast); border:1px solid var(--accent); border-radius:8px; padding:9px 16px; font-size:14px; font-weight:700; cursor:pointer; }
+.phone .cta button.sec { background:transparent; color:var(--accent-text); border-color:var(--border-accent); }
+.wrap-wide { max-width:1080px; }
+.demos { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:28px; align-items:stretch; }
+.demo-col { display:flex; flex-direction:column; min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 20px 18px; }
+.demo-title { text-align:center; font-size:1.3rem; margin-bottom:6px; }
+.demo-sub { text-align:center; color:var(--text-muted); font-size:.95rem; min-height:3.2em; margin:0 0 4px; }
+.demo-col .demo-wrap { flex:1; display:flex; }
+.demo-col .phone { flex:1; max-width:none; height:640px; max-height:none; }
+.demo-col .r-chat { display:flex; flex-direction:column; }
+.demo-actions { display:flex; justify-content:center; margin-top:12px; min-height:44px; }
+.demo-actions .btn { padding:.55rem 1.3rem; font-size:.92rem; }
+.demo-actions .btn[hidden] { visibility:hidden; display:inline-block; }
+@media (max-width:800px) { .demos { grid-template-columns:1fr; gap:20px; } .demo-sub { min-height:0; } }
+@media (max-width:760px) { .offers,.cmp,.mailbtns { grid-template-columns:1fr; } .hero { padding-top:44px; padding-bottom:28px; } section { padding:36px 0; } }
+@media (max-width:420px) { .wrap,.pol { padding-left:16px; padding-right:16px; } .brand { font-size:1rem; } header { padding:16px 0; } .btn.sm { padding:.45rem .85rem; font-size:.85rem; } .btn { padding:.85rem 1.4rem; } .box,.mailopt { padding:1.25rem; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/">Master<span>Core</span> · AgentCore</a><a class="btn sm" href="#contato">Contato</a></div></header>
+<main>
+<div class="wrap hero">
+<h1>Agente de IA no WhatsApp que atende, qualifica e <em>traz clientes de volta</em></h1>
+<p class="intro">A AgentCore, da MasterCore, coloca um agente no WhatsApp da sua empresa. Ele responde em segundos, faz as perguntas que a sua equipe faria e passa para ela só o contato pronto para fechar.</p>
+<div class="btns"><a class="btn" href="#contato">Falar com a AgentCore</a><a class="btn sec" href="#demo">Ver a demonstração</a></div>
+</div>
+
+<section id="ofertas"><div class="wrap">
+<h2>Duas formas de começar</h2>
+<div class="offers">
+<article class="box" id="atendimento">
+<div class="tag">Oferta 1 · Agente de IA para WhatsApp</div>
+<h3>Atendimento 24 horas, sem fila, e qualificação de leads antes de chegar ao seu time</h3>
+<p>Para empresas que recebem muita mensagem e perdem cliente esperando resposta.</p>
+<ul class="lista"><li>Responde a qualquer hora, com o tom e as regras da sua empresa</li><li>Faz as perguntas de qualificação que você definir</li><li>Entrega à sua equipe um resumo de cada contato: quem é, o que quer e quando</li><li>A sua equipe vê tudo e assume a conversa quando quiser</li></ul>
+<a class="btn sec" href="#demo">Ver a demonstração do meu setor</a>
+</article>
+<article class="box" id="reativacao">
+<div class="tag">Oferta 2 · Reativação de clientes</div>
+<h3>Reativação de clientes parados</h3>
+<p>Para qualquer negócio com uma lista de clientes que vieram uma vez e não voltaram: clínica, salão, academia, oficina, escola.</p>
+<ul class="lista"><li>O agente chama esses clientes no WhatsApp da sua empresa, um a um, pelo nome e pelo último atendimento</li><li>Tira dúvidas de horário, marca direto na agenda e lembra na véspera</li><li>Só fala com quem já é cliente e deu o contato à sua empresa, com mensagens no tom e nas regras que você define e a opção "parar de receber" em toda conversa, dentro da LGPD</li><li>Não fala de procedimento nem de resultado: dúvida técnica vai para a sua equipe</li></ul>
+<p class="exemplo"><b>Exemplo:</b> uma clínica ou um salão com centenas de clientes que não voltam há meses. O agente chama cada um, responde e marca o horário. A equipe só atende quem marcou.</p>
+<div class="pilot">Piloto de 14 dias sem custo. Depois, você só paga pelos atendimentos que aconteceram.</div>
+<a class="btn" href="mailto:contato@mastercore.app?subject=AgentCore%20-%20reativa%C3%A7%C3%A3o">Quero o piloto de 14 dias</a>
+</article>
+</div></div></section>
+
+<section id="demo"><div class="wrap wrap-wide">
+<h2>Veja como o agente atenderia os seus clientes</h2>
+<div class="demos">
+<div class="demo-col" id="demo-atendimento">
+<h3 class="demo-title">Atendimento</h3>
+<p class="demo-sub">Escolha o seu setor e converse como se fosse um cliente da sua empresa. No fim, você vê o resumo que a sua equipe recebe.</p>
+<div class="demo-wrap">
+  <div class="phone">
+    <div class="banner">DEMONSTRAÇÃO AgentCore · conversa simulada · nada é enviado ou salvo</div>
+    <div class="hdr">
+      <button class="back" id="back" title="Trocar setor" style="display:none">‹</button>
+      <div class="avatar" id="av">🤖</div>
+      <div><div class="name" id="title">AgentCore</div><div class="sub" id="sub">assistente virtual · responde em segundos</div></div>
+    </div>
+    <div id="menu" class="menu">
+      <h3>Escolha o seu setor</h3>
+      <p>Escolha o seu setor. Você vai conversar como se fosse um cliente da sua empresa, e o agente responde, faz as perguntas de qualificação e passa o contato para a sua equipe.</p>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="chat" id="chat" style="display:none"></div>
+    <div class="composer" id="composer" style="display:none">
+      <input id="inp" placeholder="Mensagem" autocomplete="off">
+      <button id="send" aria-label="Enviar">➤</button>
+    </div>
+  </div>
+</div>
+<p class="note" id="demo-note">Conversa simulada. Nada é enviado ou salvo. Empresas, horários e valores são fictícios.</p>
+</div>
+<div class="demo-col" id="demo-reativacao">
+<h3 class="demo-title">Reativação de clientes parados</h3>
+<p class="demo-sub">Veja o agente chamando de volta um cliente que sumiu, até marcar o horário.</p>
+<div class="demo-wrap">
+  <div class="phone" id="react-phone">
+    <div class="banner">DEMONSTRAÇÃO AgentCore · conversa simulada · nada é enviado ou salvo</div>
+    <div class="hdr">
+      <div class="avatar">💇</div>
+      <div><div class="name">Espaço Lumi</div><div class="sub">online · assistente virtual</div></div>
+    </div>
+    <div class="chat r-chat" id="r-chat"></div>
+  </div>
+</div>
+<div class="demo-actions"><button type="button" class="btn sec" id="r-again" hidden>Ver de novo</button></div>
+<p class="note">Conversa simulada. Nada é enviado ou salvo. Empresa, nome e horários são fictícios.</p>
+</div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Por que não é mais um robô de WhatsApp</h2>
+<div class="cmp">
+<div><b>Robô comum</b> espera o cliente chamar e responde com menu. O agente da AgentCore conversa, entende e, na reativação, vai atrás de quem sumiu.</div>
+<div><b>Robô comum</b> entrega conversas. A gente entrega contato qualificado e horário marcado.</div>
+<div><b>Robô comum</b> é instalado e esquecido. Aqui a sua equipe acompanha cada conversa e assume quando quiser.</div>
+</div>
+<p class="quote">Não é um robô de atendimento. É alguém respondendo e chamando de volta os clientes que você já conquistou.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>Como funciona</h2>
+<ol class="steps"><li>Conversa de 15 minutos: entendemos o seu atendimento e as suas regras</li><li>Montamos o agente no WhatsApp da sua empresa, com o seu tom</li><li>Sua equipe testa antes de ir ao ar</li><li>Você acompanha cada contato e ajusta com a gente</li></ol>
+</div></section>
+
+<section id="faq"><div class="wrap">
+<h2>Perguntas frequentes</h2>
+<details><summary>Onde o agente funciona?</summary><p>O agente funciona no WhatsApp da sua empresa.</p></details>
+<details><summary>O agente fala em nome da empresa?</summary><p>Sim, com o tom e as regras que você definir. A sua equipe pode assumir a conversa a qualquer momento.</p></details>
+<details><summary>E os dados dos meus clientes?</summary><p>Ficam com a sua empresa e são usados só para o atendimento que você contratou. Ninguém recebe mensagem sem ter dado o contato a você, e qualquer pessoa pode pedir para parar.</p></details>
+<details><summary>Quanto custa?</summary><p>Depende do volume e da oferta. Na reativação, o piloto de 14 dias não tem custo e depois você paga só pelos atendimentos que aconteceram.</p></details>
+</div></section>
+
+<section id="contato"><div class="wrap">
+<h2>Quer ver isso no WhatsApp da sua empresa?</h2>
+<p class="intro">Escolha a oferta e fale com a gente. O e-mail já sai com o assunto certo. Se preferir, escreva direto para <a href="mailto:contato@mastercore.app">contato@mastercore.app</a>.</p>
+<div class="mailbtns">
+<div class="mailopt"><h2 class="offer-title">Atendimento e qualificação</h2><a class="btn" href="mailto:contato@mastercore.app?subject=AgentCore%20-%20atendimento">Fale com a gente</a><p class="note">Respondemos o quanto antes.</p></div>
+<div class="mailopt"><h2 class="offer-title">Reativação de clientes parados</h2><a class="btn" href="mailto:contato@mastercore.app?subject=AgentCore%20-%20reativa%C3%A7%C3%A3o">Fale com a gente</a><p class="note">Respondemos o quanto antes.</p></div>
+</div>
+<div class="mailthird"><div class="mailopt"><h2 class="offer-title">Outro tipo de agente</h2><p class="mailopt-txt">Tem outra conversa no WhatsApp que se repete todo dia? A gente monta o agente para ela.</p><a class="btn" href="mailto:contato@mastercore.app?subject=AgentCore%20-%20outro%20agente">Fale com a gente</a><p class="note">Respondemos o quanto antes.</p></div></div>
+<p class="legal">Como tratamos o seu contato: <a href="/agentcore/privacidade/">aviso de privacidade</a>.</p>
+</div></section>
+</main>
+<footer><div class="wrap">AgentCore é uma empresa do Grupo MasterCore · <a href="mailto:contato@mastercore.app">contato@mastercore.app</a></div></footer>
+<script>
+// AgentCore – roteiros da demo do agente WhatsApp (6 setores)
+// Motor de conversa determinístico: sem IA externa, sem custo, sem envio de mensagens.
+const SECTORS = {
+  agro: {
+    label: "Agronegócio", icon: "🌾", business: "Revenda Agro Demo",
+    start: "saudacao",
+    handoff: "um consultor da revenda",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Revenda Agro Demo. 👋", "Respondo na hora, a qualquer hora do dia. Como posso ajudar?"],
+        options: [["Quero cotar insumos", "insumos"], ["Procuro máquina ou implemento", "maquina"], ["Quero falar com um consultor técnico", "consultor"]] },
+      insumos: { bot: ["Certo! Para qual cultura é?"], options: [["Soja", "cult_soja"], ["Milho", "cult_milho"], ["Outra cultura", "cult_outra"]] },
+      cult_soja: { bot: [], next: "area", save: ["Cultura", "Soja"] },
+      cult_milho: { bot: [], next: "area", save: ["Cultura", "Milho"] },
+      cult_outra: { bot: ["Qual cultura?"], input: "Cultura", next: "area" },
+      maquina: { bot: ["Ótimo. Que tipo de máquina você procura?"], options: [["Trator", "maq_trator"], ["Pulverizador", "maq_pulv"], ["Colheitadeira", "maq_colh"], ["Implemento", "maq_impl"]] },
+      maq_trator: { bot: [], next: "novo_usado", save: ["Interesse", "Trator"] },
+      maq_pulv: { bot: [], next: "novo_usado", save: ["Interesse", "Pulverizador"] },
+      maq_colh: { bot: [], next: "novo_usado", save: ["Interesse", "Colheitadeira"] },
+      maq_impl: { bot: [], next: "novo_usado", save: ["Interesse", "Implemento"] },
+      novo_usado: { bot: ["Você procura nova ou seminova?"], options: [["Nova", "nu_nova"], ["Seminova", "nu_semi"], ["Tanto faz", "nu_tanto"]] },
+      nu_nova: { bot: [], next: "prazo_compra", save: ["Condição", "Nova"] },
+      nu_semi: { bot: [], next: "prazo_compra", save: ["Condição", "Seminova"] },
+      nu_tanto: { bot: [], next: "prazo_compra", save: ["Condição", "Tanto faz"] },
+      prazo_compra: { bot: ["Para quando você precisa?"], options: [["Nesta safra", "pc1"], ["Na próxima safra", "pc2"], ["Só pesquisando", "pc3"]] },
+      pc1: { bot: [], next: "regiao", save: ["Prazo", "Nesta safra"] },
+      pc2: { bot: [], next: "regiao", save: ["Prazo", "Próxima safra"] },
+      pc3: { bot: [], next: "regiao", save: ["Prazo", "Só pesquisando"] },
+      consultor: { bot: ["Posso encaminhar. Qual é o tema?"], input: "Tema", next: "regiao" },
+      area: { bot: ["Qual o tamanho aproximado da área, em hectares?"], input: "Área (ha)", next: "regiao" },
+      regiao: { bot: ["Em qual cidade ou região fica a propriedade?"], input: "Região", next: "contato" },
+      contato: { bot: ["Obrigado! Qual o seu nome, para o consultor te chamar?"], input: "Nome", next: "fim" }
+    }
+  },
+  solar: {
+    label: "Energia solar", icon: "☀️", business: "Solar Demo Energia",
+    start: "saudacao",
+    handoff: "um especialista em energia solar",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Solar Demo Energia. 👋", "Posso montar as informações para o seu orçamento agora mesmo. O imóvel é..."],
+        options: [["Residência", "t_res"], ["Comércio ou empresa", "t_com"], ["Propriedade rural", "t_rural"]] },
+      t_res: { bot: [], next: "conta", save: ["Tipo de imóvel", "Residência"] },
+      t_com: { bot: [], next: "conta", save: ["Tipo de imóvel", "Comércio/empresa"] },
+      t_rural: { bot: [], next: "conta", save: ["Tipo de imóvel", "Rural"] },
+      conta: { bot: ["Quanto vem, em média, a sua conta de luz por mês?"],
+        options: [["Até R$ 300", "c1"], ["R$ 300 a R$ 800", "c2"], ["R$ 800 a R$ 2.000", "c3"], ["Acima de R$ 2.000", "c4"]] },
+      c1: { bot: [], next: "dono", save: ["Conta média", "Até R$ 300"] },
+      c2: { bot: [], next: "dono", save: ["Conta média", "R$ 300 a 800"] },
+      c3: { bot: [], next: "dono", save: ["Conta média", "R$ 800 a 2.000"] },
+      c4: { bot: [], next: "dono", save: ["Conta média", "Acima de R$ 2.000"] },
+      dono: { bot: ["O imóvel é próprio?"], options: [["Sim", "d1"], ["Não, é alugado", "d2"]] },
+      d1: { bot: [], next: "prazo", save: ["Imóvel próprio", "Sim"] },
+      d2: { bot: ["Entendi. Em imóvel alugado, vale conversar com um especialista sobre as opções."], next: "prazo", save: ["Imóvel próprio", "Alugado"] },
+      prazo: { bot: ["Quando você pretende instalar?"], options: [["Nos próximos 3 meses", "p1"], ["Em até 6 meses", "p2"], ["Só quero entender", "p3"]] },
+      p1: { bot: [], next: "cidade", save: ["Prazo", "Até 3 meses"] },
+      p2: { bot: [], next: "cidade", save: ["Prazo", "Até 6 meses"] },
+      p3: { bot: [], next: "cidade", save: ["Prazo", "Só entender"] },
+      cidade: { bot: ["Em qual cidade fica o imóvel?"], input: "Cidade", next: "contato" },
+      contato: { bot: ["Perfeito! Qual o seu nome?"], input: "Nome", next: "fim" }
+    }
+  },
+  odonto: {
+    label: "Clínicas odontológicas", icon: "🦷", business: "Clínica Odonto Demo",
+    start: "saudacao",
+    handoff: "a recepção da clínica",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Clínica Odonto Demo. 😊", "Posso ajudar a agendar uma avaliação ou tirar dúvidas sobre horários e convênios. O que você precisa?"],
+        options: [["Quero agendar uma avaliação", "agendar"], ["Dúvida sobre horários ou convênios", "duvida"], ["Estou com dor", "dor"]] },
+      duvida: { bot: ["Atendemos de segunda a sexta, das 8h às 19h, e aos sábados, das 8h às 12h (horários de exemplo da demo).", "Sobre convênios: a recepção confirma a cobertura do seu plano. Quer que eu encaminhe seu contato?"],
+        options: [["Sim, quero agendar", "agendar"], ["Obrigado, só isso", "so_isso"]] },
+      so_isso: { bot: ["Por nada! Quando precisar, é só chamar aqui. 🙂"], end: true },
+      dor: { bot: ["Sinto muito que você esteja com dor. Não posso avaliar sintomas por aqui, mas posso pedir para a recepção te retornar com prioridade para uma avaliação.", "Se a dor for forte ou vier com inchaço no rosto, febre ou dificuldade para engolir, procure um pronto atendimento."],
+        options: [["Quero que a recepção me retorne", "dor_ret"], ["Prefiro agendar outro dia", "agendar"]] },
+      dor_ret: { bot: [], next: "contato", save: ["Pedido", "Retorno com prioridade (relatou dor)"] },
+      agendar: { bot: ["Ótimo! É a sua primeira vez na clínica?"], options: [["Sim, primeira vez", "p1"], ["Já sou paciente", "p2"]] },
+      p1: { bot: [], next: "motivo", save: ["Paciente", "Primeira vez"] },
+      p2: { bot: [], next: "motivo", save: ["Paciente", "Já é paciente"] },
+      motivo: { bot: ["O que você procura?"], options: [["Avaliação geral / limpeza", "m1"], ["Aparelho / alinhadores", "m2"], ["Clareamento", "m3"], ["Outro", "m4"]] },
+      m1: { bot: [], next: "periodo", save: ["Interesse", "Avaliação geral / limpeza"] },
+      m2: { bot: [], next: "periodo", save: ["Interesse", "Aparelho / alinhadores"] },
+      m3: { bot: [], next: "periodo", save: ["Interesse", "Clareamento"] },
+      m4: { bot: [], next: "periodo", save: ["Interesse", "Outro"] },
+      periodo: { bot: ["Qual o melhor período para você?"], options: [["Manhã", "pe1"], ["Tarde", "pe2"], ["Sábado", "pe3"]] },
+      pe1: { bot: [], next: "convenio", save: ["Período", "Manhã"] },
+      pe2: { bot: [], next: "convenio", save: ["Período", "Tarde"] },
+      pe3: { bot: [], next: "convenio", save: ["Período", "Sábado"] },
+      convenio: { bot: ["Você vai usar convênio ou particular?"], options: [["Convênio", "cv1"], ["Particular", "cv2"], ["Não sei ainda", "cv3"]] },
+      cv1: { bot: [], next: "contato", save: ["Pagamento", "Convênio"] },
+      cv2: { bot: [], next: "contato", save: ["Pagamento", "Particular"] },
+      cv3: { bot: [], next: "contato", save: ["Pagamento", "Não sabe"] },
+      contato: { bot: ["Certo! Qual o seu nome?"], input: "Nome", next: "fim" }
+    }
+  },
+  estetica: {
+    label: "Clínicas de estética", icon: "✨", business: "Clínica Estética Demo",
+    start: "saudacao",
+    handoff: "a recepção da clínica",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Clínica Estética Demo. ✨", "Posso ajudar a agendar uma avaliação ou explicar como funcionam nossos atendimentos. Como posso ajudar?"],
+        options: [["Quero agendar uma avaliação", "agendar"], ["Quero saber como funciona", "como"]] },
+      como: { bot: ["Funciona assim: você agenda uma avaliação, conversa com a profissional sobre o que deseja e ela explica as opções indicadas para o seu caso.", "Cada pessoa é diferente, então a indicação é sempre feita na avaliação, pela profissional."],
+        options: [["Quero agendar", "agendar"], ["Obrigado, só isso", "so_isso"]] },
+      so_isso: { bot: ["Por nada! Quando quiser, é só chamar. 🙂"], end: true },
+      agendar: { bot: ["Que bom! Qual área te interessa?"], options: [["Facial", "a1"], ["Corporal", "a2"], ["Capilar", "a3"], ["Ainda não sei", "a4"]] },
+      a1: { bot: [], next: "primeira", save: ["Área", "Facial"] },
+      a2: { bot: [], next: "primeira", save: ["Área", "Corporal"] },
+      a3: { bot: [], next: "primeira", save: ["Área", "Capilar"] },
+      a4: { bot: [], next: "primeira", save: ["Área", "Ainda não sabe"] },
+      primeira: { bot: ["É a sua primeira vez na clínica?"], options: [["Sim", "pr1"], ["Já sou cliente", "pr2"]] },
+      pr1: { bot: [], next: "periodo", save: ["Cliente", "Primeira vez"] },
+      pr2: { bot: [], next: "periodo", save: ["Cliente", "Já é cliente"] },
+      periodo: { bot: ["Qual o melhor período para a avaliação?"], options: [["Manhã", "pe1"], ["Tarde", "pe2"], ["Noite", "pe3"], ["Sábado", "pe4"]] },
+      pe1: { bot: [], next: "contato", save: ["Período", "Manhã"] },
+      pe2: { bot: [], next: "contato", save: ["Período", "Tarde"] },
+      pe3: { bot: [], next: "contato", save: ["Período", "Noite"] },
+      pe4: { bot: [], next: "contato", save: ["Período", "Sábado"] },
+      contato: { bot: ["Perfeito! Qual o seu nome?"], input: "Nome", next: "fim" }
+    }
+  },
+  imob: {
+    label: "Imobiliárias", icon: "🏠", business: "Imobiliária Demo",
+    start: "saudacao",
+    handoff: "um corretor",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Imobiliária Demo. 🏠", "Posso te ajudar a encontrar o imóvel certo ou avaliar o seu. O que você procura?"],
+        options: [["Quero comprar", "obj_c"], ["Quero alugar", "obj_a"], ["Quero vender ou anunciar meu imóvel", "obj_v"]] },
+      obj_c: { bot: [], next: "tipo", save: ["Objetivo", "Comprar"] },
+      obj_a: { bot: [], next: "tipo", save: ["Objetivo", "Alugar"] },
+      obj_v: { bot: ["Certo! Que tipo de imóvel você quer vender ou anunciar?"], options: [["Apartamento", "v1"], ["Casa", "v2"], ["Terreno", "v3"], ["Comercial", "v4"]] },
+      v1: { bot: [], next: "bairro", save: ["Tipo", "Apartamento (venda)"] },
+      v2: { bot: [], next: "bairro", save: ["Tipo", "Casa (venda)"] },
+      v3: { bot: [], next: "bairro", save: ["Tipo", "Terreno (venda)"] },
+      v4: { bot: [], next: "bairro", save: ["Tipo", "Comercial (venda)"] },
+      tipo: { bot: ["Que tipo de imóvel?"], options: [["Apartamento", "t1"], ["Casa", "t2"], ["Terreno", "t3"], ["Comercial", "t4"]] },
+      t1: { bot: [], next: "bairro", save: ["Tipo", "Apartamento"] },
+      t2: { bot: [], next: "bairro", save: ["Tipo", "Casa"] },
+      t3: { bot: [], next: "bairro", save: ["Tipo", "Terreno"] },
+      t4: { bot: [], next: "bairro", save: ["Tipo", "Comercial"] },
+      bairro: { bot: ["Em qual bairro ou região?"], input: "Região", next: "valor" },
+      valor: { bot: ["Qual a faixa de valor que você tem em mente?"],
+        options: [["Até R$ 300 mil", "f1"], ["R$ 300 a 600 mil", "f2"], ["R$ 600 mil a 1 milhão", "f3"], ["Acima de R$ 1 milhão", "f4"]] },
+      f1: { bot: [], next: "quartos", save: ["Faixa de valor", "Até R$ 300 mil"] },
+      f2: { bot: [], next: "quartos", save: ["Faixa de valor", "R$ 300 a 600 mil"] },
+      f3: { bot: [], next: "quartos", save: ["Faixa de valor", "R$ 600 mil a 1 milhão"] },
+      f4: { bot: [], next: "quartos", save: ["Faixa de valor", "Acima de R$ 1 milhão"] },
+      quartos: { bot: ["Quantos quartos?"], options: [["1", "q1"], ["2", "q2"], ["3 ou mais", "q3"], ["Não se aplica", "q4"]] },
+      q1: { bot: [], next: "prazo", save: ["Quartos", "1"] },
+      q2: { bot: [], next: "prazo", save: ["Quartos", "2"] },
+      q3: { bot: [], next: "prazo", save: ["Quartos", "3 ou mais"] },
+      q4: { bot: [], next: "prazo", save: ["Quartos", "Não se aplica"] },
+      prazo: { bot: ["Para quando?"], options: [["O quanto antes", "p1"], ["Em até 3 meses", "p2"], ["Só pesquisando", "p3"]] },
+      p1: { bot: [], next: "contato", save: ["Prazo", "O quanto antes"] },
+      p2: { bot: [], next: "contato", save: ["Prazo", "Até 3 meses"] },
+      p3: { bot: [], next: "contato", save: ["Prazo", "Só pesquisando"] },
+      contato: { bot: ["Ótimo! Qual o seu nome, para o corretor te chamar?"], input: "Nome", next: "fim" }
+    }
+  },
+  carros: {
+    label: "Lojas de carros", icon: "🚗", business: "Veículos Demo",
+    start: "saudacao",
+    handoff: "um vendedor",
+    steps: {
+      saudacao: { bot: ["Olá! Aqui é o assistente virtual da Veículos Demo. 🚗", "Posso te ajudar a encontrar um carro ou avaliar o seu na troca. O que você procura?"],
+        options: [["Quero comprar um carro", "comprar"], ["Quero vender meu carro", "vender"], ["Quero trocar meu carro", "trocar"]] },
+      comprar: { bot: [], next: "categoria", save: ["Objetivo", "Comprar"] },
+      trocar: { bot: [], next: "categoria", save: ["Objetivo", "Trocar"] },
+      vender: { bot: ["Certo! Qual o modelo e o ano do seu carro?"], input: "Carro para venda", next: "contato" },
+      categoria: { bot: ["Que tipo de carro você procura?"], options: [["Hatch", "c1"], ["Sedã", "c2"], ["SUV", "c3"], ["Picape", "c4"], ["Ainda não sei", "c5"]] },
+      c1: { bot: [], next: "faixa", save: ["Categoria", "Hatch"] },
+      c2: { bot: [], next: "faixa", save: ["Categoria", "Sedã"] },
+      c3: { bot: [], next: "faixa", save: ["Categoria", "SUV"] },
+      c4: { bot: [], next: "faixa", save: ["Categoria", "Picape"] },
+      c5: { bot: [], next: "faixa", save: ["Categoria", "Ainda não sabe"] },
+      faixa: { bot: ["Qual a faixa de preço?"], options: [["Até R$ 60 mil", "f1"], ["R$ 60 a 100 mil", "f2"], ["R$ 100 a 180 mil", "f3"], ["Acima de R$ 180 mil", "f4"]] },
+      f1: { bot: [], next: "pagto", save: ["Faixa de preço", "Até R$ 60 mil"] },
+      f2: { bot: [], next: "pagto", save: ["Faixa de preço", "R$ 60 a 100 mil"] },
+      f3: { bot: [], next: "pagto", save: ["Faixa de preço", "R$ 100 a 180 mil"] },
+      f4: { bot: [], next: "pagto", save: ["Faixa de preço", "Acima de R$ 180 mil"] },
+      pagto: { bot: ["Como pretende pagar?"], options: [["À vista", "pg1"], ["Financiado", "pg2"], ["Com carro na troca", "pg3"]] },
+      pg1: { bot: [], next: "prazo", save: ["Pagamento", "À vista"] },
+      pg2: { bot: [], next: "prazo", save: ["Pagamento", "Financiado"] },
+      pg3: { bot: [], next: "prazo", save: ["Pagamento", "Troca"] },
+      prazo: { bot: ["Para quando pretende fechar?"], options: [["Esta semana", "p1"], ["Este mês", "p2"], ["Só pesquisando", "p3"]] },
+      p1: { bot: [], next: "contato", save: ["Prazo", "Esta semana"] },
+      p2: { bot: [], next: "contato", save: ["Prazo", "Este mês"] },
+      p3: { bot: [], next: "contato", save: ["Prazo", "Só pesquisando"] },
+      contato: { bot: ["Show! Qual o seu nome, para o vendedor te chamar?"], input: "Nome", next: "fim" }
+    }
+  }
+};
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const chat=$('chat'), menu=$('menu'), composer=$('composer'), inp=$('inp');
+let S=null, key=null, lead=[], waiting=null, busy=false, pendingQueue=[];
+const now=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function scroll(){chat.scrollTop=chat.scrollHeight}
+function bubble(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;const t=document.createElement('span');t.className='time';t.textContent=now()+(who==='user'?' ✓✓':'');d.appendChild(t);chat.appendChild(d);scroll();return d}
+async function botSay(text){const t=document.createElement('div');t.className='msg bot typing';t.innerHTML='<span></span><span></span><span></span>';chat.appendChild(t);scroll();await sleep(Math.min(1400,500+text.length*12));t.remove();bubble(text,'bot')}
+function clearOpts(){chat.querySelectorAll('.opts').forEach(e=>e.remove())}
+function showOpts(options){const o=document.createElement('div');o.className='opts';options.forEach(([label,to])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(label,to);o.appendChild(b)});chat.appendChild(o);scroll()}
+async function run(id){
+  if(id==='fim') return finish();
+  const st=S.steps[id];
+  for(const m of st.bot) await botSay(m);
+  if(st.end) return endCTA();
+  if(st.options){waiting={type:'opt'};showOpts(st.options);return}
+  if(st.input){waiting={type:'input',field:st.input,next:st.next};inp.placeholder=st.input==='Nome'?'Seu nome':'Escreva sua resposta';inp.focus();return}
+  if(st.next){ if(st.save) lead.push(st.save); return run(st.next);}
+}
+async function choose(label,to){
+  if(busy) return; busy=true; clearOpts(); bubble(label,'user');
+  waiting=null; await sleep(250); await run(to); busy=false;
+}
+async function submit(){
+  const v=inp.value.trim(); if(!v) return;
+  if(!waiting||waiting.type!=='input'||busy) return; busy=true;
+  inp.value=''; bubble(v,'user'); lead.push([waiting.field,v]); const nx=waiting.next; waiting=null; await run(nx); busy=false;
+}
+$('send').onclick=submit; inp.onkeydown=e=>{if(e.key==='Enter')submit()};
+function leadCard(title){
+  const d=document.createElement('div');d.className='lead';
+  const hh=document.createElement('h3');hh.textContent=title;d.appendChild(hh);
+  const tb=document.createElement('table');
+  [['Setor',S.label],...lead].forEach(([k,v])=>{const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=k;const b=document.createElement('td');b.textContent=v;tr.append(a,b);tb.appendChild(tr)});
+  d.appendChild(tb);chat.appendChild(d);scroll();
+}
+async function finish(){
+  leadCard('📋 Resumo do lead (o que a sua equipe recebe)');
+  await botSay('Obrigado! Já passei suas informações para '+S.handoff+', que vai continuar o atendimento por aqui. 🙂');
+  endCTA();
+}
+function endCTA(){
+  inp.disabled=true;inp.placeholder='Demonstração concluída';
+  const d=document.createElement('div');d.className='cta';
+  d.innerHTML='<b>Isso é o que os clientes da sua empresa veriam no WhatsApp.</b><br>Resposta em segundos, 24 horas por dia, com o lead já qualificado para a sua equipe.';
+  const w=document.createElement('div');w.className='btns';
+  const b=document.createElement('button');b.textContent='Testar outro setor';b.onclick=goMenu;w.appendChild(b);
+  const r=document.createElement('button');r.textContent='Repetir este setor';r.classList.add('sec');r.onclick=()=>start(key);w.appendChild(r);
+  d.appendChild(w);
+  chat.appendChild(d);scroll();
+}
+function start(k){key=k;S=SECTORS[k];lead=[];waiting=null;busy=false;chat.innerHTML='';menu.style.display='none';chat.style.display='flex';composer.style.display='flex';inp.disabled=false;inp.placeholder='Mensagem';$('back').style.display='block';$('av').textContent=S.icon;$('title').textContent=S.business;$('sub').textContent='online · assistente virtual';
+  try{history.replaceState(null,'','#'+k)}catch(e){}
+  run(S.start)}
+function goMenu(){menu.style.display='block';chat.style.display='none';composer.style.display='none';$('back').style.display='none';$('av').textContent='🤖';$('title').textContent='AgentCore';$('sub').textContent='demo do agente WhatsApp';try{history.replaceState(null,'',location.pathname+'#demo')}catch(e){}}
+$('back').onclick=goMenu;
+Object.entries(SECTORS).forEach(([k,s])=>{const b=document.createElement('button');b.className='card';b.innerHTML='<span class="ic">'+s.icon+'</span>'+s.label;b.onclick=()=>start(k);$('grid').appendChild(b)});
+const h=location.hash.replace('#',''); if(SECTORS[h]){ start(h); var d=document.getElementById('demo'); if(d) d.scrollIntoView(); }
+
+
+// --- Demo "Reativação de clientes parados" (roteiro aprovado, v2) ---
+(function(){
+const REACT_SCRIPT=[
+  ['bot','Oi, Carla! Aqui é do Espaço Lumi. Faz um tempo que você não aparece por aqui, seu último horário foi em maio. Quer agendar um novo?'],
+  ['user','Oi! Quero sim, ando sem tempo'],
+  ['bot','Entendo. Temos horários nesta semana. Prefere manhã ou fim de tarde?'],
+  ['user','Fim de tarde, depois das 18h'],
+  ['bot','Tenho quinta às 18h30 ou sexta às 19h. Qual fica melhor?'],
+  ['user','Quinta'],
+  ['bot','Pronto, quinta às 18h30 com a mesma profissional da última vez. Te mando um lembrete na quarta. Se precisar mudar, é só responder aqui.'],
+  ['user','Perfeito, obrigada!'],
+  ['bot','Até quinta, Carla!']
+];
+const REACT_SUMMARY=[['Cliente','Carla (parada desde maio)'],['Status','Horário marcado'],['Quando','Quinta, 18h30'],['Observação','Prefere fim de tarde.']];
+const rchat=document.getElementById('r-chat');
+const again=document.getElementById('r-again');
+if(!rchat) return;
+let run=0;
+const rnow=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const rsleep=ms=>new Promise(r=>setTimeout(r,ms));
+function rscroll(){rchat.scrollTop=rchat.scrollHeight}
+function rbubble(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;const t=document.createElement('span');t.className='time';t.textContent=rnow()+(who==='user'?' ✓✓':'');d.appendChild(t);rchat.appendChild(d);rscroll();return d}
+async function rtyping(text,who,token){
+  const t=document.createElement('div');t.className='msg '+who+' typing';t.innerHTML='<span></span><span></span><span></span>';rchat.appendChild(t);rscroll();
+  await rsleep(Math.min(1400,500+text.length*12));
+  t.remove();
+  if(token!==run) return false;
+  rbubble(text,who);return true;
+}
+function roptOut(){const d=document.createElement('div');d.className='optout';d.textContent='Não quer mais receber? Responda parar.';rchat.appendChild(d);rscroll()}
+function rsummary(){
+  const d=document.createElement('div');d.className='lead';
+  const hh=document.createElement('h3');hh.textContent='📋 Resumo que a equipe recebe';d.appendChild(hh);
+  const tb=document.createElement('table');
+  REACT_SUMMARY.forEach(([k,v])=>{const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=k;const b=document.createElement('td');b.textContent=v;tr.append(a,b);tb.appendChild(tr)});
+  d.appendChild(tb);rchat.appendChild(d);rscroll();
+}
+async function playReact(){
+  const token=++run;
+  rchat.innerHTML='';
+  if(again) again.hidden=true;
+  for(const [who,text] of REACT_SCRIPT){
+    const ok=await rtyping(text,who,token);
+    if(!ok) return;
+    await rsleep(350);
+  }
+  if(token!==run) return;
+  roptOut();
+  await rsleep(500);
+  if(token!==run) return;
+  rsummary();
+  if(again) again.hidden=false;
+}
+if(again) again.addEventListener('click',()=>playReact());
+const target=document.getElementById('react-phone');
+if('IntersectionObserver' in window && target){
+  const io=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ io.disconnect(); playReact(); } });
+  },{threshold:0.35});
+  io.observe(target);
+}else{ playReact(); }
+})();
+</script>
+</body>
+</html>
