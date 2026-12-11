@@ -31,8 +31,21 @@
           "evidencia": { "type": "string", "minLength": 1, "description": "Evidência real de runtime (caminho, hash, output, status code). Sanitizada (sem credenciais/PII)." },
           "gate_controle": { "enum": ["nenhum", "saude", "juridico", "financeiro", "societario"], "description": "Se o bloco toca um dos 4 Gates de Controle. Qualquer valor ≠ 'nenhum' BLOQUEIA o fechamento." },
           "tipo": { "enum": ["feature", "fix", "sync"], "description": "OPCIONAL — classe do ciclo p/ bump: feature→minor, fix→patch, sync→sem bump. Ausente: falhas==0→minor, senão patch." },
-          "fecha_pendencia": { "type": "string", "description": "OPCIONAL — path de pendência do ledger (artifacts_pending) que este bloco fecha quando status=concluido. Histórico preservado em ledger.pendencias_fechadas." }
+          "fecha_pendencia": { "type": "string", "description": "OPCIONAL — path de pendência do ledger (artifacts_pending) que este bloco fecha quando status=concluido. Histórico preservado em ledger.pendencias_fechadas." },
+          "entrega_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$", "description": "ID operacional estável, sem dados pessoais. Um bloco por entrega medida no ciclo." },
+          "tentativas": { "type": "integer", "minimum": 0, "description": "Total de tentativas da entrega até este fechamento, incluindo a primeira." },
+          "aceite": { "enum": ["confirmado", "pendente", "recusado"], "description": "Estado do aceite da entrega. Para confirmado, evidencia aponta para o recibo de aceite." },
+          "custo_brl": { "type": ["number", "null"], "minimum": 0, "description": "Custo acumulado da entrega em BRL. Omissão ou null significa desconhecido." },
+          "chamadas_ia": { "type": "integer", "minimum": 0 },
+          "incidentes": { "type": "integer", "minimum": 0 }
         },
+        "dependentRequired": {
+          "entrega_id": ["tentativas", "aceite"],
+          "tentativas": ["entrega_id"], "aceite": ["entrega_id"], "custo_brl": ["entrega_id"],
+          "chamadas_ia": ["entrega_id"], "incidentes": ["entrega_id"]
+        },
+        "if": { "required": ["aceite"], "properties": { "aceite": { "enum": ["confirmado", "recusado"] } } },
+        "then": { "properties": { "tentativas": { "minimum": 1 } } },
         "additionalProperties": false
       }
     },

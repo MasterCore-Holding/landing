@@ -22,6 +22,35 @@ automaticamente (bump + changelog + ledger + pendências + telemetria + WhatsApp
    `agent@picoclaw.local` (Córtex). Push de autor fora da allowlist é BLOQUEADO pelo workflow
    (nunca aceitar push não autenticado). Evolução futura: assinatura HMAC do payload.
 
+### Medição por entrega
+
+Em um único bloco de cada entrega medida, informe os totais acumulados até o fechamento.
+Use o mesmo ID operacional nos ciclos seguintes. Cada linha é uma fotografia da entrega
+na data de execução. Para consolidar períodos, use a última fotografia de cada ID.
+Um segundo bloco com o mesmo ID no mesmo ciclo é rejeitado para evitar dupla contagem.
+
+```json
+{"id":"B2","nome":"encaminhar","status":"concluido","gate_controle":"nenhum",
+ "evidencia":"fixture/aceite-A","entrega_id":"SINT-A","tentativas":1,
+ "aceite":"confirmado","custo_brl":12,"chamadas_ia":1,"incidentes":0}
+```
+
+`tentativas` inclui a primeira execução. Uma tentativa pode fazer várias chamadas de IA.
+Use `confirmado` somente com o recibo do aceite em `evidencia`. Use `pendente` enquanto
+aguarda resposta e `recusado` quando houver recusa. Custo é o total da entrega, inclusive
+das tentativas anteriores. Custo omitido ou nulo e contadores opcionais omitidos aparecem
+como `null` na entrega. Zero indica medição explícita.
+
+A telemetria v2 mantém a contagem de blocos. Os três primeiros contrapesos consideram
+as entregas identificadas no ciclo. Qualidade de primeira execução exige que todas tenham
+aceite confirmado em uma tentativa. Retrabalho é a porcentagem das tentativas que excederam
+a primeira de cada entrega. O total de incidentes exige contagem em todas as entregas medidas.
+O quarto contrapeso continua lendo apenas o custo declarado do ciclo em `resumo.custo_brl`.
+
+O formato antigo continua válido. Ao processá-lo, a v2 emite `entregas: []` e
+`sem dados auditáveis` para os três indicadores sem medição. O fechamento acrescenta
+uma linha ao JSONL e preserva as linhas históricas.
+
 ## O que o workflow faz
 
 - Guard anti-loop: commits do próprio `github-actions[bot]` não re-disparam fechamento.
