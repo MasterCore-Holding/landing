@@ -19,17 +19,15 @@ def main():
     if len(sys.argv) != 2:
         print("uso: sanitize_check.py <arquivo>", file=sys.stderr)
         return 2
-    with open(sys.argv[1], encoding="utf-8") as f:
-        text = f.read()
-    hits = []
-    for pat, label in PATTERNS:
-        for m in re.finditer(pat, text):
-            frag = m.group(0)[:24]
-            hits.append(f"{label}: …{frag}…")
-    if hits:
-        print("CONTEÚDO SENSÍVEL DETECTADO (sanitizar antes de gravar — Art. 11 LGPD):")
-        for h in hits:
-            print(f"  - {h}")
+    try:
+        with open(sys.argv[1], encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeError):
+        print("Sanitização bloqueada: arquivo ilegível.", file=sys.stderr)
+        return 1
+    categorias = [label for pattern, label in PATTERNS if re.search(pattern, text)]
+    if categorias:
+        print("Conteúdo bloqueado por sanitização: " + ", ".join(categorias))
         return 1
     print("Sanitização OK — nenhum padrão sensível encontrado.")
     return 0
