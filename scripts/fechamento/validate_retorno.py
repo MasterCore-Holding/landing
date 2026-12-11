@@ -3,6 +3,8 @@
 Espelha _RETORNO/schema.json em validação stdlib (sem dependência de jsonschema no runner).
 Exit 0 = válido. Exit 1 = inválido (motivo listado)."""
 import json
+import math
+import re
 import sys
 from datetime import datetime
 
@@ -11,6 +13,36 @@ GATES = {"nenhum", "saude", "juridico", "financeiro", "societario"}
 TIPOS = {"feature", "fix", "sync"}
 TOP_REQ = ["versao_runbook", "data_execucao", "executor", "blocos", "resumo"]
 BLOCO_REQ = ["id", "nome", "status", "evidencia", "gate_controle"]
+CAMPOS_ENTREGA = {"entrega_id", "tentativas", "aceite", "custo_brl", "chamadas_ia", "incidentes"}
+
+
+def validar_entrega(bloco, indice, ids, errors):
+    prefixo = f"blocos[{indice}]"
+    identificador = bloco.get("entrega_id")
+    if not isinstance(identificador, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}", identificador):
+        errors.append(f"{prefixo}.entrega_id ausente ou inválido")
+    elif identificador in ids:
+        errors.append(f"{prefixo}.entrega_id duplicado no ciclo")
+    else:
+        ids.add(identificador)
+
+    aceite = bloco.get("aceite")
+    if aceite not in ("confirmado", "pendente", "recusado"):
+        errors.append(f"{prefixo}.aceite ausente ou inválido")
+    for campo in ("tentativas", "chamadas_ia", "incidentes"):
+        if campo != "tentativas" and campo not in bloco:
+            continue
+        valor = bloco.get(campo)
+        minimo = 1 if campo == "tentativas" and aceite in ("confirmado", "recusado") else 0
+        inteiro = type(valor) is int or (isinstance(valor, float) and valor.is_integer())
+        if not inteiro or valor < minimo:
+            errors.append(f"{prefixo}.{campo} deve ser inteiro >= {minimo}")
+
+    custo = bloco.get("custo_brl")
+    if custo is not None and (type(custo) not in (int, float) or custo < 0
+                              or (isinstance(custo, float) and not math.isfinite(custo))):
+        errors.append(f"{prefixo}.custo_brl deve ser um número finito >= 0 ou null")
+
 
 def main():
     if len(sys.argv) != 2:
@@ -40,6 +72,7 @@ def main():
         errors.append("executor deve ser string não vazia")
     blocos = d.get("blocos")
     if isinstance(blocos, list) and blocos:
+        ids_entrega = set()
         for i, b in enumerate(blocos):
             if not isinstance(b, dict):
                 errors.append(f"blocos[{i}] não é objeto")
@@ -47,8 +80,10 @@ def main():
             for k in BLOCO_REQ:
                 if k not in b:
                     errors.append(f"blocos[{i}].{k} obrigatório ausente")
-            for k in set(b) - set(BLOCO_REQ) - {"tipo", "fecha_pendencia"}:
+            for k in set(b) - set(BLOCO_REQ) - {"tipo", "fecha_pendencia"} - CAMPOS_ENTREGA:
                 errors.append(f"blocos[{i}].{k} não permitido")
+            if CAMPOS_ENTREGA.intersection(b):
+                validar_entrega(b, i, ids_entrega, errors)
             if b.get("status") not in STATUS:
                 errors.append(f"blocos[{i}].status inválido: {b.get('status')!r}")
             if b.get("gate_controle") not in GATES:
