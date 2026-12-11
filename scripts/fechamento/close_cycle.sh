@@ -14,62 +14,49 @@ TELEMETRIA="governance/telemetria/contrapesos.jsonl"
 STAMP="$(date -u +%Y%m%d-%H%M%SZ)"
 NOW_ISO="$(date +%Y-%m-%dT%H:%M:%S%:z)"
 
-echo "== 0. Preparação =="
-mkdir -p "$AUD" governance/telemetria _RETORNO/arquivo
-git config user.name "github-actions[bot]"
-git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+# A entrada pode já ser um commit local. Um push de recibo também enviaria esse histórico.
+rejeitar_ciclo() {
+  local motivo="$1"
+  local recibo="Fechamento bloqueado | UTC=$STAMP | motivo=$motivo"
+  if [[ -f "$CYCLE" && -r "$CYCLE" ]]; then
+    recibo+=" | SHA-256=$(sha256sum < "$CYCLE" | cut -d' ' -f1)"
+  fi
+  printf '%s\n' "$recibo"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '%s\n' "$recibo" >> "$GITHUB_STEP_SUMMARY"
+  fi
+  if [[ -n "${GITHUB_ENV:-}" ]]; then
+    printf 'NOTIF_WHATSAPP=🚨 %s\n' "$recibo" >> "$GITHUB_ENV"
+  fi
+  exit 1
+}
 
 echo "== 1. Origem do push (nunca aceitar push não autenticado) =="
 ALLOWED_EMAILS="pepticoreapp@gmail.com|contato@mastercore.app|agent@picoclaw.local"
 AUTHOR_EMAIL="$(git log -1 --format='%ae')"
 COMMITTER_EMAIL="$(git log -1 --format='%ce')"
 if ! echo "$AUTHOR_EMAIL" | grep -Eq "^($ALLOWED_EMAILS)$" || ! echo "$COMMITTER_EMAIL" | grep -Eq "^($ALLOWED_EMAILS)$"; then
-  echo "BLOQUEIO: autor/committer não autorizado ($AUTHOR_EMAIL / $COMMITTER_EMAIL)."
-  echo "# BLOQUEIO-ORIGEM-$STAMP" > "$AUD/BLOQUEIO-ORIGEM-$STAMP.md"
-  echo "- Push de _RETORNO com autor fora da allowlist. Autor: \`$AUTHOR_EMAIL\` · Committer: \`$COMMITTER_EMAIL\`." >> "$AUD/BLOQUEIO-ORIGEM-$STAMP.md"
-  echo "- Allowlist vigente: \`$ALLOWED_EMAILS\`. Evolução futura: assinatura HMAC do payload (Padrão Opção A §5)." >> "$AUD/BLOQUEIO-ORIGEM-$STAMP.md"
-  git add "$AUD"; git commit -m "auditoria: bloqueio de origem — push não autenticado em _RETORNO ($STAMP)"; git push
-  echo "NOTIF_WHATSAPP=🚨 *Fechamento BLOQUEADO* — push de _RETORNO com autor não autorizado (\`$AUTHOR_EMAIL\`). Auditoria: BLOQUEIO-ORIGEM-$STAMP" >> "$GITHUB_ENV"
-  exit 1
+  rejeitar_ciclo "origem não autorizada"
 fi
-echo "Origem OK: $AUTHOR_EMAIL"
+echo "Origem OK."
 
 echo "== 2. Sanitização (Art. 11 LGPD) =="
-python3 scripts/fechamento/sanitize_check.py "$CYCLE" || {
-  echo "BLOQUEIO: conteúdo sensível detectado no _RETORNO — ciclo NÃO fechado."
-  cp "$CYCLE" "$AUD/CICLO-REJEITADO-SANITIZACAO-$STAMP.json"
-  git add -A; git commit -m "auditoria: ciclo rejeitado por sanitização ($STAMP)"; git push
-  echo "NOTIF_WHATSAPP=🚨 *Fechamento BLOQUEADO* — dados sensíveis (Art. 11 LGPD) no _RETORNO/ciclo.json. Auditoria: CICLO-REJEITADO-SANITIZACAO-$STAMP" >> "$GITHUB_ENV"
-  exit 1
-}
+python3 scripts/fechamento/sanitize_check.py "$CYCLE" || rejeitar_ciclo "sanitização"
 
 echo "== 3. Validação do schema =="
-python3 scripts/fechamento/validate_retorno.py "$CYCLE" || {
-  echo "Schema inválido — ciclo NÃO fechado."
-  cp "$CYCLE" "$AUD/CICLO-REJEITADO-SCHEMA-$STAMP.json"
-  git add -A; git commit -m "auditoria: ciclo rejeitado por schema inválido ($STAMP)"; git push
-  echo "NOTIF_WHATSAPP=🚨 *Fechamento BLOQUEADO* — _RETORNO/ciclo.json fora do schema. Auditoria: CICLO-REJEITADO-SCHEMA-$STAMP" >> "$GITHUB_ENV"
-  exit 1
-}
+# O validador pode descrever campos inválidos com valores do arquivo.
+python3 scripts/fechamento/validate_retorno.py "$CYCLE" >/dev/null 2>&1 || rejeitar_ciclo "schema inválido"
 
 echo "== 4. Gates de Controle (bloqueio mecânico) =="
 GATES=$(python3 scripts/fechamento/check_gates.py "$CYCLE")
 if [ "$GATES" != "nenhum" ]; then
-  echo "GATE DE CONTROLE acionado: $GATES — ciclo NÃO fechado; escala ao CEO."
-  {
-    echo "# BLOQUEIO-GATE-$STAMP"
-    echo "- Runbook: \`$(jq -r '.versao_runbook' "$CYCLE")\` · Executor: \`$(jq -r '.executor' "$CYCLE")\`."
-    echo "- Gates acionados: **$GATES** (bloqueio mecânico — intervenção exclusiva do CEO)."
-    echo "- Blocos com gate: \`$(python3 scripts/fechamento/check_gates.py "$CYCLE" --blocos)\`."
-    echo "- Resumo do ciclo: $(jq -c '.resumo' "$CYCLE")"
-    echo "- O ciclo permanece em _RETORNO/ciclo.json aguardando decisão do CEO (não arquivado, não fechado)."
-  } > "$AUD/BLOQUEIO-GATE-$STAMP.md"
-  cp "$CYCLE" "$AUD/CICLO-BLOQUEADO-GATE-$STAMP.json"
-  git add -A; git commit -m "governança: BLOQUEIO de Gate de Controle ($GATES) — escala ao CEO ($STAMP)"; git push
-  echo "NOTIF_WHATSAPP=🚨 *Fechamento BLOQUEADO* — Gate de Controle acionado: *$GATES*. Intervenção exclusiva do CEO. Auditoria: BLOQUEIO-GATE-$STAMP" >> "$GITHUB_ENV"
-  exit 1
+  rejeitar_ciclo "gate de controle ($GATES)"
 fi
 echo "Gates: nenhum."
+
+mkdir -p "$AUD" governance/telemetria _RETORNO/arquivo
+git config user.name "github-actions[bot]"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 echo "== 5. Ler ledger + changelog (read-before-write) =="
 CUR_VER=$(jq -r '.currentVersion' "$LEDGER")
@@ -143,9 +130,20 @@ echo "== 10. Auditoria do fechamento =="
 echo "== 11. Arquivar ciclo + commit =="
 RB_VER="$(jq -r '.versao_runbook' "$CYCLE")"
 BLOCOS_SUM="$(jq -r '[.blocos[] | "\(.id):\(.status)"] | join(" · ")' "$CYCLE")"
-mv "$CYCLE" "_RETORNO/arquivo/ciclo-$STAMP.json"
-git add -A
-git commit -m "chore(ciclo): fechamento automático $CUR_VER → $NEW_VER ($BUMP_KIND) — runbook v$RB_VER [$STAMP]"
+ARQUIVO="_RETORNO/arquivo/ciclo-$STAMP.json"
+mv "$CYCLE" "$ARQUIVO"
+arquivos=("$ARQUIVO" "$LEDGER" "$TELEMETRIA" "$AUD/FECHAMENTO-CICLO-$STAMP.md")
+if [ "$TIPO" != "sync" ]; then
+  arquivos+=("$CHANGELOG")
+fi
+if git ls-files --error-unmatch -- "$CYCLE" >/dev/null 2>&1; then
+  git add -u -- "$CYCLE"
+fi
+git add -- "${arquivos[@]}"
+if git cat-file -e "HEAD:$CYCLE" 2>/dev/null; then
+  arquivos+=("$CYCLE")
+fi
+git commit --only -m "chore(ciclo): fechamento automático $CUR_VER → $NEW_VER ($BUMP_KIND) — runbook v$RB_VER [$STAMP]" -- "${arquivos[@]}"
 git push
 echo "Fechamento concluído: $CUR_VER → $NEW_VER ($BUMP_KIND). Pendências fechadas: ${PEND_FECHADAS:-nenhuma}."
 echo "NOTIF_WHATSAPP=✅ *Ciclo fechado automaticamente* — bump $CUR_VER → $NEW_VER ($BUMP_KIND). Blocos: $BLOCOS_SUM. Pendências fechadas: ${PEND_FECHADAS:-nenhuma}. Auditoria: FECHAMENTO-CICLO-$STAMP" >> "$GITHUB_ENV"

@@ -13,7 +13,7 @@ automaticamente (bump + changelog + ledger + pendências + telemetria + WhatsApp
    de titular. O workflow escaneia o arquivo (padrões de credencial/CPF) e BLOQUEIA o ciclo se
    encontrar algo — a escalada vai ao CEO.
 4. Se um bloco toca um dos 4 Gates de Controle (saúde / jurídico / financeiro / societário),
-   marque `gate_controle`. O workflow **não fecha** o ciclo, grava `governance/audits/BLOQUEIO-*`
+   marque `gate_controle`. O workflow bloqueia o fechamento, registra o gate no resumo da execução
    e escala o CEO. Automação de processo sim; decisão de domínio crítico nunca.
 5. Opcional por bloco: `"tipo": "feature|fix|sync"` (feature→bump minor, fix→patch, sync→sem bump)
    e `"fecha_pendencia": "<path no ledger>"` (fecha item de `artifacts_pending` do ledger —
@@ -30,5 +30,8 @@ automaticamente (bump + changelog + ledger + pendências + telemetria + WhatsApp
   (`governance/audits/FECHAMENTO-*.md`) → arquiva o ciclo em `_RETORNO/arquivo/`.
 - Notificação WhatsApp em tempo real (YCloud). Sem secrets configurados, registra
   `governance/audits/NOTIFICACAO-PENDENTE-*.md` — nunca falha em silêncio.
-- Falha reversível antes da escrita = nada é gravado; irreversível/estrutural = run FAILED +
+- Rejeição por origem, sanitização, schema ou gate encerra o fechamento antes do commit e do push.
+  O recibo na saída e no resumo do Actions contém motivo, data UTC e SHA-256 quando o arquivo está disponível.
+  A validação ocorre depois da entrada na fila. Sanitize também antes do commit de origem.
+- Falha irreversível/estrutural = run FAILED +
   `governance/audits/FALHA-FECHAMENTO-*.md`.
