@@ -105,7 +105,7 @@
     if(!nome||!email||!whats||!document.getElementById('f-lgpd').checked){ msg.textContent='Preencha os campos e autorize o contato.'; return; }
     var utm={}; try{ utm=JSON.parse(localStorage.getItem('mc_discovery_utm')||'{}'); }catch(e){}
     var btn=this.querySelector('button'); btn.disabled=true; msg.textContent='Enviando…';
-    fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript',{
+    fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({nome:nome,email:email,whatsapp:whats,origem:'LP StyleCore (mastercore.app/stylecore)',
         utm_source:utm.utm_source||'mastercore',utm_medium:utm.utm_medium||'venture_card',utm_campaign:utm.utm_campaign||'stylecore_lp',

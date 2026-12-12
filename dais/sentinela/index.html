@@ -259,7 +259,6 @@
   </footer>
 
   <script>
-  /* Captura Sentinela -> backend canônico de leads (registrarLeadAppsScript), padrão DAIS landing */
   (function () {
     var utm = { utm_source: 'dais', utm_medium: 'landing', utm_campaign: 'sentinela_landing' };
     try {
@@ -272,7 +271,8 @@
       ev.preventDefault();
       var msg = document.getElementById('form-msg');
       try {
-        fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript', {
+        msg.textContent = 'Enviando…';
+        fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -285,7 +285,8 @@
             utm_campaign: utm.utm_campaign,
             observacao: 'DAIS Sentinela landing | frente 2 parceria CEO×Baiar | lgpd: ' + (document.getElementById('f-lgpd').checked ? 'ok' : 'não marcado')
           })
-        }).then(function () {
+        }).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
           msg.textContent = 'Recebido — a equipe retorna em 1 dia útil.';
           ev.target.reset();
         }).catch(function () {
