@@ -23,7 +23,7 @@ Protocolo: barramento Nível 3 (repo = fila) · Fontes verificadas via API neste
 - **Assets/identidade/diretrizes de texto (25 exclusões + 40 restrições)**: exigem console/UI → pendência CEO + Adapta fornece lista final se ainda não entregue.
 
 ### MC-NOTIF-001 — Alertas WhatsApp em tempo real
-- **WABA**: 1599140952257394 · +5511955031020 · CONNECTED · codeVerification VERIFIED · qualityRating GREEN · **TIER_2K** (2000 conversas/dia) · BM 2632428863844134 verified (API YCloud 07/10 21:50 BRT).
+- **WABA**: 1599140952257394 · [omitido] · CONNECTED · codeVerification VERIFIED · qualityRating GREEN · **TIER_2K** (2000 conversas/dia) · BM 2632428863844134 verified (API YCloud 07/10 21:50 BRT).
 - **Templates**: 4 sommelier v2 **APPROVED** (boas_vindas, confirmacao_fila, followup_vagas, qualificacao_triade) + 4 cortex_* **PENDING** na Meta (alerta_p0, fechamento_diario, chancela, confirmacao) — aguardam revisão Meta, nada a fazer.
 - **Opt-in CEO**: janela 24h aberta (Lucio respondeu o número 07/10) → re-teste 21:50 **DELIVERED** (texto livre OK).
 - **Teste real de entrega**: DELIVERED confirmado via GET /messages/{id}. Radar de leads ativo (cron 30 min, fonte única entidade Lead Base44).

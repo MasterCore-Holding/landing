@@ -23,7 +23,7 @@
 
 ### BLOQUEADOS POR GATE EXTERNO (2)
 - **Meta Ads:** BM PeptiCore (2632428863844134) `not_verified` → usuário de sistema bloqueado. Caminho: verificação de negócio (CNPJ) → token Cortex permanente. NÃO insistir no painel.
-- **WhatsApp toolkit:** NÃO CONECTAR no painel — esteira antiga "PeptiCore App". Motor real = WABA via YCloud API direta (E2E verde, +5511955031020, TIER_250).
+- **WhatsApp toolkit:** NÃO CONECTAR no painel — esteira antiga "PeptiCore App". Motor real = WABA via YCloud API direta (E2E verde, [omitido], TIER_250).
 
 ### PENDENTES DE ATIVAÇÃO (2)
 - **Google Ads:** convite pepticoreapp@gmail.com na conta 940-525-3876 em execução → depois reconectar conector escolhendo essa conta.
