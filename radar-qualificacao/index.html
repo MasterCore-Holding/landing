@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <style>
+    * { box-sizing: border-box; }
     :root {
       --accent: #0ea5e9;
       --bg: #0A192F;
@@ -427,6 +428,9 @@
           <div class="err-msg" id="err-lgpd">O consentimento LGPD é obrigatório para enviarmos o veredito.</div>
         </div>
 
+        <p id="send-error" role="alert" hidden style="color:#fda4af">
+          Não conseguimos enviar sua ideia. Verifique sua conexão e tente novamente.
+        </p>
         <div class="step-actions">
           <button id="btn-back" class="btn-back" type="button">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -519,6 +523,7 @@
       }
 
       function showStep(n) {
+        document.getElementById('send-error').hidden = true;
         state.step = n;
         for (var i = 1; i <= TOTAL; i++) {
           var pane = document.getElementById('step-pane-' + i);
@@ -556,7 +561,7 @@
         return false;
       }
 
-      function validate() { btnNext.disabled = !stepValid(state.step); }
+      function validate() { btnNext.disabled = state.sent || !stepValid(state.step); }
 
       btnStart.addEventListener('click', function() { showView(viewJourney); showStep(1); });
 
@@ -590,6 +595,8 @@
       function submit() {
         if (state.sent) return;
         state.sent = true;
+        document.getElementById('send-error').hidden = true;
+        btnBack.disabled = true;
         btnNext.disabled = true;
         btnNext.classList.add('sending');
         btnNextLabel.textContent = 'Enviando...';
@@ -597,7 +604,8 @@
           nome: state.data.nome,
           email: state.data.email,
           whatsapp: state.data.whatsapp,
-          origem: 'Radar Qualificação',
+          origem: 'radar-qualificacao',
+          status: 'completo',
           utm_source: utm.utm_source || 'radarcore',
           utm_medium: utm.utm_medium || 'cta_radar',
           utm_campaign: utm.utm_campaign || 'qualificacao',
@@ -607,11 +615,12 @@
             ' | estagio: ' + state.data.estagio,
           lgpd: state.data.lgpd === true
         };
-        fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript', {
+        fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        }).then(function() {
+        }).then(function(response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
           var first = state.data.nome.split(' ')[0] || '';
           document.getElementById('result-greeting').textContent =
             (first ? first + ', sua' : 'Sua') + ' análise está em preparo — resposta em até 48 horas.';
@@ -620,8 +629,11 @@
           state.sent = false;
           btnNext.disabled = false;
           btnNext.classList.remove('sending');
-          btnNextLabel.textContent = 'Enviar ideia';
-          alert('Não conseguimos enviar agora. Verifique sua conexão e tente novamente.');
+          btnBack.disabled = false;
+          btnNextLabel.textContent = 'Tentar novamente';
+          var error = document.getElementById('send-error');
+          error.hidden = false;
+          error.scrollIntoView({ block: 'center' });
         });
       }
     })();
