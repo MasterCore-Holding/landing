@@ -245,7 +245,7 @@
           <input type="email" id="f-email" placeholder="voce@empresa.com.br" required autocomplete="email">
           <label for="f-whats">WhatsApp com DDD</label>
           <input type="tel" id="f-whats" placeholder="+55 11 90000-0000" required autocomplete="tel">
-          <label class="lgpd-check"><input type="checkbox" id="f-lgpd" required> <span>Autorizo o contato da DAIS/MasterCore sobre esta conversa, conforme a <a href="https://pepticore.app/politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade v1.4</a>. Posso pedir exclusão dos dados a qualquer momento.</span></label>
+          <label class="lgpd-check"><input type="checkbox" id="f-lgpd" required> <span>Autorizo o contato da DAIS/MasterCore sobre esta conversa, conforme a <a href="mailto:contato@mastercore.app">Política de Privacidade disponível mediante solicitação</a>. Posso pedir exclusão dos dados a qualquer momento.</span></label>
           <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:0.95rem 1.4rem;">Agendar conversa</button>
           <div id="form-msg" class="form-msg" role="status"></div>
         </form>
@@ -259,7 +259,6 @@
   </footer>
 
   <script>
-  /* Captura Sentinela -> backend canônico de leads (registrarLeadAppsScript), padrão DAIS landing */
   (function () {
     var utm = { utm_source: 'dais', utm_medium: 'landing', utm_campaign: 'sentinela_landing' };
     try {
@@ -272,7 +271,8 @@
       ev.preventDefault();
       var msg = document.getElementById('form-msg');
       try {
-        fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript', {
+        msg.textContent = 'Enviando…';
+        fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -285,7 +285,8 @@
             utm_campaign: utm.utm_campaign,
             observacao: 'DAIS Sentinela landing | frente 2 parceria CEO×Baiar | lgpd: ' + (document.getElementById('f-lgpd').checked ? 'ok' : 'não marcado')
           })
-        }).then(function () {
+        }).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
           msg.textContent = 'Recebido — a equipe retorna em 1 dia útil.';
           ev.target.reset();
         }).catch(function () {

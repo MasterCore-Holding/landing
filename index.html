@@ -690,6 +690,9 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
     }
     /* CARDS-LANDING-1710-v4: chips diferenciais em grid 2x2 balanceado */
     .mc-benefits-strip { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0.75rem 1.25rem; }
+    @media (max-width: 768px) {
+      .mc-benefits-strip { grid-template-columns: minmax(0, max-content); }
+    }
 
 
     .mc-benefit-tag {
@@ -950,9 +953,17 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
 
     /* Ventures Section */
     .mc-ventures-grid {
+      container-type: inline-size;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
       gap: 2rem;
+    }
+
+    /* Centraliza a dupla da última linha quando há três colunas. */
+    @container (width >= calc(864px + 4rem)) {
+      .mc-ventures-grid > :nth-last-child(-n + 2) {
+        left: calc(50% + 1rem);
+      }
     }
 
     .mc-venture-card {
@@ -2301,6 +2312,23 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
         <div class="mc-ventures-grid">
         <div class="mc-venture-card mc-reveal">
             <div class="mc-card-header">
+              <div class="mc-venture-monogram" aria-hidden="true">A</div>
+              <h3 class="mc-venture-name">AgentCore</h3>
+              <span class="mc-chip">Demonstração disponível</span>
+            </div>
+            <p class="mc-venture-desc">
+              Agentes de IA que fazem o trabalho. Você paga pelo resultado.
+            </p>
+            <div class="mc-venture-footer">
+              <span class="mc-venture-meta">IA · Pagamento por resultado</span>
+              <a href="/agentcore" target="_blank" rel="noopener noreferrer" class="mc-cta-btn mc-cta-primary" style="font-size: 0.9rem; padding: 0.65rem 1.6rem; font-weight: 700;">
+                Conhecer venture
+              </a>
+            </div>
+          </div>
+
+        <div class="mc-venture-card mc-reveal">
+            <div class="mc-card-header">
               <div class="mc-venture-monogram" aria-hidden="true">P</div>
               <h3 class="mc-venture-name">PeptiCore</h3>
               <span class="mc-chip">Em beta fechado</span>
@@ -2400,34 +2428,17 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
             </div>
           </div>
 
-        <div class="mc-venture-card mc-reveal">
-            <div class="mc-card-header">
-              <div class="mc-venture-monogram" aria-hidden="true">T</div>
-              <h3 class="mc-venture-name">TradCore</h3>
-              <span class="mc-chip">Trial controlado</span>
-            </div>
-            <p class="mc-venture-desc">
-              Cockpit de decisão para o trader: contexto de mercado, leitura técnica visualizada e co-piloto comportamental que compara a sua execução com o seu próprio plano de risco. Ferramenta educacional — não é recomendação.
-            </p>
-            <div class="mc-venture-footer">
-              <span class="mc-venture-meta">Ferramentas para Traders · Trial controlado</span>
-              <a href="/tradcore" class="mc-cta-btn mc-cta-primary" style="font-size: 0.9rem; padding: 0.65rem 1.6rem; font-weight: 700;">
-                Conhecer venture
-              </a>
-            </div>
-          </div>
-
         <div class="mc-venture-card mc-reveal accent-gold">
             <div class="mc-card-header">
               <div class="mc-venture-monogram" aria-hidden="true">D</div>
               <h3 class="mc-venture-name">DAIS</h3>
-              <span class="mc-chip">Em negociação</span>
+              <span class="mc-chip">Parceria Firmada</span>
             </div>
             <p class="mc-venture-desc">
               Agentes inteligentes. Engenharia com governança. Pesquisa avançada em eficiência de agentes autônomos aplicada a desafios reais de execução crítica. Mais precisão, menos custo por acerto e auditabilidade irrestrita.
             </p>
             <div class="mc-venture-footer">
-              <span class="mc-venture-meta">Pesquisa &amp; Agentes Autônomos · Em negociação</span>
+              <span class="mc-venture-meta">Pesquisa &amp; Agentes Autônomos · Parceria Firmada</span>
               <a href="https://mastercore.app/dais/?utm_source=mastercore&amp;utm_medium=landing&amp;utm_campaign=conhecer_venture" target="_blank" rel="noopener noreferrer" class="mc-cta-btn mc-cta-primary" style="font-size: 0.9rem; padding: 0.65rem 1.6rem; font-weight: 700;">
                 Conhecer venture
               </a>
@@ -2643,10 +2654,10 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
     <section class="mc-section mc-section-border" id="ecossistema">
       <div class="mc-wrap">
         <div class="mc-reveal" style="text-align: center;">
-          <div class="mc-pill">três frentes · um mesmo motor</div>
+          <div class="mc-pill">quatro frentes · um mesmo motor</div>
           <h2 class="mc-heading-lg">O Ecossistema MasterCore</h2>
           <p class="mc-heading-desc" style="max-width: 860px; margin-left: auto; margin-right: auto;">
-            Três frentes, um mesmo motor. A MasterCore é a holding que constrói empresas com tecnologia própria e governança auditável. A PeptiCore é a primeira venture — inteligência em saúde educacional, em beta fechado. A EngineCore é o braço de growth digital que já opera no mercado. Toda venture nasce com o mesmo padrão: segregação patrimonial IFRS 10, telemetria transparente e automação de ponta a ponta.
+            Quatro frentes, um mesmo motor. A MasterCore é a holding que constrói empresas com tecnologia própria e governança auditável. A PeptiCore é a primeira venture — inteligência em saúde educacional, em beta fechado. A EngineCore é o braço de growth digital que já opera no mercado. A AgentCore opera processos com agentes de IA e supervisão humana, com cobrança por resultado. Toda venture nasce com o mesmo padrão: segregação patrimonial IFRS 10, telemetria transparente e automação de ponta a ponta.
           </p>
           <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.75rem;">
             <a href="https://pepticore.app/?utm_source=mastercore&amp;utm_medium=landing&amp;utm_campaign=ecossistema" target="_blank" rel="noopener noreferrer" class="mc-cta-btn mc-cta-primary">Conheça a PeptiCore →</a>
@@ -2667,6 +2678,7 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
         </div>
 
         <ul class="mc-footer-links">
+          <li><a href="/conteudo/venture-studio-ia-brasil/">Guia de venture studio de IA</a></li>
           <li><a href="#ofertas">Ofertas</a></li>
           <li><a href="#como-funciona">Como Funciona</a></li>
           <li><a href="#qualificacao">Validação</a></li>

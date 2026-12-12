@@ -2,14 +2,20 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mastercore.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://mastercore.app/public/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mastercore.app/discovery.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mastercore.app/agentcore/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mastercore.app/agentcore/atendimento/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mastercore.app/agentcore/diagnostico/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mastercore.app/qualificacao/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://mastercore.app/cybersecurity/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mastercore.app/dais/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mastercore.app/dais/sentinela/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://mastercore.app/stylecore/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mastercore.app/towercore/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://mastercore.app/tradcore/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://mastercore.app/tradcore/politica-privacidade.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://mastercore.app/tradcore/termos-de-uso.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/mensagens-recuperar-clientes-inativos/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/agente-de-ia-vs-chatbot-whatsapp/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/atendimento-automatizado-whatsapp/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/cobranca-de-vencidos-com-ia/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/automacao-escritorio-contabil-ia/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://mastercore.app/conteudo/venture-studio-ia-brasil/</loc><lastmod>2026-12-12</lastmod></url>
 </urlset>

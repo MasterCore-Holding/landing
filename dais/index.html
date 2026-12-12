@@ -1463,7 +1463,7 @@
         </button>
       </form>
 
-      <div id="form-feedback" style="display: none; margin-top: 1rem; padding: 0.75rem; border-radius: 6px; background: rgba(20, 184, 166, 0.15); border: 1px solid var(--accent); font-size: 0.85rem; color: #F8FAFC; text-align: center;">
+      <div id="form-feedback" role="status" style="display: none; margin-top: 1rem; padding: 0.75rem; border-radius: 6px; background: rgba(20, 184, 166, 0.15); border: 1px solid var(--accent); font-size: 0.85rem; color: #F8FAFC; text-align: center;">
         Solicitação transmitida com sucesso. Nossa equipe entrará em contato prontamente.
       </div>
     </div>
@@ -1512,22 +1512,50 @@
         document.body.style.overflow = '';
       }
 
-      // Simulated form submit
       const form = document.getElementById('contact-form');
       const feedback = document.getElementById('form-feedback');
-      if (form) {
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          feedback.style.display = 'block';
+      const successMessage = feedback.textContent;
+      const submit = form.querySelector('button[type="submit"]');
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        submit.disabled = true;
+        feedback.textContent = 'Enviando…';
+        feedback.style.display = 'block';
+        try {
+          const utm = new URLSearchParams(location.search);
+          const nome = form.querySelector('#contact-name').value;
+          const email = form.querySelector('#contact-email').value;
+          const setor = form.querySelector('#contact-sector');
+          const msg = form.querySelector('#contact-msg');
+          const response = await fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nome: nome,
+              email: email,
+              whatsapp: '',
+              origem: 'DAIS Landing',
+              utm_source: utm.get('utm_source') || 'dais',
+              utm_medium: utm.get('utm_medium') || 'landing',
+              utm_campaign: utm.get('utm_campaign') || 'dais_landing',
+              observacao: 'DAIS landing | setor: ' + (setor ? setor.value : 'n/a') + ' | desafio: ' + (msg ? msg.value : '')
+            })
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          feedback.textContent = successMessage;
           form.style.opacity = '0.5';
           setTimeout(() => {
             closeModal();
             form.reset();
             feedback.style.display = 'none';
             form.style.opacity = '1';
+            submit.disabled = false;
           }, 2400);
-        });
-      }
+        } catch (error) {
+          feedback.textContent = 'Não foi possível enviar agora. Tente novamente ou escreva para contato@mastercore.app.';
+          submit.disabled = false;
+        }
+      });
 
       // Subtle scroll animation trigger with IntersectionObserver
       const fadeElements = document.querySelectorAll('.fade-up-init');
@@ -1547,44 +1575,5 @@
       }
     });
   </script>
-
-<script>
-/* Captura DAIS -> backend canonico de leads (registrarLeadAppsScript) - FIX-CORTEX-1010 */
-(function () {
-  var utm = { utm_source: 'dais', utm_medium: 'landing', utm_campaign: 'dais_landing' };
-  try {
-    var p = new URLSearchParams(location.search);
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
-      var v = p.get(k);
-      if (v) utm[k] = v;
-    });
-  } catch (e) {}
-  document.addEventListener('submit', function (ev) {
-    try {
-      var f = ev.target;
-      if (!f || f.id !== 'contact-form') return;
-      var nome = (f.querySelector('#contact-name') || {}).value || '';
-      var email = (f.querySelector('#contact-email') || {}).value || '';
-      if (!email) return;
-      var setor = f.querySelector('#contact-sector');
-      var msg = f.querySelector('#contact-msg');
-      fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nome: nome,
-          email: email,
-          whatsapp: '',
-          origem: 'DAIS Landing',
-          utm_source: utm.utm_source,
-          utm_medium: utm.utm_medium,
-          utm_campaign: utm.utm_campaign,
-          observacao: 'DAIS landing | setor: ' + (setor ? setor.value : 'n/a') + ' | desafio: ' + (msg ? msg.value : '')
-        })
-      }).catch(function () {});
-    } catch (e) {}
-  }, true);
-})();
-</script>
 </body>
 </html>

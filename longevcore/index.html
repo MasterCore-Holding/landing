@@ -76,7 +76,7 @@
         <input type="email" id="f-email" placeholder="Seu melhor e-mail *" required autocomplete="email">
         <input type="tel" id="f-whats" placeholder="WhatsApp com DDD *" required autocomplete="tel">
       </div>
-      <label class="lgpd-check"><input type="checkbox" id="f-lgpd" required> <span>Autorizo o contato da LongevCore/MasterCore para avisar sobre o lançamento, conforme a <a href="https://pepticore.app/politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade v1.4</a>. Posso pedir exclusão dos dados a qualquer momento.</span></label>
+      <label class="lgpd-check"><input type="checkbox" id="f-lgpd" required> <span>Autorizo o contato da LongevCore/MasterCore para avisar sobre o lançamento, conforme a <a href="mailto:contato@mastercore.app">Política de Privacidade disponível mediante solicitação</a>. Posso pedir exclusão dos dados a qualquer momento.</span></label>
       <button type="submit" class="cta" style="border:0;cursor:pointer;">Quero ser avisado no lançamento</button>
       <div id="form-msg" class="cta-note" role="status"></div>
       <p class="legal">Aviso legal: conteúdo educacional. Nada nesta página constitui promessa terapêutica, diagnóstico ou prescrição. Qualquer jornada envolve avaliação e supervisão de profissionais habilitados.</p>
@@ -103,7 +103,7 @@
     if(!nome||!email||!whats||!document.getElementById('f-lgpd').checked){ msg.textContent='Preencha os campos e autorize o contato.'; return; }
     var utm={}; try{ utm=JSON.parse(localStorage.getItem('mc_discovery_utm')||'{}'); }catch(e){}
     var btn=this.querySelector('button'); btn.disabled=true; msg.textContent='Enviando…';
-    fetch('https://pepti-core-plus.base44.app/api/functions/registrarLeadAppsScript',{
+    fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({nome:nome,email:email,whatsapp:whats,origem:'LP LongevCore (mastercore.app/longevcore)',
         utm_source:utm.utm_source||'mastercore',utm_medium:utm.utm_medium||'venture_lp',utm_campaign:utm.utm_campaign||'longevcore_lp',
