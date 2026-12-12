@@ -1,5 +1,7 @@
 # `_RETORNO/` — Retorno de execução de runbooks (Padrão Opção A)
 
+> **Arquivado.** O fechamento automático está desativado neste repositório. Os caminhos abaixo são históricos. A governança fica em `mastercore-group/mastercore-governance`.
+
 Este diretório é a **fila de fechamento de ciclo**. O executor (Maestro/Base44) grava aqui o
 resultado de cada runbook e o workflow `.github/workflows/fechamento-ciclo.yml` fecha o ciclo
 automaticamente (bump + changelog + ledger + pendências + telemetria + WhatsApp).
