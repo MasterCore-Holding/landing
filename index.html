@@ -950,9 +950,23 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
 
     /* Ventures Section */
     .mc-ventures-grid {
+      container-type: inline-size;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 2rem;
+    }
+
+    /* Centraliza o card isolado sem alterar a largura da coluna. */
+    @container (calc(640px + 2rem) <= width < calc(960px + 4rem)) {
+      .mc-ventures-grid > :last-child:nth-child(odd) {
+        left: calc(50% + 1rem);
+      }
+    }
+
+    @container (width >= calc(960px + 4rem)) {
+      .mc-ventures-grid > :last-child:nth-child(3n + 1) {
+        grid-column: 2;
+      }
     }
 
     .mc-venture-card {
@@ -2395,23 +2409,6 @@ table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 
             <div class="mc-venture-footer">
               <span class="mc-venture-meta">Vertical de Moda · Em estudos e validação</span>
               <a href="/stylecore" class="mc-cta-btn mc-cta-primary" style="font-size: 0.9rem; padding: 0.65rem 1.6rem; font-weight: 700;">
-                Conhecer venture
-              </a>
-            </div>
-          </div>
-
-        <div class="mc-venture-card mc-reveal">
-            <div class="mc-card-header">
-              <div class="mc-venture-monogram" aria-hidden="true">T</div>
-              <h3 class="mc-venture-name">TradCore</h3>
-              <span class="mc-chip">Trial controlado</span>
-            </div>
-            <p class="mc-venture-desc">
-              Cockpit de decisão para o trader: contexto de mercado, leitura técnica visualizada e co-piloto comportamental que compara a sua execução com o seu próprio plano de risco. Ferramenta educacional — não é recomendação.
-            </p>
-            <div class="mc-venture-footer">
-              <span class="mc-venture-meta">Ferramentas para Traders · Trial controlado</span>
-              <a href="/tradcore" class="mc-cta-btn mc-cta-primary" style="font-size: 0.9rem; padding: 0.65rem 1.6rem; font-weight: 700;">
                 Conhecer venture
               </a>
             </div>
