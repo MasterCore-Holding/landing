@@ -1,0 +1,9 @@
+name = "mastercore-qualificacao-webhook"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://mastercore.app,https://enginecore.app"
+UPSTREAM_URL = "https://REPLACE_WITH_WEBHOOK_URL"
+
+# Configure o segredo com npx wrangler secret put JARVIS_WEBHOOK_SECRET
