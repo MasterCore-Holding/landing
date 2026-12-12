@@ -5,7 +5,7 @@
 - WABA id `1599140952257394` "PeptiCore" — accountReviewStatus **APPROVED**
 - businessVerificationStatus **verified** (verificação de negócio COMPLETOU hoje — era pending)
 - messagingLimit **TIER_2K** (2000 conversas/24h — Meta subiu de 250 automaticamente)
-- Número +5511955031020 (phone id `1399712763218742`) — **CONNECTED**
+- Número [omitido] (phone id `1399712763218742`) — **CONNECTED**
 - Saldo: US$0,50. Plano Free $0. API key "Cortex Motor" ativa (com o Córtex).
 - **JANELA 24H ABERTA com o Lucio**: re-teste de texto livre DELIVERED às 21:50 (Lucio respondeu o número). Texto livre ao Lucio OK por 24h.
 
@@ -25,7 +25,7 @@
 5. **20/10**: aprovação definitiva Núcleo Universal (aceite provisório expira) — LUCIO.
 
 ## NÃO TOCAR
-- Número +5511955031020 = canônico da empresa (BRCel anual até 05/10/2027, pagarme sub_K30Q3VCpBc0yGZpe). NUNCA usar o 5241-8767 (pessoal do Lucio; grupo do beta vive nele).
+- Número [omitido] = canônico da empresa (BRCel anual até 05/10/2027, pagarme sub_K30Q3VCpBc0yGZpe). NUNCA usar o 5241-8767 (pessoal do Lucio; grupo do beta vive nele).
 - Grupo do beta = humano, administrado pelo Lucio. Cloud API NÃO automatiza grupos (Groups API = 8 participantes max + OBA).
 - API key YCloud fica com o Córtex (scripts/ycloud.env). Adapta NÃO precisa da key — se precisar de envio, comanda o Córtex via barramento.
 
