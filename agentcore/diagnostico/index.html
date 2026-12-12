@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini-diagnóstico AgentCore | MasterCore</title>
+  <link rel="canonical" href="https://mastercore.app/agentcore/diagnostico/">
+  <link rel="icon" href="/assets/brand/favicon-mastercore-32.png">
+  <style>
+    * { box-sizing:border-box }
+    [hidden] { display:none !important }
+    body {
+      margin:0; min-height:100vh; color:#f8fafc; font:16px/1.45 system-ui,sans-serif;
+      background:radial-gradient(ellipse at top,#103458,transparent 65%),#0a192f;
+      color-scheme:dark; --blue:#38bdf8; --border:#345477;
+    }
+    main { max-width:740px; padding:clamp(18px,4vw,42px) 16px; margin:auto }
+    header, nav, .row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    header { margin-bottom:24px }
+    .brand { display:flex; align-items:center; gap:9px; font-size:21px; letter-spacing:-.7px; font-weight:750; color:inherit; text-decoration:none }
+    small, p { color:#bacde2 }
+    article { background:#10233f; border:1px solid #254970; border-radius:22px; padding:clamp(18px,4vw,36px); box-shadow:0 22px 65px #04112466 }
+    .row { color:#8edcff; font-size:14px; font-weight:600 }
+    progress { width:100%; height:6px; display:block; margin:12px 0 24px; accent-color:var(--blue) }
+    h1 { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
+    h1:focus { outline:none }
+    fieldset { border:0; min-width:0; padding:0; margin:20px 0 0 }
+    legend { padding:0; font-weight:650; margin-bottom:10px }
+    label { display:block; margin-top:16px; font-weight:550 }
+    input, textarea, button { font:inherit }
+    input:not([type=radio],[type=checkbox]), textarea, fieldset label {
+      background:#0a192f; color:inherit; border:1px solid var(--border); border-radius:11px;
+      padding:12px 14px; width:100%; margin-top:7px; font-weight:400;
+    }
+    textarea { display:block; resize:vertical }
+    .options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:8px }
+    label:has([type=checkbox]), fieldset label { display:flex; align-items:center; gap:10px; cursor:pointer }
+    .options label { margin:0; font-size:15px }
+    input:is([type=radio],[type=checkbox]) { width:18px; height:18px; flex:none; margin:0; accent-color:var(--blue) }
+    fieldset label:hover, fieldset label:has(:checked) { background:#12395c; border-color:var(--blue) }
+    :focus-visible { outline:2px solid #8edcff; outline-offset:3px }
+    nav { margin-top:26px }
+    button, .cta { display:inline-block; text-decoration:none; border:none; padding:13px 18px; background:var(--blue); color:#041c32; font-weight:700; cursor:pointer; border-radius:11px }
+    button:hover, .cta:hover { background:#7dd3fc }
+    button:disabled { opacity:.65 }
+    #back { color:#c9dcef; background:transparent; padding:10px 0 }
+    #next { margin-left:auto }
+    #error { color:#ffd3d3; background:#461e32; padding:14px; border-radius:10px }
+    .return { display:inline-block; margin-top:18px; color:#bacde2; font-size:14px }
+    dt { color:#8edcff; font-weight:600 }
+    dd { margin:2px 0 12px }
+    #summary { overflow-wrap:anywhere; padding:16px; background:#0a192f; border-left:3px solid var(--blue) }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="/"><img src="/assets/brand/favicon-mastercore-180.png" width="36" height="36" alt="">MasterCore</a>
+    <small id="time">Cerca de 2 min</small>
+  </header>
+  <article>
+    <form>
+      <div class="row"><span id="counter"></span><span id="stage"></span></div>
+      <progress max="5" value="1" aria-label="Progresso"></progress>
+      <section data-stage="Contato">
+        <h1>Mini-diagnóstico AgentCore</h1>
+        <p>Qual processo vale testar em um piloto de 30 dias? Comece com seus dados de contato.</p>
+        <label>Nome
+          <input name="nome" required autocomplete="name" maxlength="120">
+        </label>
+        <label>Empresa
+          <input name="empresa" required autocomplete="organization" maxlength="120">
+        </label>
+        <label>WhatsApp com DDD
+          <input name="whatsapp" type="tel" required autocomplete="tel" placeholder="(00) 00000-0000" maxlength="22">
+        </label>
+        <label>E-mail <small>(opcional)</small>
+          <input type="email" name="email" autocomplete="email">
+        </label>
+        <label><input type="checkbox" name="aceite" required>Aceito que a MasterCore entre em contato sobre este diagnóstico.</label>
+      </section>
+      <section data-stage="Processo" hidden>
+        <h1>Onde a AgentCore pode ajudar?</h1>
+        <fieldset id="processo"><legend>Escolha um processo</legend></fieldset>
+        <label>Segmento da empresa
+          <input name="segmento" required maxlength="120" placeholder="Ex. varejo, saúde ou educação">
+        </label>
+      </section>
+      <section data-stage="Volume" hidden>
+        <h1>Qual é o volume de trabalho?</h1>
+        <label><span id="unit"></span> por mês
+          <input name="volume" type="number" inputmode="numeric" min="0" required>
+        </label>
+        <label>Quantas pessoas cuidam disso hoje?
+          <input name="pessoas" type="number" inputmode="numeric" min="0" required>
+        </label>
+      </section>
+      <section data-stage="Rotina" hidden>
+        <h1>Como funciona hoje?</h1>
+        <fieldset id="solucao_atual"><legend>Como vocês resolvem isso?</legend></fieldset>
+        <label>Qual é o principal gargalo?
+          <textarea name="gargalo" required rows="2" maxlength="400" placeholder="Ex. A equipe perde tempo conferindo pagamentos."></textarea>
+        </label>
+      </section>
+      <section data-stage="Piloto" hidden>
+        <h1>Vamos planejar o piloto?</h1>
+        <fieldset id="prazo"><legend>Quando quer começar o piloto de 30 dias?</legend></fieldset>
+        <fieldset id="canal"><legend>Como prefere receber o retorno?</legend></fieldset>
+      </section>
+      <p role="alert" id="error" hidden>Não foi possível enviar. Suas respostas continuam aqui. Verifique a conexão e tente novamente.</p>
+      <nav>
+        <button type="button" id="back" hidden>← Voltar</button>
+        <button id="next">Avançar →</button>
+      </nav>
+    </form>
+    <div id="result" hidden>
+      <h1>Diagnóstico recebido!</h1>
+      <p>Vamos analisar o processo e retornar pelo canal escolhido.</p>
+      <h2>Resumo do diagnóstico</h2>
+      <dl id="summary"></dl>
+      <a class="cta" href="https://wa.me/5511955031020">Falar com a MasterCore no WhatsApp</a>
+    </div>
+  </article>
+  <a class="return" href="/agentcore/">← Voltar para AgentCore</a>
+</main>
+<script>
+  const processes = {
+    cobranca: 'Cobrança de vencidos',
+    contabil: 'Documentos e atendimento contábil',
+    atendimento: 'Atendimento e reativação',
+    juridico: 'Triagem jurídica PME',
+    ti: 'TI / Service Desk',
+    outro: 'Outro'
+  };
+  const units = {
+    cobranca: 'Faturas vencidas', contabil: 'Clientes', atendimento: 'Clientes',
+    juridico: 'Clientes', ti: 'Chamados', outro: 'Casos'
+  };
+  const questions = {
+    processo: Object.values(processes),
+    solucao_atual: ['Manual no WhatsApp', 'Planilha', 'Agência ou terceirizado', 'Ferramenta'],
+    prazo: ['Agora', 'Em 30 dias', 'Só avaliando'],
+    canal: ['WhatsApp', 'Conversa de 15 min']
+  };
+  const query = new URLSearchParams(location.search);
+  const tracking = { origem: 'agentcore-diagnostico' };
+  for (const [key, value] of query) {
+    if (value && (key === 'origem' || key === 'ref' || key.startsWith('utm_'))) tracking[key] = value;
+  }
+  const preset = query.get('processo');
+  const byId = id => document.getElementById(id);
+  for (const [name, options] of Object.entries(questions)) {
+    const grid = document.createElement('div');
+    grid.className = 'options';
+    options.forEach((text, i) => {
+      const label = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.required = true;
+      radio.name = name;
+      radio.value = name === 'processo' ? Object.keys(processes)[i] : text;
+      radio.checked = name === 'processo' && preset !== 'outro' && radio.value === preset;
+      label.append(radio, text);
+      grid.append(label);
+    });
+    byId(name).append(grid);
+  }
+
+  const form = document.querySelector('form');
+  const fields = form.elements;
+  const steps = [...form.querySelectorAll('section')];
+  const back = byId('back');
+  const next = byId('next');
+  const warning = byId('error');
+  let step = 0;
+
+  function focusTitle(container) {
+    const title = container.querySelector('h1');
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
+
+  function showStep(index) {
+    step = index;
+    steps.forEach((section, i) => {
+      section.hidden = i !== step;
+      section.querySelectorAll('input, textarea').forEach(field => field.disabled = i > step);
+    });
+    if (step === 2) byId('unit').textContent = units[fields.processo.value];
+    byId('counter').textContent = 'Passo ' + (step + 1) + ' de 5';
+    byId('stage').textContent = steps[step].dataset.stage;
+    document.querySelector('progress').value = step + 1;
+    back.hidden = step === 0;
+    warning.hidden = true;
+    next.textContent = step === 4 ? 'Enviar diagnóstico' : 'Avançar →';
+    focusTitle(steps[step]);
+  }
+
+  back.onclick = () => showStep(step - 1);
+  form.oninput = event => event.target.setCustomValidity('');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (next.disabled) return;
+    for (const field of [fields.nome, fields.empresa, fields.segmento, fields.gargalo]) {
+      if (!field.disabled && !field.value.trim()) {
+        field.setCustomValidity('Preencha este campo.');
+        return field.reportValidity();
+      }
+    }
+    if (!/^([+]55\s*)?[\d ()-]+$/.test(fields.whatsapp.value) ||
+        !/^(55)?\d{10,11}$/.test(fields.whatsapp.value.replace(/\D/g, ''))) {
+      fields.whatsapp.setCustomValidity('Informe o WhatsApp com DDD.');
+      return fields.whatsapp.reportValidity();
+    }
+    if (step > 0 && step < 4) return showStep(step + 1);
+
+    const payload = { ...tracking, status: step === 0 ? 'parcial' : 'completo' };
+    for (const [key, value] of new FormData(form)) payload[key] = value.trim();
+    payload.aceite = fields.aceite.checked;
+    if (fields.processo.value) payload.processo = fields.processo.value;
+    warning.hidden = true;
+    form.inert = true;
+    next.disabled = true;
+    next.textContent = 'Enviando…';
+    try {
+      const response = await fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
+        method: 'POST',
+        keepalive: true,
+        signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+    } catch {
+      warning.hidden = false;
+      next.textContent = 'Tentar novamente';
+      warning.scrollIntoView({block:'center'});
+      return;
+    } finally {
+      form.inert = false;
+      next.disabled = false;
+    }
+    if (step === 0) return showStep(1);
+    form.hidden = byId('time').hidden = true;
+    const summary = {
+      'Processo': processes[payload.processo],
+      'Empresa e segmento': payload.empresa + ' · ' + payload.segmento,
+      [units[payload.processo] + ' por mês']: payload.volume,
+      'Pessoas na equipe': payload.pessoas,
+      'Solução atual': payload.solucao_atual,
+      'Principal gargalo': payload.gargalo,
+      'Início do piloto': payload.prazo,
+      'Retorno': payload.canal
+    };
+    for (const [label, value] of Object.entries(summary)) {
+      const term = document.createElement('dt');
+      const detail = document.createElement('dd');
+      term.textContent = label;
+      detail.textContent = value;
+      byId('summary').append(term, detail);
+    }
+    byId('result').hidden = false;
+    focusTitle(byId('result'));
+  };
+  showStep(0);
+</script>
+</body>
+</html>
