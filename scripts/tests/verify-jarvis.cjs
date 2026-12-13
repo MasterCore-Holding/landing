@@ -51,6 +51,10 @@ function verifyOrb(reduce) {
     draw(ms);
   }
   assert.notDeepEqual(particle, initial);
+  // A respiração muda a escala, mas só a rotação muda o ângulo da partícula.
+  const angle = p => Math.atan2(p.y, p.x);
+  assert.ok(Math.abs(angle(particle) - angle(initial)) > 1e-6,
+    'Partícula sem rotação com reduced-motion=' + reduce);
   if (reduce) {
     assert.notEqual(radius, startRadius);
     assert.ok(Math.abs(radius / startRadius - 1) < .03);

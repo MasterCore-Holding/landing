@@ -27,9 +27,9 @@ for (let row = 1; row < 76; row++) {
 
 function draw(ms = 0) {
   const seconds = ms / 1000;
-  const time = reduced.matches ? 0 : seconds;
+  const time = reduced.matches ? seconds * .25 : seconds;
   const { hue, speed, pulse } = mode;
-  // Em movimento reduzido, só o raio respira (±1,5% a cada 8 segundos).
+  // Em movimento reduzido, o raio respira (±1,5% a cada 8 segundos).
   const breath = reduced.matches ? .015 * Math.sin(seconds * tau / 8) : pulse(time);
   const r = radius * (1 + breath);
   const sin = Math.sin(time * speed);
