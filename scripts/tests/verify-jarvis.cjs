@@ -14,14 +14,26 @@ assert.doesNotMatch(html, /tel:/i);
 assert.doesNotMatch(visible, /(?:\d[ ().+-]*){8,}/);
 console.log('Jarvis OK · HTML, Demo, cinco estados e ausência de contatos');
 
+const asset = 'assets/jarvis-avatar.webp';
+const webp = fs.readFileSync(path.join(path.dirname(file), asset));
+assert.equal(webp.length, 4022);
+assert.equal(webp.toString('ascii', 0, 4), 'RIFF');
+assert.equal(webp.toString('ascii', 8, 12), 'WEBP');
+
 // Sem WebGL, simula o relógio do navegador e observa o desenho no Canvas 2D.
-function verifyOrb(reduce) {
+function verifyOrb(reduce, loaded = true) {
   let nextFrame, radius, particle;
+  let image, eyeColor;
   const ctx = {
+    clip() {}, scale() {},
+    drawImage(img) { image = img.src; },
     translate() {}, clearRect() {}, save() {}, restore() {}, rotate() {},
     beginPath() {}, setLineDash() {}, arc() {}, stroke() {},
     createRadialGradient(x, y, r, x2, y2, outerRadius) {
-      radius = outerRadius;
+      if (outerRadius > 100) radius = outerRadius;
+      if (image && outerRadius === 1) {
+        return { addColorStop(offset, color) { if (!offset) eyeColor = color; } };
+      }
       return { addColorStop() {} };
     },
     fillRect(x, y) { particle = { x, y, color: this.fillStyle }; }
@@ -32,6 +44,7 @@ function verifyOrb(reduce) {
   };
   const buttons = states.map(state => ({ dataset: { state }, setAttribute() {} }));
   require('node:vm').runInNewContext(fs.readFileSync(path.join(path.dirname(file), 'orb.js'), 'utf8'), {
+    Image: class { naturalWidth = loaded ? 192 : 0; complete = true; },
     document: {
       querySelector: () => canvas, querySelectorAll: () => buttons,
       documentElement: { style: { setProperty() {} } }
@@ -42,6 +55,8 @@ function verifyOrb(reduce) {
     requestAnimationFrame(callback) { nextFrame = callback; },
     cancelAnimationFrame() { nextFrame = null; }
   });
+  assert.equal(image, loaded ? asset : undefined);
+  const idleEye = eyeColor;
   const initial = particle;
   const startRadius = radius;
   for (const ms of [1000, 2000]) {
@@ -59,9 +74,15 @@ function verifyOrb(reduce) {
     assert.notEqual(radius, startRadius);
     assert.ok(Math.abs(radius / startRadius - 1) < .03);
   }
+  eyeColor = undefined;
   buttons.find(button => button.dataset.state === 'alert').onclick();
   assert.notEqual(particle.color, initial.color);
+  if (loaded) {
+    assert.match(idleEye, /^hsl\(35,/);
+    assert.match(eyeColor, /^hsl\(0,/);
+  }
 }
 verifyOrb(false);
 verifyOrb(true);
-console.log('Orbe OK · Canvas 2D, movimento reduzido e cor por estado');
+verifyOrb(true, false);
+console.log('Orbe OK · Canvas 2D, WebP, olhos, movimento reduzido e fallback');

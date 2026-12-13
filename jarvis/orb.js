@@ -2,11 +2,11 @@ const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const modes = {
-  idle:      { hue: 185, speed: .16, pulse: t => .025 * Math.sin(t * 1.6) },
-  listening: { hue: 146, speed: .32, pulse: t => .07 * Math.sin(t * 4) },
-  thinking:  { hue: 263, speed: 1.2, pulse: t => .04 * Math.cos(t * 3) },
-  speaking:  { hue: 35, speed: .42, pulse: t => .06 * Math.sin(t * 8) + .03 * Math.cos(t * 13) },
-  alert:     { hue: 348, speed: -.6, pulse: t => .09 * Math.cos(t * 5) ** 6 }
+  idle:      { hue: 185, light: 35, speed: .16, pulse: t => .025 * Math.sin(t * 1.6) },
+  listening: { hue: 146, light: 185, speed: .32, pulse: t => .07 * Math.sin(t * 4) },
+  thinking:  { hue: 263, light: 268, speed: 1.2, pulse: t => .04 * Math.cos(t * 3) },
+  speaking:  { hue: 35, light: 35, speed: .42, pulse: t => .06 * Math.sin(t * 8) + .03 * Math.cos(t * 13) },
+  alert:     { hue: 348, light: 0, speed: -.6, pulse: t => .09 * Math.cos(t * 5) ** 6 }
 };
 const tau = Math.PI * 2;
 let mode = modes.idle;
@@ -23,6 +23,41 @@ for (let row = 1; row < 76; row++) {
     const lat = angle + .13 * Math.sin(3 * lon + angle * 7) * Math.sin(angle);
     points.push([Math.cos(lon) * Math.sin(lat), Math.cos(lat), Math.sin(lon) * Math.sin(lat)]);
   }
+}
+
+const avatar = new Image();
+avatar.src = 'assets/jarvis-avatar.webp';
+
+function drawAvatar(r, light, strength) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, tau);
+  ctx.shadowColor = ctx.strokeStyle = `hsl(${light},100%,60%)`;
+  ctx.shadowBlur = r * .18;
+  ctx.lineWidth = r * .045;
+  ctx.globalAlpha = strength;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+  ctx.clip();
+  ctx.drawImage(avatar, -r, -r, 2*r, 2*r);
+
+  // Centros das lentes no WebP de 192 px: (64, 85) e (128, 85).
+  ctx.globalAlpha = strength;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * r / 3, -11 * r / 96);
+    ctx.rotate(-side * .26);
+    ctx.scale(.27 * r, .12 * r);
+    const eye = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    eye.addColorStop(0, `hsl(${light},100%,75%)`);
+    eye.addColorStop(.45, `hsla(${light},100%,50%,.85)`);
+    eye.addColorStop(1, 'transparent');
+    ctx.fillStyle = eye;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function draw(ms = 0) {
@@ -53,6 +88,12 @@ function draw(ms = 0) {
   }
   ctx.restore();
 
+  const face = avatar.complete && avatar.naturalWidth ? .76 * r : 0;
+  if (face) {
+    const strength = mode === modes.idle ? .38 : mode === modes.speaking ? .82 : .72;
+    drawAvatar(face, mode.light, Math.min(1, strength + breath * 3));
+  }
+
   ctx.save();
   ctx.rotate(-.32);
   ctx.globalCompositeOperation = 'lighter';
@@ -63,10 +104,14 @@ function draw(ms = 0) {
     const perspective = 1 / (1 - depth * .22);
     const wave = Math.sin(y * 9 + time * 2 + depth * 4);
     const scale = r * perspective * (1 + wave * .037);
+    const px = (x * cos + z * sin) * scale;
+    const py = y * scale;
+    const overFace = px * px + py * py < face * face;
+    if (overFace && depth < 0) continue;
     const size = Math.max(1, radius * .013) * perspective * (1 + .34 * wave);
-    ctx.globalAlpha = .49 + depth * .32 + wave * .17;
+    ctx.globalAlpha = (.49 + depth * .32 + wave * .17) * (overFace ? .18 : 1);
     ctx.fillStyle = shades[Math.floor(11.5 + y * 11 + .5)];
-    ctx.fillRect((x * cos + z * sin) * scale, y * scale, size, size);
+    ctx.fillRect(px, py, size, size);
   }
   ctx.restore();
   frame = requestAnimationFrame(draw);
