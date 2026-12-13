@@ -13,3 +13,55 @@ const visible = html.replace(/<svg\b.*?<\/svg>/gs, ' ');
 assert.doesNotMatch(html, /tel:/i);
 assert.doesNotMatch(visible, /(?:\d[ ().+-]*){8,}/);
 console.log('Jarvis OK · HTML, Demo, cinco estados e ausência de contatos');
+
+// Sem WebGL, simula o relógio do navegador e observa o desenho no Canvas 2D.
+function verifyOrb(reduce) {
+  let nextFrame, radius, particle;
+  const ctx = {
+    translate() {}, clearRect() {}, save() {}, restore() {}, rotate() {},
+    beginPath() {}, setLineDash() {}, arc() {}, stroke() {},
+    createRadialGradient(x, y, r, x2, y2, outerRadius) {
+      radius = outerRadius;
+      return { addColorStop() {} };
+    },
+    fillRect(x, y) { particle = { x, y, color: this.fillStyle }; }
+  };
+  const canvas = {
+    clientWidth: 400, clientHeight: 400,
+    getContext: type => type === '2d' ? ctx : null
+  };
+  const buttons = states.map(state => ({ dataset: { state }, setAttribute() {} }));
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(path.dirname(file), 'orb.js'), 'utf8'), {
+    document: {
+      querySelector: () => canvas, querySelectorAll: () => buttons,
+      documentElement: { style: { setProperty() {} } }
+    },
+    devicePixelRatio: 1, performance: { now: () => 0 },
+    matchMedia: () => ({ matches: reduce, addEventListener() {} }),
+    ResizeObserver: class { observe() {} },
+    requestAnimationFrame(callback) { nextFrame = callback; },
+    cancelAnimationFrame() { nextFrame = null; }
+  });
+  const initial = particle;
+  const startRadius = radius;
+  for (const ms of [1000, 2000]) {
+    const draw = nextFrame;
+    nextFrame = null;
+    assert.equal(typeof draw, 'function', 'Orbe parado com reduced-motion=' + reduce);
+    draw(ms);
+  }
+  assert.notDeepEqual(particle, initial);
+  // A respiração muda a escala, mas só a rotação muda o ângulo da partícula.
+  const angle = p => Math.atan2(p.y, p.x);
+  assert.ok(Math.abs(angle(particle) - angle(initial)) > 1e-6,
+    'Partícula sem rotação com reduced-motion=' + reduce);
+  if (reduce) {
+    assert.notEqual(radius, startRadius);
+    assert.ok(Math.abs(radius / startRadius - 1) < .03);
+  }
+  buttons.find(button => button.dataset.state === 'alert').onclick();
+  assert.notEqual(particle.color, initial.color);
+}
+verifyOrb(false);
+verifyOrb(true);
+console.log('Orbe OK · Canvas 2D, movimento reduzido e cor por estado');

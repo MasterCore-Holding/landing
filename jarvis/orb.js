@@ -26,9 +26,12 @@ for (let row = 1; row < 76; row++) {
 }
 
 function draw(ms = 0) {
-  const time = ms / 1000;
+  const seconds = ms / 1000;
+  const time = reduced.matches ? seconds * .25 : seconds;
   const { hue, speed, pulse } = mode;
-  const r = radius * (1 + pulse(time));
+  // Em movimento reduzido, o raio respira (±1,5% a cada 8 segundos).
+  const breath = reduced.matches ? .015 * Math.sin(seconds * tau / 8) : pulse(time);
+  const r = radius * (1 + breath);
   const sin = Math.sin(time * speed);
   const cos = Math.cos(time * speed);
   ctx.clearRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
@@ -66,7 +69,7 @@ function draw(ms = 0) {
     ctx.fillRect((x * cos + z * sin) * scale, y * scale, size, size);
   }
   ctx.restore();
-  if (!reduced.matches) frame = requestAnimationFrame(draw);
+  frame = requestAnimationFrame(draw);
 }
 
 function render() {
@@ -77,7 +80,7 @@ function render() {
   radius = Math.min(canvas.width, canvas.height) * .35;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   document.documentElement.style.setProperty('--orb', `hsl(${mode.hue},100%,72%)`);
-  draw();
+  draw(performance.now());
 }
 
 const states = document.querySelectorAll('[data-state]');
