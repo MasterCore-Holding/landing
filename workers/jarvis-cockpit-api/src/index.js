@@ -22,8 +22,13 @@ async function accessKey(issuer, kid) {
   const now = Date.now();
   const matches = key => key.kid === kid && key.kty === "RSA";
   let jwk;
-  if (certs?.issuer === issuer && now < certs.expires) {
+  const cached = certs?.issuer === issuer && now < certs.expires;
+  if (cached) {
     jwk = certs.keys.find(matches);
+    if (!jwk) {
+      if (now - certs.lastForcedRefresh < 60000) throw new Error("Chave desconhecida");
+      certs.lastForcedRefresh = now;
+    }
   }
   if (!jwk) {
     const response = await fetch(issuer + "/cdn-cgi/access/certs", {
@@ -32,8 +37,8 @@ async function accessKey(issuer, kid) {
     if (!response.ok) throw new Error("Certificados indisponíveis");
     const { keys } = await response.json();
     if (!Array.isArray(keys)) throw new Error("Certificados inválidos");
-    certs = { issuer, keys, expires: now + 3600000 };
     jwk = keys.find(matches);
+    certs = { issuer, keys, expires: now + 3600000, lastForcedRefresh: cached || !jwk ? now : -Infinity };
     if (!jwk) throw new Error("Chave desconhecida");
   }
   return crypto.subtle.importKey("jwk", jwk, rsa, false, ["verify"]);
@@ -55,7 +60,8 @@ async function authorized(request, env) {
 
     const { iss, aud, exp, nbf, email } = parse(payload);
     const now = Date.now() / 1000;
-    return iss === issuer && email === env.ALLOWED_EMAIL
+    return iss === issuer && typeof email === "string" && email.trim() !== ""
+      && email.trim().toLowerCase() === env.ALLOWED_EMAIL.trim().toLowerCase()
       && (aud === env.ACCESS_AUD || (Array.isArray(aud) && aud.length === 1 && aud[0] === env.ACCESS_AUD))
       && Number.isFinite(exp) && exp > now
       && (nbf === undefined || (Number.isFinite(nbf) && nbf <= now));

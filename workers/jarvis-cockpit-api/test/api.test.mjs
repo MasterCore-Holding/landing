@@ -47,7 +47,7 @@ test("sem JWT, inclusive em caminho desconhecido", async t => {
 });
 
 for (const [name, claims] of Object.entries({
-  "email diferente": { email: "Test@example.org" },
+  "email diferente": { email: "outro@example.org" },
   "aud errado": { aud: ["outro"] },
   "expirado": { exp: 1 },
   "nbf futuro": { nbf: 4102444800 },
