@@ -44,3 +44,19 @@ test('a vitrine não contém nem referencia jarvis-avatar', () => {
   });
   assert.deepEqual(encontrados, []);
 });
+
+test('scripts e folhas de estilo locais têm versão na URL', () => {
+  const semVersao = [];
+  for (const [tag, tipo] of html.matchAll(/<(script|link)\s[^>]*>/gi)) {
+    const attrs = Object.fromEntries(
+      Array.from(tag.matchAll(/\s(src|href|rel)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi),
+        ([, nome, a, b, c]) => [nome.toLowerCase(), a ?? b ?? c])
+    );
+    const src = tipo.toLowerCase() === 'script' ? attrs.src :
+      attrs.rel?.toLowerCase().split(/\s+/).includes('stylesheet') ? attrs.href : undefined;
+    if (src === undefined || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(src.trim())) continue;
+    const url = new URL(src, 'https://example.test/jarvis/');
+    if (!url.search.startsWith('?v=') || !url.searchParams.get('v')?.trim()) semVersao.push(src);
+  }
+  assert.deepEqual(semVersao, []);
+});
