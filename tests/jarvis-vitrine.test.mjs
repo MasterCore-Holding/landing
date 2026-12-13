@@ -35,3 +35,12 @@ test('o aviso de simulação aparece uma única vez logo após o dashboard', () 
   assert.ok(html.includes(`<p class="aviso-demo">${aviso}</p>`), 'aviso fora do parágrafo');
   assert.match(html, /<div class="dashboard">[\s\S]*?<\/div>\s*<p class="aviso-demo">/);
 });
+
+test('a vitrine não contém nem referencia jarvis-avatar', () => {
+  const encontrados = readdirSync(root, { recursive: true }).filter(name => {
+    const file = join(root, name);
+    return name.includes('jarvis-avatar') ||
+      (statSync(file).isFile() && readFileSync(file).includes('jarvis-avatar'));
+  });
+  assert.deepEqual(encontrados, []);
+});
