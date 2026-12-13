@@ -1,6 +1,7 @@
 # CHANGELOG — MasterCore-Holding
 
 Fonte Única de Verdade da holding. Toda decisão operacional e homologação estrutural constará aqui antes de sua ativação efetiva.
+- **Jarvis** — Removida a seção vazia de atalhos e mantido o aviso de simulação logo abaixo do painel.
 - **Jarvis** — A página pública exibe apenas a demonstração com dados fictícios, sem controles nem chamadas à API do cockpit.
 
 ## [1.2.5] - 2026-10-27
