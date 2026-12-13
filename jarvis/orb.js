@@ -25,37 +25,66 @@ for (let row = 1; row < 76; row++) {
   }
 }
 
+let face = [];
 const avatar = new Image();
+avatar.onload = () => {
+  const buffer = document.createElement('canvas');
+  const n = 192;
+  buffer.width = buffer.height = n;
+  const sample = buffer.getContext('2d');
+  if (!sample) return;
+  sample.drawImage(avatar, 0, 0, n, n);
+  const { data } = sample.getImageData(0, 0, n, n);
+  const luminance = new Float32Array(n * n);
+  for (let i = 0; i < luminance.length; i++) {
+    const k = i * 4;
+    luminance[i] = (.2126 * data[k] + .7152 * data[k+1] + .0722 * data[k+2]) / 255;
+  }
+
+  const grid = [];
+  let total = 0;
+  for (let y = 1; y < n - 1; y++) {
+    for (let x = 1; x < n - 1; x++) {
+      const i = y * n + x;
+      const red = data[i*4], blue = data[i*4+2];
+      const light = luminance[i];
+      if (light < .065 || (red < 32 && blue - red > 23)) continue;
+      const dx = luminance[i+1] - luminance[i-1];
+      const dy = luminance[i+n] - luminance[i-n];
+      const edge = Math.hypot(dx, dy);
+      const lens = Math.abs(x - 96) - 32;
+      const accent = red > 100 && (red - blue > 45 ||
+        (Math.abs(lens) < 16 && Math.abs(y - 85 + .26 * lens) < 5));
+      const weight = Math.min(1, .19 + .75 * light + 1.8 * edge + (accent ? .4 : 0));
+      const u = (x - 96) / 96, v = (y - 96) / 96;
+      const z = .32 * (1 - u*u - .45*v*v) + .13 * light;
+      total += weight;
+      grid.push({ x: u, y: v, z, weight, accent, total });
+    }
+  }
+  // Uma amostra por intervalo de peso mantém a silhueta e limita o custo por quadro.
+  if (!total) return;
+  let index = 0;
+  face = Array.from({ length: 3500 }, (_, i) => {
+    const target = (i + Math.random()) * total / 3500;
+    while (grid[index].total < target) index++;
+    return grid[index];
+  });
+};
 avatar.src = 'assets/jarvis-avatar.webp';
 
-function drawAvatar(r, light, strength) {
+function drawFace(r, time, breath) {
+  const angle = Math.sin(time * .38) * 25 * Math.PI / 180;
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  const accent = `hsl(${mode.light},100%,60%)`;
+  const intensity = mode === modes.idle ? .65 : mode === modes.speaking ? .94 : .85;
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, tau);
-  ctx.shadowColor = ctx.strokeStyle = `hsl(${light},100%,60%)`;
-  ctx.shadowBlur = r * .18;
-  ctx.lineWidth = r * .045;
-  ctx.globalAlpha = strength;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.globalAlpha = 1;
-  ctx.clip();
-  ctx.drawImage(avatar, -r, -r, 2*r, 2*r);
-
-  // Centros das lentes no WebP de 192 px: (64, 85) e (128, 85).
-  ctx.globalAlpha = strength;
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(side * r / 3, -11 * r / 96);
-    ctx.rotate(-side * .26);
-    ctx.scale(.27 * r, .12 * r);
-    const eye = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    eye.addColorStop(0, `hsl(${light},100%,75%)`);
-    eye.addColorStop(.45, `hsla(${light},100%,50%,.85)`);
-    eye.addColorStop(1, 'transparent');
-    ctx.fillStyle = eye;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
+  for (const { x, y, z, weight, accent: lit } of face) {
+    const shimmer = .07 * Math.sin(time * 2 + x * 137 + y * 83);
+    const size = Math.max(1, r * (.007 + .012 * weight));
+    ctx.globalAlpha = Math.min(1, (lit ? intensity + breath * 2 : .24 + .70 * weight) + shimmer);
+    ctx.fillStyle = lit ? accent : weight > .65 ? '#e4f3ff' : '#91bce6';
+    ctx.fillRect((x * cos + z * sin) * r, y * r, size, size);
   }
   ctx.restore();
 }
@@ -67,19 +96,18 @@ function draw(ms = 0) {
   // Em movimento reduzido, o raio respira (±1,5% a cada 8 segundos).
   const breath = reduced.matches ? .015 * Math.sin(seconds * tau / 8) : pulse(time);
   const r = radius * (1 + breath);
-  const sin = Math.sin(time * speed);
-  const cos = Math.cos(time * speed);
+  const halo = face.length ? mode.light : hue;
   ctx.clearRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.5 * r);
-  glow.addColorStop(0, `hsla(${hue + 30},90%,42%,.1)`);
-  glow.addColorStop(.64, `hsla(${hue + 16},95%,50%,.27)`);
+  glow.addColorStop(0, `hsla(${halo},90%,42%,.1)`);
+  glow.addColorStop(.64, `hsla(${halo},95%,50%,${face.length ? .18 + breath : .27})`);
   glow.addColorStop(1, 'transparent');
   ctx.fillStyle = glow;
   ctx.fillRect(-2*r, -2*r, 4*r, 4*r);
 
   ctx.save();
   ctx.rotate(time * speed / 3);
-  ctx.strokeStyle = `hsla(${hue},90%,65%,.45)`;
+  ctx.strokeStyle = `hsla(${halo},90%,65%,.45)`;
   for (const [scale, dash] of [[1.22, [1, 6]], [1.31, [radius * .58, radius * .45]]]) {
     ctx.beginPath();
     ctx.setLineDash(dash);
@@ -88,12 +116,14 @@ function draw(ms = 0) {
   }
   ctx.restore();
 
-  const face = avatar.complete && avatar.naturalWidth ? .76 * r : 0;
-  if (face) {
-    const strength = mode === modes.idle ? .38 : mode === modes.speaking ? .82 : .72;
-    drawAvatar(face, mode.light, Math.min(1, strength + breath * 3));
-  }
+  if (face.length) drawFace(r, time, breath);
+  else drawSphere(r, time, speed, hue);
+  frame = requestAnimationFrame(draw);
+}
 
+function drawSphere(r, time, speed, hue) {
+  const sin = Math.sin(time * speed);
+  const cos = Math.cos(time * speed);
   ctx.save();
   ctx.rotate(-.32);
   ctx.globalCompositeOperation = 'lighter';
@@ -106,15 +136,12 @@ function draw(ms = 0) {
     const scale = r * perspective * (1 + wave * .037);
     const px = (x * cos + z * sin) * scale;
     const py = y * scale;
-    const overFace = px * px + py * py < face * face;
-    if (overFace && depth < 0) continue;
     const size = Math.max(1, radius * .013) * perspective * (1 + .34 * wave);
-    ctx.globalAlpha = (.49 + depth * .32 + wave * .17) * (overFace ? .18 : 1);
+    ctx.globalAlpha = .49 + depth * .32 + wave * .17;
     ctx.fillStyle = shades[Math.floor(11.5 + y * 11 + .5)];
     ctx.fillRect(px, py, size, size);
   }
   ctx.restore();
-  frame = requestAnimationFrame(draw);
 }
 
 function render() {
@@ -124,7 +151,7 @@ function render() {
   canvas.height = canvas.clientHeight * ratio;
   radius = Math.min(canvas.width, canvas.height) * .35;
   ctx.translate(canvas.width / 2, canvas.height / 2);
-  document.documentElement.style.setProperty('--orb', `hsl(${mode.hue},100%,72%)`);
+  document.documentElement.style.setProperty('--orb', `hsl(${mode.light},100%,72%)`);
   draw(performance.now());
 }
 

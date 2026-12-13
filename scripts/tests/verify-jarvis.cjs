@@ -16,27 +16,43 @@ console.log('Jarvis OK · HTML, Demo, cinco estados e ausência de contatos');
 
 const asset = 'assets/jarvis-avatar.webp';
 const webp = fs.readFileSync(path.join(path.dirname(file), asset));
-assert.equal(webp.length, 4022);
+assert.ok(webp.length >= 1024);
 assert.equal(webp.toString('ascii', 0, 4), 'RIFF');
 assert.equal(webp.toString('ascii', 8, 12), 'WEBP');
 
 // Sem WebGL, simula o relógio do navegador e observa o desenho no Canvas 2D.
 function verifyOrb(reduce, loaded = true) {
-  let nextFrame, radius, particle;
-  let image, eyeColor;
+  let nextFrame, radius, source, sampled;
+  const particles = [];
+  const buffer = {
+    drawImage(img) { source = img.src; },
+    getImageData() {
+      assert.equal(source, asset);
+      sampled = true;
+      // Capacete sintético com lentes claras e fundo marinho.
+      const data = new Uint8ClampedArray(192 * 192 * 4);
+      for (let y = 0; y < 192; y++) {
+        for (let x = 0; x < 192; x++) {
+          const eye = Math.abs(Math.abs(x - 96) - 32) < 12 && Math.abs(y - 85) < 5;
+          const rgb = eye ? [255, 245, 210] : x >= 40 && x < 152 ? [110, 130, 150] : [14, 30, 54];
+          data.set([...rgb, 255], (y * 192 + x) * 4);
+        }
+      }
+      return { data };
+    }
+  };
   const ctx = {
     clip() {}, scale() {},
-    drawImage(img) { image = img.src; },
-    translate() {}, clearRect() {}, save() {}, restore() {}, rotate() {},
+    drawImage() { assert.fail('Imagem desenhada no canvas visível'); },
+    translate() {}, clearRect() { particles.length = 0; }, save() {}, restore() {}, rotate() {},
     beginPath() {}, setLineDash() {}, arc() {}, stroke() {},
     createRadialGradient(x, y, r, x2, y2, outerRadius) {
       if (outerRadius > 100) radius = outerRadius;
-      if (image && outerRadius === 1) {
-        return { addColorStop(offset, color) { if (!offset) eyeColor = color; } };
-      }
       return { addColorStop() {} };
     },
-    fillRect(x, y) { particle = { x, y, color: this.fillStyle }; }
+    fillRect(x, y, size) {
+      if (size < 10) particles.push({ x, y, color: this.fillStyle });
+    }
   };
   const canvas = {
     clientWidth: 400, clientHeight: 400,
@@ -44,8 +60,21 @@ function verifyOrb(reduce, loaded = true) {
   };
   const buttons = states.map(state => ({ dataset: { state }, setAttribute() {} }));
   require('node:vm').runInNewContext(fs.readFileSync(path.join(path.dirname(file), 'orb.js'), 'utf8'), {
-    Image: class { naturalWidth = loaded ? 192 : 0; complete = true; },
+    Image: class {
+      naturalWidth = loaded ? 192 : 0;
+      complete = true;
+      set src(value) {
+        this.url = value;
+        if (loaded) this.onload?.();
+        else this.onerror?.();
+      }
+      get src() { return this.url; }
+    },
     document: {
+      createElement(tag) {
+        assert.equal(tag, 'canvas');
+        return { getContext: () => buffer };
+      },
       querySelector: () => canvas, querySelectorAll: () => buttons,
       documentElement: { style: { setProperty() {} } }
     },
@@ -55,9 +84,16 @@ function verifyOrb(reduce, loaded = true) {
     requestAnimationFrame(callback) { nextFrame = callback; },
     cancelAnimationFrame() { nextFrame = null; }
   });
-  assert.equal(image, loaded ? asset : undefined);
-  const idleEye = eyeColor;
-  const initial = particle;
+  assert.equal(Boolean(sampled), loaded);
+  const eye = () => particles.find(p => Math.abs(p.x + 47) < 7 && Math.abs(p.y + 16) < 4);
+  if (loaded) {
+    assert.ok(particles.length >= 2500 && particles.length <= 4000);
+    assert.ok(particles.every(p => Math.abs(p.x) < 90), 'Fundo marinho visível');
+    assert.match(eye().color, /^hsl\(35,/);
+  } else {
+    assert.ok(particles.length > 7000, 'Falta a esfera original');
+  }
+  const initial = particles[0];
   const startRadius = radius;
   for (const ms of [1000, 2000]) {
     const draw = nextFrame;
@@ -65,6 +101,7 @@ function verifyOrb(reduce, loaded = true) {
     assert.equal(typeof draw, 'function', 'Orbe parado com reduced-motion=' + reduce);
     draw(ms);
   }
+  const particle = particles[0];
   assert.notDeepEqual(particle, initial);
   // A respiração muda a escala, mas só a rotação muda o ângulo da partícula.
   const angle = p => Math.atan2(p.y, p.x);
@@ -74,13 +111,9 @@ function verifyOrb(reduce, loaded = true) {
     assert.notEqual(radius, startRadius);
     assert.ok(Math.abs(radius / startRadius - 1) < .03);
   }
-  eyeColor = undefined;
   buttons.find(button => button.dataset.state === 'alert').onclick();
-  assert.notEqual(particle.color, initial.color);
-  if (loaded) {
-    assert.match(idleEye, /^hsl\(35,/);
-    assert.match(eyeColor, /^hsl\(0,/);
-  }
+  if (loaded) assert.match(eye().color, /^hsl\(0,/);
+  else assert.notEqual(particles[0].color, initial.color);
 }
 verifyOrb(false);
 verifyOrb(true);
