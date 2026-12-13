@@ -1,6 +1,7 @@
 # CHANGELOG — MasterCore-Holding
 
 Fonte Única de Verdade da holding. Toda decisão operacional e homologação estrutural constará aqui antes de sua ativação efetiva.
+- **Jarvis** — Adicionado `?v=8326372` às URLs de `jarvis.css` e `orb.js` para evitar o uso de versões antigas em cache.
 - **Jarvis** — Restaurada a esfera de partículas sem avatar. Com movimento reduzido, a rotação mantém a velocidade normal e a respiração permanece suave (±1,5%).
 - **Jarvis** — Removida a seção vazia de atalhos e mantido o aviso de simulação logo abaixo do painel.
 - **Jarvis** — A página pública exibe apenas a demonstração com dados fictícios, sem controles nem chamadas à API do cockpit.
