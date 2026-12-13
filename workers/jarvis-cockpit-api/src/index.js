@@ -20,16 +20,22 @@ function parse(segment) {
 
 async function accessKey(issuer, kid) {
   const now = Date.now();
-  if (certs?.issuer !== issuer || now >= certs.expires) {
+  const matches = key => key.kid === kid && key.kty === "RSA";
+  let jwk;
+  if (certs?.issuer === issuer && now < certs.expires) {
+    jwk = certs.keys.find(matches);
+  }
+  if (!jwk) {
     const response = await fetch(issuer + "/cdn-cgi/access/certs", {
-      redirect: "error", signal: AbortSignal.timeout(8000),
+      redirect: "manual", signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error("Certificados indisponíveis");
     const { keys } = await response.json();
     if (!Array.isArray(keys)) throw new Error("Certificados inválidos");
     certs = { issuer, keys, expires: now + 3600000 };
+    jwk = keys.find(matches);
+    if (!jwk) throw new Error("Chave desconhecida");
   }
-  const jwk = certs.keys.find(key => key.kid === kid && key.kty === "RSA");
   return crypto.subtle.importKey("jwk", jwk, rsa, false, ["verify"]);
 }
 
@@ -88,7 +94,7 @@ async function action(request, env) {
   try {
     const response = await fetch(env.JARVIS_ACTION_WEBHOOK_URL, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8000),
       headers: {
         "Content-Type": "application/json",
