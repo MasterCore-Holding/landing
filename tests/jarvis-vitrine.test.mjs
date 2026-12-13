@@ -23,3 +23,15 @@ test('nenhum arquivo da vitrine referencia a API privada', () => {
     }
   }
 });
+
+test('a vitrine não exibe a seção de atalhos', () => {
+  assert.ok(!html.includes('class="shortcuts"'), 'class="shortcuts" presente');
+  assert.ok(!html.includes('Atalhos'), 'título Atalhos presente');
+});
+
+test('o aviso de simulação aparece uma única vez logo após o dashboard', () => {
+  const aviso = 'Simulação · Dados fictícios';
+  assert.equal(html.split(aviso).length - 1, 1);
+  assert.ok(html.includes(`<p class="aviso-demo">${aviso}</p>`), 'aviso fora do parágrafo');
+  assert.match(html, /<div class="dashboard">[\s\S]*?<\/div>\s*<p class="aviso-demo">/);
+});

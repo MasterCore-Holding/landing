@@ -101,7 +101,7 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 2px;
 }
-h2 .badge, small { margin-left: auto }
+h2 .badge { margin-left: auto }
 ul { list-style: none; padding: 0; margin: 0 }
 li, .metric { height: 78px; margin-top: 12px; overflow-wrap: anywhere }
 li { --color: var(--cyan) }
@@ -119,8 +119,14 @@ li b {
 li svg { margin-left: auto; width: 28%; stroke: var(--color); filter: drop-shadow(0 2px 5px var(--color)) }
 .metric { height: 123px; flex-wrap: wrap; align-content: center; row-gap: 4px; color: #bdcde2 }
 .metric strong { width: 100%; font-size: 36px; color: white; font-weight: 500 }
-.shortcuts { border-top: 1px solid var(--line); padding: 24px 0 36px }
-small { font: 13px system-ui; text-transform: none; letter-spacing: normal }
+.aviso-demo {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 24px 0 36px;
+  color: #a9bdd4;
+  font: 13px system-ui;
+  text-align: right;
+}
 @media (max-width: 1060px) {
   .dashboard { grid-template-columns: 1fr 1fr; gap: 32px 18px }
   .core { grid-column: 1 / -1 }
