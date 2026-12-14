@@ -14,14 +14,14 @@ for (const file of readdirSync(root, { recursive: true })) {
 
   test(`GA4 em /${file}`, () => {
     const html = readFileSync(join(root, file), 'utf8');
-    if (directory === 'agentcore') {
-      assert.doesNotMatch(html, /googletagmanager|G-V3GXE7T33Q|gtag\s*\(/i);
+    if (directory === 'agentcore' || file === 'agentcore.html' || directory === 'oauth') {
+      assert.doesNotMatch(html, /googletagmanager|G-V3GXE7T33Q|gtag/i);
       return;
     }
 
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
     assert.ok(head.includes(`<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>`));
-    assert.ok(head.includes(`gtag('config','${id}');`));
+    assert.ok(head.includes(`<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');</script>`));
     assert.equal(html.split(id).length - 1, 2);
   });
 }
