@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = (file) => readFileSync(join(root, file), 'utf8');
+const home = read('index.html');
+const guide = read('solucoes/index.html');
+const catalog = JSON.parse(read('solucoes.json'));
+const sitemap = Array.from(read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]);
+const matches = (text, pattern) => Array.from(text.matchAll(pattern), m=>m[1]);
+const links = text => matches(text, /<a\b[^>]*?\bhref="([^"]+)"/g).map(x=>x.replaceAll('&amp;', '&'));
+const withoutQuery = href => href.split('?')[0];
+
+test('O menu, o rodapé e o catálogo mantêm a mesma ordem de empresas', () => {
+  const names = catalog.grupo.map(entry=>entry.nome);
+  const nav = home.match(/<nav class="ft-companies"[\s\S]*?<\/nav>/)?.[0];
+  const tabs = home.match(/<div class="companies"[\s\S]*?<\/div>/g);
+  assert.equal(tabs?.length,1);
+  assert.doesNotMatch(home,/class="mc-family"/);
+  assert.deepEqual(matches(tabs[0],/<\/svg>([^<]+)<\/button>/g),names);
+  assert.deepEqual(links(nav).map(withoutQuery), catalog.grupo.map(e=>e.url));
+  const group = guide.match(/<section id="grupo"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual(links(group), [...catalog.grupo,...catalog.outrasIniciativas].map(e=>e.url));
+  assert.equal(new Set(links(group)).size,links(group).length);
+});
+
+test('Cada artigo do mapa do site tem um único link nos dois rodapés', () => {
+  const posts = sitemap.filter(u=>u.includes('/conteudo/')).sort();
+  assert.equal(sitemap.filter(u=>u==='https://mastercore.app/solucoes/').length,1);
+  assert.ok(posts.length>=7);
+  for (const page of [home,guide]) {
+    const footer = page.match(/<footer>[\s\S]*?<\/footer>/)[0];
+    assert.deepEqual(links(footer).filter(u=>u.includes('/conteudo/')).sort(),posts);
+  }
+});
+
+test('Links internos, âncoras, imagens, fontes e scripts da V3', () => {
+  for (const [page,base] of [[home,'https://mastercore.app/'],[guide,'https://mastercore.app/solucoes/']]) {
+    const ids = matches(page,/\sid="([^"]+)"/g);
+    assert.equal(new Set(ids).size,ids.length);
+    assert.equal(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1],base);
+    for (const ld of matches(page,/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g)) JSON.parse(ld);
+    for (const href of matches(page,/\s(?:href|src|poster)="([^"]+)"/g)) {
+      const url = new URL(href.replaceAll('&amp;', '&'), base);
+      if (url.origin!=='https://mastercore.app') continue;
+      const filename = decodeURIComponent(url.pathname).replace(/^\//,'');
+      const file = filename===''||filename.endsWith('/') ? filename+'index.html' : filename;
+      const resolved = existsSync(join(root,file)) ? file : file+'/index.html';
+      assert.ok(existsSync(join(root,resolved)),href);
+      if (url.hash) assert.ok(read(resolved).includes('id="'+url.hash.slice(1)+'"'),href);
+    }
+  }
+  for (let i=0; i<12; i++) assert.ok(existsSync(join(root,'assets/mastercore-v3/core-'+i+'.webp')));
+});
+
+test('Os pilotos chegam ao formulário correto com parâmetros e identificadores preservados', () => {
+  const pilots=catalog.solucoes.find(x=>x.id==='operacoes').exemplos;
+  const form=read('agentcore/diagnostico/index.html');
+  assert.ok(pilots.length>=6);
+  for(const {id,acao} of pilots){
+    const destination=new URL(acao.url);
+    assert.equal(destination.origin+destination.pathname,'https://mastercore.app/agentcore/diagnostico/');
+    assert.equal(destination.searchParams.get('utm_content'),'v3_guia_'+id);
+    assert.ok(form.includes(destination.searchParams.get('processo')+':'));
+    assert.ok(guide.includes('id="'+id+'"'));
+    assert.ok(links(guide).includes(acao.url));
+  }
+});
+
+test('Filme institucional com 35 segundos, reprodução sob demanda e transcrição', () => {
+  assert.equal((home.match(/data-movie /g) ?? []).length,2);
+  assert.equal((home.match(/Assistir ao filme da MasterCore, 35 segundos/g) ?? []).length,2);
+  assert.match(home, /Filme MasterCore<span>0:35<\/span>/);
+  assert.match(home, /id="roteiro-filme">E se sua empresa fosse operada/);
+  const player = home.match(/<video [^>]+>/)?.[0] ?? '';
+  assert.match(player, /controls playsinline preload="none"/);
+  assert.doesNotMatch(player, /autoplay/);
+  assert.match(player, /aria-describedby="roteiro-filme"/);
+  const src = player.match(/src="([^"]+)"/)[1];
+  const mp4 = readFileSync(join(root,withoutQuery(src)));
+  const boxes = {};
+  for (let i=0;i<mp4.length;) {
+    const size = mp4.readUInt32BE(i);
+    assert.ok(size>=8 && i+size<=mp4.length);
+    const name=mp4.toString('ascii',i+4,i+8);
+    boxes[name]=i;
+    i+=size;
+  }
+  assert.equal(boxes.ftyp,0);
+  assert.ok(boxes.moov < boxes.mdat,'Os metadados devem preceder os dados para reprodução progressiva');
+  const movie = mp4.subarray(boxes.moov,boxes.mdat);
+  assert.equal(movie.toString('ascii',12,16),'mvhd');
+  assert.equal(movie[16],0);
+  assert.ok(Math.abs(movie.readUInt32BE(32)/movie.readUInt32BE(28)-35)<.05);
+  assert.ok(movie.includes('avc1') && movie.includes('mp4a'));
+  assert.match(read('assets/mastercore-v3/site.css'),/#movie video\s*\{[^}]*aspect-ratio:16\/9/);
+});
