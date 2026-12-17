@@ -1,0 +1,181 @@
+{
+  "nome": "MasterCore",
+  "url": "https://mastercore.app/",
+  "idioma": "pt-BR",
+  "atualizado": "2026-12-17",
+  "contato": "contato@mastercore.app",
+  "descricao": "A MasterCore cria empresas operadas por agentes de IA e leva esse modelo para os processos de outras empresas, com supervisão humana.",
+  "solucoes": [
+    {
+      "id": "operacoes",
+      "marca": "AgentCore",
+      "url": "https://mastercore.app/agentcore/",
+      "nome": "Operação de processos",
+      "resumo": "Escolha uma rotina para avaliar com a AgentCore. No diagnóstico, definimos o que os agentes de IA podem fazer, quando chamar sua equipe e como medir o resultado do piloto.",
+      "publico": "Equipes com tarefas recorrentes e volume suficiente para comparar o desempenho antes e depois do piloto.",
+      "exemplos": [
+        {
+          "id": "cobranca",
+          "processo": "Cobrança de faturas vencidas",
+          "pergunta": "Como cobrar mensalidades em atraso sem sobrecarregar o financeiro?",
+          "entrega": "Em escolas e provedores de internet, os agentes podem lembrar os clientes do vencimento, registrar respostas e interromper a cobrança em caso de contestação até a equipe avaliar.",
+          "indicador": "Valor recebido em comparação com o histórico de faturas semelhantes.",
+          "acao": {
+            "texto": "Avaliar minha cobrança",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=cobranca&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_cobranca"
+          }
+        },
+        {
+          "id": "orcamentos",
+          "processo": "Retomada de orçamentos sem resposta",
+          "pergunta": "Quem pode acompanhar os orçamentos que enviei e ficaram sem resposta?",
+          "entrega": "Em uma empresa de energia solar, os agentes podem retomar o contato, identificar o que impede a decisão e encaminhar ao vendedor quem pediu uma revisão da proposta.",
+          "indicador": "Proporção de propostas paradas que voltaram à negociação.",
+          "acao": {
+            "texto": "Avaliar meus orçamentos",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=atendimento&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_orcamentos"
+          }
+        },
+        {
+          "id": "whatsapp",
+          "processo": "Qualificação de leads no WhatsApp",
+          "pergunta": "Como descobrir quais contatos do WhatsApp estão prontos para uma visita?",
+          "entrega": "Em uma imobiliária, os agentes podem perguntar a região, a faixa de preço e o prazo de mudança. O corretor recebe o resumo de quem tem interesse em visitar um imóvel compatível.",
+          "indicador": "Visitas realizadas a cada 100 contatos recebidos pelo WhatsApp.",
+          "acao": {
+            "texto": "Avaliar meu atendimento",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=atendimento&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_whatsapp"
+          }
+        },
+        {
+          "id": "reativacao",
+          "processo": "Reativação de clientes inativos",
+          "pergunta": "Como trazer de volta clientes que pararam de comprar?",
+          "entrega": "Em uma distribuidora, os agentes podem identificar clientes que passaram do prazo habitual de recompra, confirmar se precisam de reposição e encaminhar pedidos de cotação à equipe.",
+          "indicador": "Clientes que voltaram a comprar e valor dos novos pedidos no período.",
+          "acao": {
+            "texto": "Avaliar a reativação de clientes",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=atendimento&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_reativacao"
+          }
+        },
+        {
+          "id": "reunioes",
+          "processo": "Agendamento de reuniões comerciais entre empresas",
+          "pergunta": "Como transformar conversas paradas em reuniões com decisores?",
+          "entrega": "Em uma empresa de tecnologia, os agentes podem retomar conversas com empresas interessadas, confirmar se o projeto continua ativo e combinar um horário com quem decide a compra.",
+          "indicador": "Reuniões realizadas com decisores que atendem aos critérios definidos pela equipe de vendas.",
+          "acao": {
+            "texto": "Avaliar minhas oportunidades",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=atendimento&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_reunioes"
+          }
+        },
+        {
+          "id": "documentos",
+          "processo": "Coleta de documentos contábeis",
+          "pergunta": "Como reunir os documentos dos clientes antes do fechamento do mês?",
+          "entrega": "Em um escritório contábil, os agentes podem solicitar os arquivos pendentes, conferir o que chegou e avisar cada cliente sobre o que ainda falta. O contador avalia as divergências.",
+          "indicador": "Proporção de clientes que entregaram toda a documentação no prazo.",
+          "acao": {
+            "texto": "Avaliar a coleta de documentos",
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=contabil&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_documentos"
+          }
+        }
+      ],
+      "condicoes": "No piloto de 30 dias, comparamos o desempenho com o histórico. O preço combina implantação e parcela variável por êxito ou processo concluído. A proposta define valores e critérios.",
+      "integracoes": "Identificamos a origem dos dados, os canais de contato autorizados e onde registrar o resultado. Confirmamos a compatibilidade com os seus sistemas antes do piloto.",
+      "supervisao": "Sua equipe decide sobre contestações, descontos fora da regra e novos limites. Cada ampliação depende de uma revisão do resultado.",
+      "acao": {
+        "texto": "Iniciar diagnóstico",
+        "url": "https://mastercore.app/agentcore/diagnostico/?utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia"
+      },
+      "referencia": {
+        "texto": "Ver demonstração simulada",
+        "url": "https://mastercore.app/agentcore/?utm_source=mastercore&utm_medium=landing&utm_campaign=conhecer_venture&utm_content=v3_guia#demo"
+      }
+    },
+    {
+      "id": "marketing",
+      "marca": "EngineCore",
+      "url": "https://enginecore.app/",
+      "nome": "Marketing digital",
+      "resumo": "Os agentes pesquisam o público, criam as peças, distribuem o conteúdo aprovado e medem a resposta para orientar a campanha seguinte.",
+      "publico": "Empresas que querem manter uma rotina de campanhas e saber quais canais geram ações do público.",
+      "exemplos": [
+        {
+          "processo": "Campanhas",
+          "entrega": "Planejar, produzir e distribuir conteúdo nos canais aprovados.",
+          "indicador": "Inscrições ou pedidos de orçamento atribuídos à campanha, quando houver rastreamento."
+        }
+      ],
+      "condicoes": "Definimos o público, os canais, a frequência e a meta antes de começar. O escopo e o investimento dependem do projeto.",
+      "integracoes": "Conferimos os acessos aos canais de publicação e as formas de identificar a origem dos contatos.",
+      "supervisao": "Sua equipe aprova as peças e os canais. O plano de campanha define quais publicações os agentes podem programar.",
+      "acao": {
+        "texto": "Avaliar meu marketing",
+        "url": "https://enginecore.app/qualificacao/?utm_source=mastercore&utm_medium=landing&utm_campaign=avaliar_opcoes&utm_content=v3_guia"
+      },
+      "referencia": {
+        "texto": "Ver campanha da PeptiCore",
+        "url": "https://www.instagram.com/reel/Dg3VM0my7tn/"
+      }
+    },
+    {
+      "id": "parceria",
+      "marca": "MasterCore",
+      "url": "https://mastercore.app/qualificacao/",
+      "nome": "Criação de empresas",
+      "resumo": "Você traz experiência no setor e acesso a potenciais clientes. A MasterCore participa com produto, tecnologia, agentes de IA e marketing.",
+      "publico": "Sócios operadores que conhecem um problema de mercado, conseguem conversar com compradores e querem liderar o novo negócio.",
+      "exemplos": [
+        {
+          "processo": "Validação",
+          "entrega": "Testar a demanda com potenciais clientes e estimar o custo de entregar a solução.",
+          "indicador": "Disposição a pagar e margem estimada por venda."
+        }
+      ],
+      "condicoes": "Antes de formar uma parceria, avaliamos demanda e viabilidade. Investimento, responsabilidades e divisão dos resultados ficam definidos em contrato. Também avaliamos projetos pontuais.",
+      "integracoes": "O produto e os canais do novo negócio determinam quais sistemas precisamos conectar.",
+      "supervisao": "Os sócios decidem sobre investimento, contratos e continuidade do negócio.",
+      "acao": {
+        "texto": "Propor parceria",
+        "url": "https://mastercore.app/qualificacao/?utm_source=mastercore&utm_medium=landing&utm_campaign=parceria&utm_content=v3_guia"
+      },
+      "referencia": {
+        "texto": "Avaliar um projeto pontual",
+        "url": "https://mastercore.app/qualificacao/?utm_source=mastercore&utm_medium=landing&utm_campaign=projeto_pontual&utm_content=v3_guia"
+      }
+    }
+  ],
+  "grupo": [
+    {
+      "nome": "PeptiCore",
+      "fase": "Beta em preparação",
+      "descricao": "A PeptiCore é a primeira empresa do grupo desenvolvida e operada por agentes de IA. Eles atuam no desenvolvimento do produto, na garantia da qualidade (QA), em vendas, finanças, marketing, suporte, operações e governança. A plataforma ajuda cada pessoa a entender as evidências sobre peptídeos no seu contexto.",
+      "url": "https://pepticore.app/"
+    },
+    {
+      "nome": "EngineCore",
+      "fase": "Marketing digital",
+      "descricao": "Os agentes pesquisam o público, criam campanhas e distribuem as peças aprovadas. A EngineCore acompanha quais canais geram inscrições, pedidos de orçamento ou vendas e usa os resultados para planejar o próximo teste.",
+      "url": "https://enginecore.app/"
+    },
+    {
+      "nome": "AgentCore",
+      "fase": "Operações para empresas",
+      "descricao": "Os agentes cobram faturas vencidas, retomam propostas sem resposta e qualificam contatos no WhatsApp. Sua equipe define as regras, decide as exceções e acompanha resultados como valores recebidos ou reuniões agendadas.",
+      "url": "https://mastercore.app/agentcore/"
+    },
+    {
+      "nome": "RadarCore",
+      "fase": "Inteligência do grupo",
+      "descricao": "Vektor busca oportunidades de inovação. Tech avalia avanços em IA para as empresas do grupo. Tower é a frente planejada para o mercado imobiliário.",
+      "url": "https://mastercore.app/radarcore/"
+    }
+  ],
+  "outrasIniciativas": [
+    { "nome": "DAIS", "fase": "Parceria firmada", "url": "https://mastercore.app/dais/" },
+    { "nome": "LongevCore", "fase": "Planejada", "url": "https://mastercore.app/longevcore/" },
+    { "nome": "CyberSecurity Venture", "fase": "Em estudo", "url": "https://mastercore.app/cybersecurity/" },
+    { "nome": "StyleCore", "fase": "Em estudo", "url": "https://mastercore.app/stylecore/" }
+  ]
+}

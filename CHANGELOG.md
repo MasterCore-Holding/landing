@@ -1,6 +1,17 @@
 # CHANGELOG — MasterCore-Holding
 
 Fonte Única de Verdade da holding. Toda decisão operacional e homologação estrutural constará aqui antes de sua ativação efetiva.
+
+
+## Site institucional da MasterCore · 17/12/2026
+
+- A página inicial reúne PeptiCore, EngineCore, AgentCore e RadarCore em um único menu e inclui os sete guias e artigos do grupo no rodapé.
+- O guia em `/solucoes/` apresenta as quatro empresas, outras quatro iniciativas e seis exemplos de processos com acesso ao diagnóstico da AgentCore. O comando `node scripts/gerar-guia.mjs` atualiza o guia e o catálogo em `/solucoes.json`.
+- O filme institucional de 35 segundos tem legendas, transcrição acessível e reprodução sob demanda. A cena da PeptiCore usa uma tela de testes com dados fictícios.
+- Os destinos de contato, a medição de visitas e a política de privacidade foram preservados.
+
+### Histórico do Jarvis
+
 - **Jarvis** — Adicionado `?v=8326372` às URLs de `jarvis.css` e `orb.js` para evitar o uso de versões antigas em cache.
 - **Jarvis** — Restaurada a esfera de partículas sem avatar. Com movimento reduzido, a rotação mantém a velocidade normal e a respiração permanece suave (±1,5%).
 - **Jarvis** — Removida a seção vazia de atalhos e mantido o aviso de simulação logo abaixo do painel.
