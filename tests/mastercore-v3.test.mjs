@@ -98,3 +98,41 @@ test('Filme institucional com 35 segundos, reprodução sob demanda e transcriç
   assert.ok(movie.includes('avc1') && movie.includes('mp4a'));
   assert.match(read('assets/mastercore-v3/site.css'),/#movie video\s*\{[^}]*aspect-ratio:16\/9/);
 });
+
+test('O sitemap exclui TowerCore e a cópia antiga da home', () => {
+  for (const url of sitemap) {
+    assert.doesNotMatch(new URL(url).pathname, /^\/(towercore|public)\/?$/);
+  }
+});
+
+test('As páginas têm uma única canônica e a cópia antiga aponta para a home', () => {
+  for (const path of ['cybersecurity', 'dais', 'dais/sentinela', 'stylecore', 'public']) {
+    const head = read(path + '/index.html').split('</head>')[0];
+    const canonical = path === 'public' ? '/' : '/' + path + '/';
+    assert.deepEqual(matches(head, /<link rel="canonical" href="([^"]+)"/g),
+      ['https://mastercore.app' + canonical], path);
+    if (path === 'public') assert.match(head, /<meta name="robots" content="noindex, follow">/);
+  }
+});
+
+test('A home compartilha o mesmo PNG de 1200 × 630 no Open Graph e no Twitter', () => {
+  const head = home.split('</head>')[0];
+  const file = 'assets/mastercore-v3/og-image.png';
+  for (const tag of ['property="og:image"', 'name="twitter:image"']) {
+    assert.ok(head.includes(`<meta ${tag} content="https://mastercore.app/${file}">`), tag);
+  }
+  assert.match(head, /<meta property="og:image:width" content="1200">/);
+  assert.match(head, /<meta property="og:image:height" content="630">/);
+  const png = readFileSync(join(root, file));
+  assert.equal(png.toString('hex', 0, 16), '89504e470d0a1a0a0000000d49484452');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+});
+
+test('Os cards usam barra final antes dos parâmetros de campanha', () => {
+  const urls = links(home);
+  for (const path of ['cybersecurity', 'longevcore']) {
+    const base = 'https://mastercore.app/' + path;
+    assert.ok(urls.some(url => url.startsWith(base + '/?utm_source=')), path);
+    assert.ok(!urls.some(url => url.startsWith(base + '?')), path);
+  }
+});
