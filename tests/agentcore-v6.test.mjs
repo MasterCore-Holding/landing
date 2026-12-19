@@ -1,0 +1,484 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { Script, runInNewContext } from 'node:vm';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const base = 'https://mastercore.app/agentcore/';
+const page = read('agentcore/index.html');
+const form = read('agentcore/diagnostico/index.html');
+const policy = read('agentcore/privacidade/index.html');
+const code = html => html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const matches = (s, re) => Array.from(s.matchAll(re), a => a[1]);
+const text = s => s.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+
+test('Uma oferta no HTML inicial, sem depender do script', () => {
+  const titles = matches(page, /<h1\b[^>]*>(.*?)<\/h1>/g).map(text);
+  assert.deepEqual(titles, ['Que parte da sua empresa você delegaria à IA?']);
+  assert.match(page, /Agência de agentes de IA para empresas/);
+  assert.match(page, /implantação de agentes de IA/i);
+  assert.doesNotMatch(page, /só paga|15 minutos|30 dias|1ª onda|2ª onda|R\$/i);
+  for (const term of ['Cenário sintético','Reserva duplicada bloqueada no teste','O desconto exige aprovação',
+    'Reuniões realizadas','Dinheiro recebido e conciliado, separado das mensagens enviadas','comparação válida']) {
+    assert.ok(page.slice(page.indexOf('<main'),page.indexOf('</main>')).includes(term),term);
+  }
+  assert.match(page, /prefers-reduced-motion:reduce/);
+  assert.match(page, /:focus-visible/);
+  assert.doesNotMatch(page, /<script[^>]+\bsrc=|<video|<canvas|<form\s+action/);
+  new Script(code(page));
+  new Script(code(form));
+});
+
+test('Canônica, compartilhamento e sitemap seguem a rota final', () => {
+  const map = matches(read('sitemap.xml'), /<loc>(.*?)<\/loc>/g);
+  for (const [html, url] of [[page,base],[form,base+'diagnostico/']]) {
+    assert.deepEqual(matches(html, /<link rel="canonical" href="([^"]+)"/g),[url]);
+    assert.equal(map.filter(x=>x===url).length,1);
+    assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/);
+  }
+  assert.match(page, /<meta property="og:url" content="https:\/\/mastercore\.app\/agentcore\/">/);
+  assert.ok(existsSync(new URL('agentcore/cenas/compartilhar.jpg',root)));
+  assert.ok(!map.includes(base+'privacidade/'));
+  assert.match(policy, /noindex, nofollow/);
+  assert.doesNotMatch(read('robots.txt'), /Disallow:\s*\/agentcore/);
+});
+
+test('Links internos e fragmentos existentes na versão local', () => {
+  const ids = matches(page, /\sid="([^"]+)"/g);
+  assert.equal(new Set(ids).size,ids.length);
+  const links = matches(page, /<a [^>]*href="([^"]+)"/g);
+  for(const link of links){
+    if(link.startsWith('#')){ assert.ok(ids.includes(link.slice(1)),link); continue; }
+    if(link.startsWith('mailto:')) continue;
+    const url = new URL(link, base);
+    if (['https://pepticore.app/','https://enginecore.app/'].includes(link)) continue;
+    if ([
+      'https://www.instagram.com/reel/Dg3VM0my7tn/',
+      'https://www.facebook.com/reel/1881648816181855/',
+      'https://www.tiktok.com/@pepticore.app/video/7718541331374656769'
+    ].includes(link)) continue;
+    assert.equal(url.origin, 'https://mastercore.app');
+    assert.ok(existsSync(fileURLToPath(new URL('.'+url.pathname+'index.html',root))),link);
+  }
+  assert.ok(links.includes('mailto:agentcore@mastercore.app'));
+  assert.ok(links.includes('mailto:contato@mastercore.app'));
+  assert.equal(links.filter(x=>x.includes('/conteudo/')).length,6);
+  for(const id of ['demo','ofertas','whatsapp','atendimento','reativacao-clientes','comparativo','faq','contato'])assert.ok(ids.includes(id),id);
+  for(const [slug,process] of [['cobranca-de-vencidos-com-ia','cobranca'],['automacao-escritorio-contabil-ia','contabil']]){
+    assert.ok(read('agentcore/conteudo/'+slug+'/index.html').includes('/agentcore/diagnostico/?processo='+process));
+  }
+});
+
+test('Sete perguntas e respostas estruturadas conferem com as visíveis', () => {
+  const nodes = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const contents = matches(page, /<details>([\s\S]*?)<\/details>/g);
+  const faqs = nodes.find(n=>n['@type']==='FAQPage').mainEntity;
+  assert.equal(contents.length,7);
+  assert.equal(contents.length,faqs.length);
+  contents.forEach((entry,i)=>{
+    assert.equal(text(entry.match(/<summary>(.*?)<\/summary>/)[1]),faqs[i].name);
+    assert.equal(text(entry.match(/<p>(.*?)<\/p>/)[1]),faqs[i].acceptedAnswer.text);
+  });
+  assert.equal(nodes.find(n=>n['@type']==='Service').provider['@id'],nodes.find(n=>n['@type']==='Organization')['@id']);
+  assert.equal(nodes.find(n=>n['@type']==='WebPage').url,base);
+});
+
+test('Privacidade e eventos separam contato parcial, envio e qualificação', () => {
+  assert.match(policy, /mesmo que você não conclua/);
+  assert.match(form, /Ao avançar, você já envia/);
+  assert.match(form, /<form hidden>/);
+  assert.match(form, /name="aceite" required/);
+  assert.match(form,/status: step === 0 \? 'parcial' : 'completo'/);
+  assert.ok(form.indexOf("stepSignal('diagnostico_enviado')") > form.indexOf('if (!response.ok)'));
+  assert.doesNotMatch(form+page, /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
+  assert.equal(matches(form, /fetch\('([^']+)'/g).join(''),'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev');
+  assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
+});
+
+function simulate(search) {
+  const events = [];
+  const stub = () => ({
+    hidden:false, dataset:{}, listeners:{}, classList:{remove(){},add(){}},
+    setAttribute(){},addEventListener(key,fn){this.listeners[key]=fn;}
+  });
+  const links = [...page.matchAll(/data-dx="([^"]+)" href="([^"]+)"/g)].map(([,position,href])=>({
+    ...stub(), href:href.replaceAll('&amp;', '&'), dataset:{dx:position}
+  }));
+  const document = {
+    querySelector:stub,querySelectorAll:s=>s==='[data-dx]'?links:[],
+    addEventListener(){},dispatchEvent:e=>events.push(e.detail)
+  };
+  runInNewContext(code(page),{
+    URL, URLSearchParams, document, location:{search}, matchMedia:()=>({matches:true}),
+    CustomEvent:class{constructor(key,{detail}){assert.equal(key,'agentcore:funil');this.detail=detail;}}
+  });
+  return {links,events};
+}
+test('Links originais preservam atribuição sem diálogo. Visita e clique não disparam conversão nem coletam dados pessoais', () => {
+  const {links,events} = simulate('?utm_campaign=pesquisa&utm_source=origem&email=privado&processo=contabil&origem=ac&token=abc');
+  assert.deepEqual(events.map(x=>x.etapa),['visita']);
+  assert.equal(links.length,12);
+  for (const link of links) {
+    const url=new URL(link.href);
+    assert.equal(url.origin+url.pathname,base+'diagnostico/');
+    assert.equal(url.searchParams.get('utm_campaign'),'pesquisa');
+    const source = link.dataset.dx;
+    const chosen = ['menu','hero','final','direto'].includes(source) ? 'contabil' : source==='financeiro' ? 'cobranca' : source;
+    assert.equal(url.searchParams.get('processo'),chosen);
+    assert.equal(url.searchParams.get('origem'),'ac');
+    assert.equal(url.searchParams.get('ref'),'agentcore_'+link.dataset.dx);
+    assert.equal(url.searchParams.has('email'),false);
+    assert.equal(url.searchParams.has('token'),false);
+    link.listeners.click();
+  }
+  assert.deepEqual(events.map(x=>x.etapa),['visita',...Array(12).fill('clique_diagnostico')]);
+  assert.doesNotMatch(JSON.stringify(events),/privado|pesquisa|abc/);
+});
+
+test('Atribuição anterior tem precedência e processo desconhecido é ignorado', () => {
+  const {links} = simulate('?ref=parceria&processo=desconhecido&utm_content=variacao');
+  for(const {href,dataset} of links){
+    const p=new URL(href).searchParams;
+    assert.equal(p.get('ref'),'parceria');
+    assert.equal(p.get('utm_content'),'variacao');
+    assert.equal(p.has('processo'),!['menu','hero','final','direto'].includes(dataset.dx));
+  }
+});
+
+// Exercita o código do formulário real com campos e transporte em memória.
+// Nenhuma requisição sai da suíte. A validação nativa é testada no navegador.
+function localForm(acknowledgements,processo='cobranca',memory) {
+  const requests = [], stages = [], elements = {};
+  const fake = () => ({append(){}, focus(){}, scrollIntoView(){}, querySelector:fake, hidden:true});
+  const el = id => elements[id] ??= fake();
+  const fields = Object.fromEntries(Object.entries({
+    nome:'Exemplo', empresa:'Empresa sintética', whatsapp:'(00) 00000-0000',
+    email:'teste@example.invalid', aceite:'on', processo,
+    segmento:'Serviços', volume:'1', pessoas:'1', solucao_atual:'Planilha',
+    gargalo:'Conferir faturas', prazo:'Só avaliando', canal:'WhatsApp'
+  }).map(([key,value]) => [key,{value}]));
+  fields.aceite.checked = true;
+  const groups = [['nome','empresa','whatsapp','email','aceite'],
+    ['processo','segmento'],['volume','pessoas'],['solucao_atual','gargalo'],['prazo','canal']];
+  const steps = groups.map((names,i) => ({
+    dataset:{stage:i},querySelector:fake,querySelectorAll:()=>names.map(n=>fields[n])
+  }));
+  const target = Object.assign(fake(),{elements:fields,querySelectorAll:()=>steps});
+  const document = {
+    getElementById:el,createElement:fake,querySelector:q=>q==='form'?target:el(q),
+    dispatchEvent:e=>stages.push(e.detail.etapa)
+  };
+  runInNewContext(code(form),{
+    URLSearchParams,AbortSignal,document,sessionStorage:memory,window:{scrollTo(){}},
+    location:{search:'?utm_source=origem&ref=ac&processo='+processo},
+    CustomEvent:class{constructor(key,{detail}){assert.equal(key,'agentcore:funil');this.detail=detail;}},
+    FormData:class{* [Symbol.iterator](){for(const [k,v] of Object.entries(fields))if(!v.disabled)yield [k,v.value];}},
+    fetch:async (url,opts)=>{
+      assert.equal(opts.method,'POST');
+      requests.push(JSON.parse(opts.body));
+      const ok=acknowledgements.shift();
+      return {ok,status:ok?200:503};
+    }
+  });
+  return {requests,stages,el,fields,submit:()=>target.onsubmit({preventDefault(){}})};
+}
+test('Voltar e avançar não repete contato inalterado, e a conclusão leva os campos e a origem',async()=>{
+  const {requests,stages,el,submit} = localForm([true,true]);
+  await Promise.all([submit(),submit()]);
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].gargalo,undefined);
+  el('back').onclick();
+  for(let i=0;i<5;i++) await submit();
+  assert.deepEqual(requests.map(r=>r.status),['parcial','completo']);
+  assert.equal(requests[1].utm_source,'origem');
+  assert.equal(requests[1].ref,'ac');
+  assert.equal(requests[1].processo,'cobranca');
+  assert.equal(requests[1].gargalo,'Conferir faturas');
+  assert.deepEqual(stages,['contato_parcial','diagnostico_enviado']);
+  assert.equal(el('result').hidden,false);
+});
+
+test('Erros de transporte preservam as respostas e não contam como envio confirmado',async()=>{
+  const {stages,el,submit} = localForm([false,true,false,true]);
+  await submit();
+  assert.equal(el('error').hidden,false);
+  assert.deepEqual(stages,[]);
+  for(let i=0;i<5;i++) await submit();
+  assert.equal(el('result').hidden,true);
+  assert.equal(el('next').disabled,false);
+  assert.deepEqual(stages,['contato_parcial']);
+  await submit();
+  assert.deepEqual(stages,['contato_parcial','diagnostico_enviado']);
+  assert.equal(el('result').hidden,false);
+});
+
+test('Símbolo e âmbar da AgentCore seguem a marca usada na MasterCore e as cenas são locais', () => {
+  const symbol = 'M2 41 20 7h8L10 41zm14 0L30 15l16 26H35l-6-11-6 11z';
+  assert.ok(read('index.html').includes(symbol) && page.includes(symbol));
+  const amber = read('assets/mastercore-v3/site.css').match(/--agent:\s*(#[a-f0-9]{6})/i)[1];
+  assert.ok(page.includes('--amber:'+amber));
+  for (const name of ['empresa.webp', 'luz.webp', 'peca-1.webp', 'peca-3.webp', 'peca-video.webp', 'compartilhar.jpg']) {
+    assert.ok(page.includes('cenas/'+name));
+    assert.ok(existsSync(new URL('agentcore/cenas/'+name, root)));
+  }
+  assert.ok(page.includes('property="og:image" content="'+base+'cenas/compartilhar.jpg"'));
+  const share = readFileSync(new URL('agentcore/cenas/compartilhar.jpg', root));
+  const start = share.indexOf(Buffer.from([0xff, 0xc0]));
+  assert.ok(start>=0);
+  assert.equal(share.readUInt16BE(start+5),630);
+  assert.equal(share.readUInt16BE(start+7),1200);
+});
+
+test('As sete salas são independentes, cada uma com duas decisões e duas entregas no HTML', () => {
+  const stages = ['marketing','desenvolvimento','vendas','financeiro','atendimento','operacoes','ti'];
+  assert.deepEqual(matches(page, /<article id="sala-([^"]+)"/g),stages);
+  assert.doesNotMatch(page, /<article[^>]*hidden/);
+  for(const key of stages){
+    const story=page.split('<article id="sala-'+key+'"')[1].split('</article>')[0];
+    assert.equal(page.split('href="#sala-'+key+'" data-enter="'+key+'"').length-1,2);
+    assert.ok(story.includes('id="titulo-'+key+'"'));
+    assert.ok(story.includes('O que medir'));
+    assert.ok(story.includes('data-dx="'+key+'"'));
+    for (const prop of ['data-choice','data-outcome']){
+      assert.deepEqual(matches(story,new RegExp(prop+'="(\\d)"','g')),['0','1']);
+    }
+    assert.ok(story.includes('data-restart'));
+    assert.ok(story.includes('data-assess'));
+    assert.equal(catalog[key].plans.length,3);
+    assert.equal(matches(story,/<dl class="(change)">/g).length,2);
+  }
+  assert.match(page,/Dentro da MasterCore/);
+  assert.match(page,/componentes reutilizáveis/);
+  assert.match(page,/https:\/\/enginecore\.app\//);
+  assert.match(page,/https:\/\/pepticore\.app\//);
+  assert.match(page,/id="tour"/);
+  assert.match(page,/source\.focus/);
+  assert.match(page,/tour\.addEventListener\('cancel'/);
+  assert.match(page,/Simulação · Dados fictícios/);
+  assert.doesNotMatch(page,/setInterval\(|setTimeout\(/);
+});
+
+test('A estimativa mostra só a carga atual e não tem transporte de dados', () => {
+  const calculate=runInNewContext('('+code(page).match(/function workload[\s\S]+?\n  }/)[0]+')');
+  for(const [items,minutes,expected] of [[120,5,'10 h'],[10,4,'40 min'],[1,0.5,'0,5 min'],[9,10,'1,5 h'],[75,12,'15 h']]) {
+    assert.equal(calculate(items,minutes),expected+' por mês');
+  }
+  assert.doesNotMatch(code(page),/fetch\(|XMLHttpRequest|localStorage|sendBeacon/);
+  const calc=page.split('<form id="calc"')[1].split('</form>')[0];
+  assert.doesNotMatch(calc,/\bname=|\baction=|type="(?:email|tel|text)"/);
+  assert.equal(matches(calc,/type="(number)"/g).length,2);
+  assert.match(policy,/não transfere os minutos/);
+  assert.match(page,/id="direct"/);
+});
+
+test('A experiência interna apresenta fontes do grupo e as sete rotinas preservam o escopo', () => {
+  const refs=page.split('id="grupo"')[1].split('</section>')[0];
+  for(const name of ['EngineCore','PeptiCore','RadarCore','MasterCore','Que caixa é essa?'])assert.ok(refs.includes(name));
+  for(const [file,hash] of [['index.html','como-funciona'],['index.html','sobre'],['radarcore/index.html','entrega']]){
+    assert.ok(read(file).includes('id="'+hash+'"'));
+  }
+  for(const term of ['execução contínua','O que medir','Primeiro piloto','Com a sua equipe','Com o agente','Outra área','comparação válida','sem reabertura','Pedidos confirmados'])assert.ok(page.includes(term),term);
+  assert.equal(matches(page,/<option value="(outro)">/g).length,1);
+});
+test('Os atalhos mantêm a nova escolha ao receber uma campanha anterior',()=>{
+  for (const k of ['marketing','desenvolvimento','operacoes','vendas']){
+    const {links}=simulate('?processo='+k+'&ref=portal&utm_source=mc');
+    for (const l of links) {
+      const target=new URL(l.href);
+      const from=l.dataset.dx;
+      const expected=['menu','hero','final','direto'].includes(from)?k:from==='financeiro'?'cobranca':from;
+      assert.equal(target.searchParams.get('processo'),expected);
+      assert.equal(target.searchParams.get('ref'),'portal');
+      assert.equal(target.searchParams.get('utm_source'),'mc');
+    }
+  }
+});
+
+test('As novas escolhas chegam no formato existente, com descrição e limite de tamanho',async()=>{
+  for(const [key,label] of Object.entries({
+    marketing:'Marketing e campanhas', desenvolvimento:'Desenvolvimento de software',
+    operacoes:'Operações administrativas', vendas:'Vendas e propostas'
+  })){
+    const {requests,stages,fields,submit}=localForm([true,true],key);
+    for(let i=0;i<3;i++) await submit();
+    const prefix='['+label+'] ';
+    const n=fields.gargalo.maxLength;
+    assert.equal(n+prefix.length,400);
+    fields.gargalo.value='A'.repeat(n);
+    await submit();
+    await submit();
+    assert.deepEqual(stages,['contato_parcial','diagnostico_enviado']);
+    assert.equal(requests[0].gargalo,undefined);
+    assert.equal(requests[1].processo,'outro');
+    assert.equal(requests[1].gargalo,prefix+'A'.repeat(n));
+  }
+});
+
+test('As categorias anteriores preservam o processo e o texto original',async()=>{
+  for(const key of ['atendimento','contabil','juridico','ti','outro','cobranca']){
+    const {requests,submit}=localForm([true,true],key);
+    for(let i=0;i<5;i++) await submit();
+    assert.equal(requests[1].processo,key);
+    assert.equal(requests[1].gargalo,'Conferir faturas');
+  }
+});
+
+test('Mudar de área com texto longo impede prosseguir até a correção',async()=>{
+  const {requests,fields,submit,el}=localForm([true,true],'contabil');
+  for(let i=0;i<3;i++) await submit();
+  fields.gargalo.value='x'.repeat(400);
+  el('back').onclick();
+  el('back').onclick();
+  fields.processo.value='desenvolvimento';
+  await submit();
+  await submit();
+  let msg='';
+  fields.gargalo.setCustomValidity=m=>msg=m;
+  fields.gargalo.reportValidity=()=>false;
+  await submit();
+  assert.match(msg,/Reduza o texto/);
+  assert.equal(requests.length,1);
+  fields.gargalo.value='Conferir um pedido';
+  await submit();
+  await submit();
+  assert.equal(requests[1].gargalo,'[Desenvolvimento de software] Conferir um pedido');
+});
+
+test('Volume do plano entra uma vez, é editável e fica fora do contato parcial',async()=>{
+  let raw=JSON.stringify({process:'cobranca',volume:120,created:Date.now()});
+  const memory={getItem:key=>key==='ac-piloto'?raw:null,removeItem(){raw=null;}};
+  const {requests,fields,submit}=localForm([true,true],'cobranca',memory);
+  assert.equal(fields.volume.value,'120');
+  assert.equal(raw,null);
+  await submit();
+  assert.equal(requests[0].volume,undefined);
+  fields.volume.value='105';
+  for(let i=0;i<4;i++)await submit();
+  assert.equal(requests[1].volume,'105');
+  assert.equal(localForm([],'cobranca',memory).fields.volume.value,'1');
+});
+
+test('Dados de outro processo, vencidos, inválidos ou inacessíveis não passam ao diagnóstico',()=>{
+  for(const v of [
+    {process:'marketing',volume:120,created:Date.now()},
+    {process:'cobranca',volume:120,created:Date.now()-121000},
+    {process:'cobranca',volume:-1,created:Date.now()},
+    {process:'cobranca',volume:1.23,created:Date.now()},
+    {process:'cobranca',volume:500000000,created:Date.now()}
+  ]){
+    const mem={getItem:()=>JSON.stringify(v),removeItem(){}};
+    assert.equal(localForm([],'cobranca',mem).fields.volume.value,'1');
+  }
+  assert.equal(localForm([],'cobranca',{getItem(){throw Error('bloqueado');}}).fields.volume.value,'1');
+  assert.ok(!page.includes("searchParams.set('volume'"));
+});
+
+// Leitura da função efetivamente entregue, sem rede e sem dependências.
+const {catalog,advise} = runInNewContext(code(page).slice(code(page).indexOf('  function workload'),code(page).indexOf('  const query'))+';({catalog,advise})');
+const areas=Object.keys(catalog).filter(k=>k!=='outro');
+const tools=['planilha','sistema','email','whatsapp','parceiro','outra'];
+const gates=['limite','sempre','incerto'];
+test('O caso interno tem as três referências e deixa o alcance explícito',()=>{
+  const section=page.split('id="campanha"')[1].split('</section>')[0];
+  assert.match(section,/datetime="2026-12-12"/);
+  assert.match(section,/conferido no Metricool/i);
+  assert.match(section,/Caso interno/);
+  assert.match(section,/Não medimos aqui/);
+  assert.match(section,/Com a AgentCore/);
+  assert.match(section,/Com a sua equipe/);
+  assert.match(section,/registramos cada entrega e tratamos falhas/);
+  assert.equal(matches(section,/target="(_blank)" rel="noopener noreferrer"/g).length,3);
+  assert.match(section,/instagram.com\/reel\/Dg3VM0my7tn/);
+  assert.match(section,/facebook.com\/reel\/1881648816181855/);
+  assert.match(section,/tiktok.com\/@pepticore.app\/video\/7718541331374656769/);
+});
+test('Reembolso e rastreio dão planos diferentes para as mesmas entradas',()=>{
+  const refund=advise('atendimento',1,'sistema',20,6,'limite');
+  const track=advise('atendimento',0,'sistema',20,6,'limite');
+  assert.match(refund.title,/reembolso/);
+  assert.match(refund.limit,/autoriza/);
+  assert.match(track.title,/rastreio/);
+  for(const f of ['title','scope','limit','measure','pilot'])assert.notEqual(refund[f],track[f]);
+});
+test('20 e 2.000 atendimentos mudam a orientação, não só a estimativa',()=>{
+  const a=advise('atendimento',0,'sistema',20,6,'limite');
+  const b=advise('atendimento',0,'sistema',2000,6,'limite');
+  assert.equal(a.hours,'2 h por mês');
+  assert.equal(b.hours,'200 h por mês');
+  assert.match(a.verdict,/regra ou um modelo/);
+  assert.match(b.verdict,/em paralelo/);
+  assert.notEqual(a.rationale,b.rationale);
+});
+test('Faixas de carga, concentração em um caso e validação de entradas',()=>{
+  for (const [n,band] of [[80,'curta'],[81,'regular'],[400,'regular'],[401,'intensa']]){
+    assert.equal(advise('ti',0,'email',n,6,'sempre').band,band);
+  }
+  assert.match(advise('ti',0,'outra',1,3000,'sempre').verdict,/Poucas tarefas/);
+  for(const n of [-1,0,NaN,Infinity,1.3,10000001])assert.equal(advise('vendas',0,'email',n,3,'limite'),undefined);
+  for(const m of [0,0.01,NaN,Infinity,100000])assert.equal(advise('vendas',0,'email',2,m,'limite'),undefined);
+  for(const [a,j,t] of [['invalida',0,'outra'],['ti',-1,'email'],['ti',2,'nada']])assert.equal(advise(a,j,t,20,2,'limite'),undefined);
+  assert.equal(advise('outro',0,'outra',100,5,'incerto').task,'');
+});
+for(const a of areas)for(const choice of [0,1]){
+  test('Decisão de '+a+' / '+choice+' com seis ferramentas, três regras e três volumes',()=>{
+    const output=[];
+    for(const t of tools)for(const g of gates)for(const n of [20,200,2000]){
+      const plan=advise(a,choice,t,n,6,g);
+      output.push(plan);
+      assert.equal(plan.process,a==='financeiro'?'cobranca':a);
+      assert.equal(plan.volume,n);
+      assert.equal(plan.title,catalog[a].plans[choice][0]);
+      for(const f of ['context','verdict','scope','limit','measure','integration','pilot','title','hours','rationale'])assert.ok(plan[f]?.length,f);
+      if(g==='sempre')assert.match(plan.scope,/aguarda seu aceite/);
+      if(g==='incerto')assert.match(plan.scope,/revise cada entrega/);
+      if(g==='limite')assert.match(plan.scope,/limites aprovados/);
+      assert.doesNotMatch(plan.verdict,/garant|economiz|receita|R\$/i);
+    }
+    assert.equal(new Set(output.map(o=>o.band)).size,3);
+    assert.equal(new Set(output.map(o=>o.integration)).size,6);
+    assert.equal(new Set(output.map(o=>o.scope)).size,3);
+  });
+}
+test('Sugestão validada, editável e transmitida apenas no final',async()=>{
+  const task='Triar pedidos de reembolso';
+  const obj={created:Date.now(),process:'atendimento',volume:2000,solution:'Ferramenta',task};
+  const memory={getItem:()=>JSON.stringify(obj),removeItem(){}};
+  const {fields,requests,submit}=localForm([true,true],'atendimento',memory);
+  assert.equal(fields.solucao_atual.value,'Ferramenta');
+  assert.ok(fields.gargalo.value.includes(task));
+  await submit();
+  for(const field of ['gargalo','volume','solucao_atual'])assert.equal(requests[0][field],undefined);
+  fields.gargalo.value='Quero separar as contestações';
+  for(let i=0;i<4;i++)await submit();
+  assert.equal(requests[1].volume,'2000');
+  assert.equal(requests[1].gargalo,fields.gargalo.value);
+  assert.equal(requests[1].solucao_atual,'Ferramenta');
+  assert.equal(requests[1].minutes,undefined);
+  obj.task='fora do catálogo'; obj.solution='outra solução';
+  const res=localForm([],'atendimento',memory);
+  assert.equal(res.fields.gargalo.value,'Conferir faturas');
+  assert.equal(res.fields.solucao_atual.value,'Planilha');
+});
+test('Diagnóstico e aviso trazem o símbolo da AgentCore e explicam o envio logo na abertura',()=>{
+  for(const doc of [form,policy])assert.match(doc,/aria-label="AgentCore, início"/);
+  assert.ok(form.indexOf('class="notice"')<form.indexOf('name="nome"'));
+  assert.match(page,/inicio_simulacao/);
+  assert.match(page,/recomendacao_exibida/);
+  assert.match(page,/clique_diagnostico/);
+  assert.match(policy,/categoria da ferramenta/);
+  assert.match(policy,/regra de aprovação/);
+});
+test('Os indicadores dos 14 desfechos conferem com o plano e também estão no HTML sem scripts',()=>{
+  for (const key of areas) {
+    const story=page.split('<article id="sala-'+key+'"')[1].split('</article>')[0];
+    assert.ok(story.includes('data-indicator'));
+    assert.equal(matches(story,/class="(branchmeasure)"/g).length,2);
+    for(const j of [0,1]) {
+      const line=story.split('data-outcome="'+j+'"')[1].split('class="branchmeasure">')[1].split('</p>')[0];
+      assert.ok(line.endsWith(advise(key,j,'sistema',20,6,'incerto').measure));
+    }
+  }
+  assert.match(code(page),/catalog\[card.dataset.room\].plans\[selected\]\[3\] : indicator.dataset.original/);
+});
