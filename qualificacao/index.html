@@ -13,21 +13,23 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://mastercore.app/assets/mastercore-v3/og-image.png">
   <link rel="canonical" href="https://mastercore.app/qualificacao/">
-  <link rel="icon" href="/assets/brand/favicon-mastercore-32.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/mastercore-v3/logo.svg">
   <style>
+    @font-face { font-family:DM; src:url("/assets/mastercore-v3/DMSans_400Regular.ttf") format("truetype"); font-weight:400; font-display:swap }
+    @font-face { font-family:DM; src:url("/assets/mastercore-v3/DMSans_700Bold.ttf") format("truetype"); font-weight:700; font-display:swap }
     * { box-sizing:border-box }
     [hidden] { display:none !important }
     body {
-      margin:0; min-height:100vh; color:#f8fafc; font:16px/1.45 system-ui,sans-serif;
-      background:radial-gradient(ellipse at top,#103458,transparent 65%),#0a192f;
-      color-scheme:dark; --blue:#38bdf8; --border:#345477;
+      margin:0; min-height:100vh; color:#f8faff; font:16px/1.45 DM,Arial,sans-serif;
+      background:radial-gradient(ellipse at top,#10253e,transparent 65%),#02050d;
+      color-scheme:dark; --blue:#97e7ff; --border:#345477;
     }
     main { max-width:740px; padding:clamp(18px,4vw,42px) 16px; margin:auto }
     header, nav, .row { display:flex; align-items:center; justify-content:space-between; gap:12px }
     header { margin-bottom:24px }
     .brand { display:flex; align-items:center; gap:9px; font-size:21px; letter-spacing:-.7px; font-weight:750; color:inherit; text-decoration:none }
-    small, p { color:#bacde2 }
-    article { background:#10233f; border:1px solid #254970; border-radius:22px; padding:clamp(18px,4vw,36px); box-shadow:0 22px 65px #04112466 }
+    small, p { color:#b3becd }
+    article { background:#0b1424; border:1px solid #254970; border-radius:22px; padding:clamp(18px,4vw,36px); box-shadow:0 22px 65px #04112466 }
     .row { color:#8edcff; font-size:14px; font-weight:600 }
     progress { width:100%; height:6px; display:block; margin:12px 0 24px; accent-color:var(--blue) }
     h1, .step-title { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
@@ -49,7 +51,7 @@
     :focus-visible { outline:2px solid #8edcff; outline-offset:3px }
     nav { margin-top:26px }
     button { display:inline-block; text-decoration:none; border:none; padding:13px 18px; background:var(--blue); color:#041c32; font-weight:700; cursor:pointer; border-radius:11px }
-    button:hover { background:#7dd3fc }
+    button:hover { background:#c4f3ff }
     button:disabled { opacity:.65 }
     #back { color:#c9dcef; background:transparent; padding:10px 0 }
     #next { margin-left:auto }
@@ -61,7 +63,7 @@
 <body>
 <main>
   <header>
-    <a class="brand" href="/"><img src="/assets/brand/favicon-mastercore-180.png" width="36" height="36" alt="">MasterCore</a>
+    <a class="brand" href="/"><img src="/assets/mastercore-v3/logo.svg" width="36" height="36" alt="">MasterCore</a>
     <small id="time">Cerca de 2 min</small>
   </header>
   <article>
