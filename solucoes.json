@@ -2,7 +2,7 @@
   "nome": "MasterCore",
   "url": "https://mastercore.app/",
   "idioma": "pt-BR",
-  "atualizado": "2026-12-17",
+  "atualizado": "2026-12-19",
   "contato": "contato@mastercore.app",
   "descricao": "A MasterCore cria empresas operadas por agentes de IA e leva esse modelo para os processos de outras empresas, com supervisão humana.",
   "solucoes": [
@@ -33,7 +33,7 @@
           "indicador": "Proporção de propostas paradas que voltaram à negociação.",
           "acao": {
             "texto": "Avaliar meus orçamentos",
-            "url": "https://mastercore.app/agentcore/diagnostico/?processo=atendimento&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_orcamentos"
+            "url": "https://mastercore.app/agentcore/diagnostico/?processo=vendas&utm_source=mastercore&utm_medium=landing&utm_campaign=mini_diagnostico&utm_content=v3_guia_orcamentos"
           }
         },
         {

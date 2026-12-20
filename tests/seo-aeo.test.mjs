@@ -42,6 +42,9 @@ for (const route of [...master, ...agent]) {
     const html = page(route);
     const image = meta(html, 'og:image');
     asset(image);
+    // As suítes das duas marcas conferem as dimensões nos próprios arquivos.
+    const share = route.startsWith('agentcore/') ? '/agentcore/cenas/compartilhar.jpg' : '/assets/mastercore-v3/og-image.png';
+    assert.equal(image, origin + share);
     assert.equal(meta(html, 'og:image:width'), '1200');
     assert.equal(meta(html, 'og:image:height'), '630');
     assert.equal(meta(html, 'twitter:card'), 'summary_large_image');
@@ -73,4 +76,74 @@ for (const route of ['qualificacao/', 'agentcore/diagnostico/']) {
 test('StyleCore sem redirecionamento', () => {
   assert.match(page(''), /href="https:\/\/mastercore\.app\/stylecore\/"/);
   assert.doesNotMatch(page(''), /href="(?:https:\/\/mastercore\.app)?\/stylecore"/);
+});
+
+const guides = [
+  'agentcore/conteudo/cobranca-de-vencidos-com-ia/',
+  'agentcore/conteudo/automacao-escritorio-contabil-ia/',
+  'agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/',
+  'conteudo/venture-studio-ia-brasil/',
+];
+const support = 'agentcore/atendimento/';
+const inactive = 'agentcore/conteudo/mensagens-recuperar-clientes-inativos/';
+const words = html => html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+const schemas = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+  .map(match => JSON.parse(match[1]));
+
+for (const route of [...guides, support, inactive, 'solucoes/']) {
+  test('Título, oferta, sitemap e destinos internos em /' + route, () => {
+    const html = page(route);
+    const canonical = origin + '/' + route;
+    assert.equal(html.match(/<h1\b/gi)?.length, 1);
+    assert.doesNotMatch(html, /\b14\s+dias\b/i);
+    assert.ok(read('sitemap.xml').includes('<loc>' + canonical + '</loc><lastmod>2026-12-19</lastmod>'));
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+      const url = new URL(href.replaceAll('&amp;', '&'), canonical);
+      if (url.origin !== origin) continue;
+      const file = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
+      const target = read(file);
+      if (url.hash) assert.ok(target.includes('id="' + decodeURIComponent(url.hash.slice(1)) + '"'), href);
+    }
+  });
+}
+
+for (const route of [...guides, support, inactive]) {
+  test('Trilha, artigo e FAQ visível em /' + route, () => {
+    const html = page(route);
+    const data = schemas(html);
+    const trail = data.find(item => item['@type'] === 'BreadcrumbList').itemListElement;
+    assert.equal(trail.at(-1).item, origin + '/' + route);
+    if (route !== support) {
+      assert.equal(data.find(item => item['@type'] === 'Article').dateModified, '2026-12-19');
+    }
+    const faq = html.split('<h2>Perguntas frequentes</h2>')[1].split(/<\/(?:article|section)>/)[0];
+    const visible = [...faq.matchAll(/<h3>(.*?)<\/h3>\s*<p>(.*?)<\/p>/gs)].map(([, name, text]) => ({
+      '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text },
+    }));
+    assert.equal(visible.length, route === support ? 3 : route === inactive ? 5 : 6);
+    assert.deepEqual(data.find(item => item['@type'] === 'FAQPage').mainEntity, visible);
+    if (guides.includes(route)) {
+      const article = html.match(/<article>(.*?)<\/article>/s)[1];
+      assert.ok(words(article) >= 1200 && words(article) <= 1600);
+      const answer = article.split('<h2>')[0].match(/<blockquote>(.*?)<\/blockquote>/s)[1];
+      assert.ok(words(answer) >= 40 && words(answer) <= 60);
+      assert.match(article, /<table>/);
+      assert.match(article, /<h2>Checklist[^<]*<\/h2>\s*<ul>/);
+    }
+  });
+}
+
+test('Piloto de reativação, diagnóstico de atendimento e retomada de orçamentos', () => {
+  assert.match(meta(page(inactive), 'description'), /piloto de 30 dias/);
+  assert.match(page(inactive), /implantação e parcela variável por êxito ou processo concluído/);
+  const main = page(support).match(/<main>(.*?)<\/main>/s)[1];
+  assert.ok(words(main) >= 600 && words(main) <= 800);
+  assert.doesNotMatch(main, /15 minutos/);
+  assert.match(main, /cerca de 2 minutos/);
+  assert.match(main, /\?processo=atendimento">Iniciar mini-diagnóstico/);
+  const solutions = page('solucoes/');
+  const target = schemas(solutions).find(item => item['@type'] === 'ItemList')
+    .itemListElement.find(entry => entry.url === '#orcamentos').item.potentialAction.target;
+  assert.equal(new URL(target).searchParams.get('processo'), 'vendas');
+  assert.ok(solutions.includes('href="' + target.replaceAll('&', '&amp;') + '"'));
 });
