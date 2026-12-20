@@ -7,6 +7,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Apresente sua ideia | MasterCore</title>
   <meta name="description" content="Apresente sua ideia à MasterCore. Descreva o problema, o mercado e o estágio do projeto para avaliar uma parceria ou um projeto pontual.">
+  <meta property="og:image" content="https://mastercore.app/assets/mastercore-v3/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mastercore.app/assets/mastercore-v3/og-image.png">
   <link rel="canonical" href="https://mastercore.app/qualificacao/">
   <link rel="icon" href="/assets/brand/favicon-mastercore-32.png">
   <style>
@@ -25,8 +30,8 @@
     article { background:#10233f; border:1px solid #254970; border-radius:22px; padding:clamp(18px,4vw,36px); box-shadow:0 22px 65px #04112466 }
     .row { color:#8edcff; font-size:14px; font-weight:600 }
     progress { width:100%; height:6px; display:block; margin:12px 0 24px; accent-color:var(--blue) }
-    h1 { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
-    h1:focus { outline:none }
+    h1, .step-title { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
+    h1:focus, .step-title:focus { outline:none }
     fieldset { border:0; min-width:0; padding:0; margin:20px 0 0 }
     legend { padding:0; font-weight:650; margin-bottom:10px }
     label { display:block; margin-top:16px; font-weight:550 }
@@ -78,12 +83,12 @@
         <label><input type="checkbox" name="aceite" required>Aceito que a MasterCore entre em contato sobre minha ideia.</label>
       </section>
       <section data-stage="Caminho" hidden>
-        <h1>Como podemos trabalhar juntos?</h1>
+        <h2 class="step-title">Como podemos trabalhar juntos?</h2>
         <fieldset id="caminho"><legend>Qual caminho você prefere?</legend></fieldset>
         <fieldset id="acesso"><legend>O que você traz para o jogo?</legend></fieldset>
       </section>
       <section data-stage="Mercado" hidden>
-        <h1>Sua ideia e o mercado</h1>
+        <h2 class="step-title">Sua ideia e o mercado</h2>
         <label>Em 2–3 linhas, qual é a ideia e que dor ela resolve?
           <textarea name="ideia" required rows="3" maxlength="400"></textarea>
         </label>
@@ -94,12 +99,12 @@
         </label>
       </section>
       <section data-stage="Receita" hidden>
-        <h1>Demanda e receita</h1>
+        <h2 class="step-title">Demanda e receita</h2>
         <fieldset id="demanda"><legend>Alguém já pediu ou pagou?</legend></fieldset>
         <fieldset id="receita"><legend>Como pretende cobrar?</legend></fieldset>
       </section>
       <section data-stage="Compromisso" hidden>
-        <h1>Prazo e compromisso</h1>
+        <h2 class="step-title">Prazo e compromisso</h2>
         <fieldset id="prazo"><legend>Quando quer começar?</legend></fieldset>
         <fieldset id="horas_semana"><legend>Quantas horas por semana você pode dedicar ao projeto?</legend></fieldset>
         <fieldset id="aporte"><legend>Qual é sua capacidade de aporte inicial?</legend></fieldset>
@@ -112,7 +117,7 @@
       </nav>
     </form>
     <div id="result" hidden>
-      <h1>Ideia recebida!</h1>
+      <h2 class="step-title">Ideia recebida!</h2>
       <p>Sua ideia já entrou no motor de análise da MasterCore. Se houver encaixe, retornaremos em até 24h úteis.</p>
       <h2>Seu resumo</h2>
       <p id="summary"></p>
@@ -173,7 +178,7 @@
   let step = 0;
 
   function focusTitle(container) {
-    const title = container.querySelector('h1');
+    const title = container.querySelector('h1, .step-title');
     title.tabIndex = -1;
     title.focus({preventScroll:true});
     window.scrollTo(0, 0);

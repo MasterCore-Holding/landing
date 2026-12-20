@@ -23,8 +23,8 @@
     article { background:#1f1d19; border:1px solid #423d36; border-radius:22px; padding:clamp(18px,4vw,36px); box-shadow:0 22px 65px #08080766 }
     .row { color:#ffc887; font-size:14px; font-weight:600 }
     progress { width:100%; height:6px; display:block; margin:12px 0 24px; accent-color:var(--amber) }
-    h1 { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
-    h1:focus { outline:none }
+    h1, .step-title { margin:0 0 20px; font-size:clamp(26px,4vw,34px); line-height:1.15; letter-spacing:-.035em }
+    h1:focus, .step-title:focus { outline:none }
     fieldset { border:0; min-width:0; padding:0; margin:20px 0 0 }
     legend { padding:0; font-weight:650; margin-bottom:10px }
     label { display:block; margin-top:16px; font-weight:550 }
@@ -165,7 +165,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     .preselected { font-size:1.02rem; border-left:2px solid #ffb765; padding-left:.7em; color:#ffd8a5 }
     @media(max-width:450px) {
       main{padding-top:8px} .brand{font-size:1.24rem} #time{font-size:.84rem}
-      h1 { margin-bottom:12px } header{margin-bottom:8px} progress{margin-bottom:16px} label{margin-top:12px}
+      h1, .step-title { margin-bottom:12px } header{margin-bottom:8px} progress{margin-bottom:16px} label{margin-top:12px}
     }
   </style>
 </head>
@@ -176,7 +176,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     <small id="time">Grupo MasterCore</small>
   </header>
   <article>
-    <noscript><h1>Diagnóstico de um processo</h1><p>Para usar o formulário em cinco etapas, ative o JavaScript. Se preferir, descreva a rotina para <a style="color:inherit" href="mailto:contato@mastercore.app">contato@mastercore.app</a>.</p><a style="color:inherit" href="/agentcore/privacidade/">Aviso de privacidade</a></noscript>
+    <noscript><h2 class="step-title">Diagnóstico de um processo</h2><p>Para usar o formulário em cinco etapas, ative o JavaScript. Se preferir, descreva a rotina para <a style="color:inherit" href="mailto:contato@mastercore.app">contato@mastercore.app</a>.</p><a style="color:inherit" href="/agentcore/privacidade/">Aviso de privacidade</a></noscript>
     <form hidden>
       <div class="row"><span id="counter"></span><span id="stage"></span></div>
       <progress max="5" value="1" aria-label="Progresso"></progress>
@@ -200,14 +200,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         <label><input type="checkbox" name="aceite" required>Aceito que a MasterCore entre em contato sobre este diagnóstico.</label>
       </section>
       <section data-stage="Processo" hidden>
-        <h1>Onde a AgentCore pode ajudar?</h1>
+        <h2 class="step-title">Onde a AgentCore pode ajudar?</h2>
         <fieldset id="processo"><legend>Escolha um processo</legend></fieldset>
         <label>Segmento da empresa
           <input name="segmento" required maxlength="120" placeholder="Ex. varejo, saúde ou educação">
         </label>
       </section>
       <section data-stage="Volume" hidden>
-        <h1>Qual é o volume de trabalho?</h1>
+        <h2 class="step-title">Qual é o volume de trabalho?</h2>
         <label><span id="unit"></span> por mês
           <input name="volume" type="number" inputmode="numeric" min="0" required>
         </label>
@@ -216,7 +216,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         </label>
       </section>
       <section data-stage="Rotina" hidden>
-        <h1>Como funciona hoje?</h1>
+        <h2 class="step-title">Como funciona hoje?</h2>
         <fieldset id="solucao_atual"><legend>Como vocês resolvem isso?</legend></fieldset>
         <label>Qual rotina quer delegar e onde está a dificuldade?
           <small>Não inclua dados de clientes ou informações confidenciais.</small>
@@ -224,7 +224,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         </label>
       </section>
       <section data-stage="Piloto" hidden>
-        <h1>Vamos planejar o piloto?</h1>
+        <h2 class="step-title">Vamos planejar o piloto?</h2>
         <fieldset id="prazo"><legend>Quando quer começar o piloto?</legend></fieldset>
         <fieldset id="canal"><legend>Como prefere receber o retorno?</legend></fieldset>
       </section>
@@ -235,7 +235,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
       </nav>
     </form>
     <div id="result" hidden>
-      <h1>Diagnóstico recebido!</h1>
+      <h2 class="step-title">Diagnóstico recebido!</h2>
       <p>Vamos analisar o processo e retornar pelo canal escolhido.</p>
       <h2>Resumo do diagnóstico</h2>
       <dl id="summary"></dl>
@@ -374,7 +374,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   }
 
   function focusTitle(container) {
-    const title = container.querySelector('h1');
+    const title = container.querySelector('h1, .step-title');
     title.tabIndex = -1;
     title.focus({preventScroll:true});
     window.scrollTo(0, 0);
