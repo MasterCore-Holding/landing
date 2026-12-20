@@ -6,6 +6,7 @@
 - [Guia de soluções](https://mastercore.app/solucoes/)
 - [Apresente uma ideia de negócio](https://mastercore.app/qualificacao/)
 - [Venture studio de IA no Brasil](https://mastercore.app/conteudo/venture-studio-ia-brasil/)
+- [Venture studio, aceleradora ou incubadora?](https://mastercore.app/conteudo/venture-studio-aceleradora-ou-incubadora/)
 - [Privacidade](https://mastercore.app/privacidade/)
 
 ## Empresas e iniciativas
@@ -33,4 +34,8 @@ A AgentCore é a agência de agentes de IA da MasterCore. Implanta e opera rotin
 - [Automação para escritório contábil com IA](https://mastercore.app/agentcore/conteudo/automacao-escritorio-contabil-ia/)
 - [Cobrança de vencidos com IA](https://mastercore.app/agentcore/conteudo/cobranca-de-vencidos-com-ia/)
 - [Mensagens para recuperar clientes inativos](https://mastercore.app/agentcore/conteudo/mensagens-recuperar-clientes-inativos/)
+- [Retomada de propostas e orçamentos](https://mastercore.app/agentcore/conteudo/retomada-de-propostas-e-orcamentos/)
+- [Conferência de nota fiscal e pedido de compra](https://mastercore.app/agentcore/conteudo/conferencia-de-nota-fiscal-e-pedidos/)
+- [Chamados de acesso e senha em TI](https://mastercore.app/agentcore/conteudo/chamados-de-acesso-ti-com-ia/)
+- [Rastreio de pedidos e entregas](https://mastercore.app/agentcore/conteudo/rastreio-de-pedidos-e-entregas/)
 - [Montar um agente de IA ou contratar o processo pronto](https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/)

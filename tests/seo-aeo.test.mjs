@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -7,7 +9,14 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const page = route => read(route + 'index.html');
 const articles = readdirSync(new URL('../agentcore/conteudo/', import.meta.url))
   .map(slug => 'agentcore/conteudo/' + slug + '/');
-const master = ['solucoes/', 'qualificacao/', 'conteudo/venture-studio-ia-brasil/'];
+const wave = [
+  'agentcore/conteudo/retomada-de-propostas-e-orcamentos/',
+  'agentcore/conteudo/conferencia-de-nota-fiscal-e-pedidos/',
+  'agentcore/conteudo/chamados-de-acesso-ti-com-ia/',
+  'agentcore/conteudo/rastreio-de-pedidos-e-entregas/',
+  'conteudo/venture-studio-aceleradora-ou-incubadora/',
+];
+const master = [wave[4], 'solucoes/', 'qualificacao/', 'conteudo/venture-studio-ia-brasil/'];
 const agent = ['agentcore/atendimento/', ...articles];
 
 function asset(url) {
@@ -79,6 +88,7 @@ test('StyleCore sem redirecionamento', () => {
 });
 
 const guides = [
+  ...wave,
   'agentcore/conteudo/cobranca-de-vencidos-com-ia/',
   'agentcore/conteudo/automacao-escritorio-contabil-ia/',
   'agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/',
@@ -146,4 +156,53 @@ test('Piloto de reativação, diagnóstico de atendimento e retomada de orçamen
     .itemListElement.find(entry => entry.url === '#orcamentos').item.potentialAction.target;
   assert.equal(new URL(target).searchParams.get('processo'), 'vendas');
   assert.ok(solutions.includes('href="' + target.replaceAll('&', '&amp;') + '"'));
+});
+
+test('Onda 1 tem entradas contextuais, CTAs e destinos HTTP 200 para Googlebot', async t => {
+  const server = createServer((request, response) => {
+    try {
+      const path = new URL(request.url, origin).pathname.slice(1);
+      response.end(page(path));
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const local = 'http://127.0.0.1:' + server.address().port;
+  const targets = new Set();
+  const processes = ['vendas', 'operacoes', 'ti', 'atendimento'];
+  const solutions = page('solucoes/').split('<footer>')[0];
+
+  for (const [index, route] of wave.entries()) {
+    const html = page(route);
+    const canonical = origin + '/' + route;
+    const article = schemas(html).find(item => item['@type'] === 'Article');
+    assert.equal(article.datePublished, '2026-12-19');
+    assert.equal(article.mainEntityOfPage['@id'], canonical);
+    assert.equal(article.description, meta(html, 'description'));
+    assert.ok(html.includes('<link rel="canonical" href="' + canonical + '">'));
+    assert.ok(html.includes('<title>' + meta(html, 'og:title') + '</title>'));
+    const action = processes[index] ? '/agentcore/diagnostico/?processo=' + processes[index] : '/qualificacao/';
+    assert.ok(html.includes('class="btn" href="' + origin + action + '"'));
+    assert.ok(solutions.includes('href="/' + route + '"'), route);
+    if (processes[index]) assert.ok(page('agentcore/').split('<footer>')[1].includes(canonical));
+    targets.add('/' + route);
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+      const url = new URL(href, canonical);
+      if (url.origin === origin) targets.add(url.pathname + url.search);
+    }
+  }
+  for (const [source, destination] of [
+    ['agentcore/conteudo/automacao-escritorio-contabil-ia/', wave[1]],
+    [support, wave[3]],
+    ['conteudo/venture-studio-ia-brasil/', wave[4]],
+  ]) assert.ok(page(source).includes('href="/' + destination + '"'), source);
+
+  for (const target of targets) {
+    const response = await fetch(local + target, { headers: { 'User-Agent': 'Googlebot' }, redirect: 'manual' });
+    assert.equal(response.status, 200, target);
+    assert.match(await response.text(), /<title>.+<\/title>/i, target);
+  }
 });
