@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atendimento e reativação de clientes | AgentCore</title>
-<meta name="description" content="Teste o atendimento por setor e acompanhe a reativação de uma cliente do Espaço Lumi em duas conversas simuladas.">
+<title>Atendimento, reativação e suporte de entregas | AgentCore</title>
+<meta name="description" content="Veja como agentes de IA atendem, reativam clientes parados e respondem dúvidas de entrega, com simulações por setor e limites definidos pela sua equipe.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://mastercore.app/agentcore/atendimento/">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-mastercore-32.png">
@@ -14,17 +14,71 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="AgentCore · MasterCore">
-<meta property="og:title" content="Atendimento e reativação de clientes | AgentCore">
-<meta property="og:description" content="Teste o atendimento por setor e acompanhe a reativação de uma cliente do Espaço Lumi em duas conversas simuladas.">
+<meta property="og:title" content="Atendimento, reativação e suporte de entregas | AgentCore">
+<meta property="og:description" content="Veja como agentes de IA atendem, reativam clientes parados e respondem dúvidas de entrega, com simulações por setor e limites definidos pela sua equipe.">
 <meta property="og:url" content="https://mastercore.app/agentcore/atendimento/">
 <meta property="og:image" content="https://mastercore.app/agentcore/cenas/compartilhar.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mastercore.app/agentcore/cenas/compartilhar.jpg">
-<meta name="twitter:title" content="Atendimento e reativação de clientes | AgentCore">
-<meta name="twitter:description" content="Teste o atendimento por setor e acompanhe a reativação de uma cliente do Espaço Lumi em duas conversas simuladas.">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Atendimento e reativação de clientes | AgentCore", "description": "Teste o atendimento por setor e acompanhe a reativação de uma cliente do Espaço Lumi em duas conversas simuladas.", "provider": {"@type": "Organization", "name": "AgentCore (MasterCore)", "url": "https://mastercore.app/"}, "areaServed": "BR", "url": "https://mastercore.app/agentcore/atendimento/"}</script>
+<meta name="twitter:title" content="Atendimento, reativação e suporte de entregas | AgentCore">
+<meta name="twitter:description" content="Veja como agentes de IA atendem, reativam clientes parados e respondem dúvidas de entrega, com simulações por setor e limites definidos pela sua equipe.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Atendimento, reativação e suporte de entregas | AgentCore", "description": "Veja como agentes de IA atendem, reativam clientes parados e respondem dúvidas de entrega, com simulações por setor e limites definidos pela sua equipe.", "provider": {"@type": "Organization", "name": "AgentCore (MasterCore)", "url": "https://mastercore.app/"}, "areaServed": "BR", "url": "https://mastercore.app/agentcore/atendimento/"}</script>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "MasterCore",
+      "item": "https://mastercore.app/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "AgentCore",
+      "item": "https://mastercore.app/agentcore/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Atendimento, reativação e suporte de entregas",
+      "item": "https://mastercore.app/agentcore/atendimento/"
+    }
+  ]
+}</script>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "As conversas da demonstração chegam a algum cliente?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. As duas conversas são simulações. Use apenas dados fictícios. As mensagens da demonstração não são enviadas nem salvas."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Minha equipe pode assumir uma conversa?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim, a qualquer momento. Combine quem recebe cada tipo de exceção e quais informações precisam acompanhar a transferência."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como escolher a primeira rotina para o piloto?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Comece por uma entrega que sua equipe já registra. No piloto de 30 dias, compare as entregas, o tempo e os erros com o histórico da mesma rotina."
+      }
+    }
+  ]
+}</script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 :root { --accent:#0ea5e9; --accent-hover:#38bdf8; --accent-contrast:#041c32; --accent-text:#38bdf8;
@@ -110,6 +164,14 @@ footer a { color:var(--text-muted); }
 .demo-actions .btn[hidden] { visibility:hidden; display:inline-block; }
 @media (max-width:800px) { .demos { grid-template-columns:1fr; gap:20px; } .demo-sub { min-height:0; } }
 @media (max-width:420px) { .wrap,.pol { padding-left:16px; padding-right:16px; } .brand { font-size:1rem; } header { padding:16px 0; } .btn.sm { padding:.45rem .85rem; font-size:.85rem; } .btn { padding:.85rem 1.4rem; } .box,.mailopt { padding:1.25rem; } }
+.scope { max-width:800px; }
+.scope h2 { margin-top:2rem; }
+.scope p, .scope table { margin-bottom:1.25rem; }
+.scope table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.scope th, .scope td { padding:clamp(6px,2vw,12px); border:1px solid var(--border); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+.scope th, .scope blockquote { background:var(--surface); }
+.scope blockquote { padding:1rem; border-left:3px solid var(--accent); }
+.scope blockquote p { margin:0; }
 </style>
 </head>
 <body>
@@ -159,15 +221,45 @@ footer a { color:var(--text-muted); }
   </div>
 </div>
 <div class="demo-actions"><button type="button" class="btn sec" id="r-again" hidden>Ver de novo</button></div>
-<p class="note">Conversa simulada. Nada é enviado ou salvo. Empresa, nome e horários são fictícios.</p>
+<p class="note">Conversa simulada. Nada é enviado ou salvo. Empresa e horários são fictícios.</p>
 </div>
 </div>
 </div></section>
 
+<section class="wrap scope">
+<blockquote><p>A AgentCore qualifica contatos, retoma conversas com clientes inativos e responde a dúvidas de entrega com base no rastreio disponível. Sua equipe define as perguntas, os canais autorizados e os limites de atuação. Pedidos de reembolso e informações divergentes seguem para a equipe com o histórico da conversa.</p></blockquote>
+<h2>O que o agente faz e o que fica com a equipe</h2>
+<table>
+<thead><tr><th>Situação</th><th>O agente</th><th>Sua equipe</th></tr></thead>
+<tbody>
+<tr><th>Dúvida de entrega</th><td>Consulta o rastreio e informa a última atualização</td><td>Investiga dados divergentes ou ausentes</td></tr>
+<tr><th>Pedido de reembolso</th><td>Registra o pedido e encaminha o histórico</td><td>Avalia o caso e decide sobre o reembolso</td></tr>
+<tr><th>Cliente parado</th><td>Retoma o contato autorizado e registra o interesse</td><td>Define quem pode receber a mensagem e assume exceções</td></tr>
+</tbody>
+</table>
+<h3>Como avaliar a qualificação na simulação</h3>
+<p>Escolha um setor na primeira conversa e responda como um cliente fictício. Ao final, leia o resumo como se você fosse a pessoa que vai atender em seguida. Dá para entender o que o cliente procura? Qual pergunta precisaria ser repetida? Use essas respostas para escolher as informações que realmente fazem falta antes de encaminhar um contato.</p>
+<h3>Quando interromper a reativação</h3>
+<p>Na segunda conversa, observe como o agente retoma um atendimento anterior e organiza o próximo horário. Para aplicar essa rotina, defina o intervalo que caracteriza um cliente inativo no seu negócio. Confira se já houve uma nova compra ou reserva antes de iniciar a conversa. Se o cliente pedir para parar, interrompa os contatos e registre a preferência.</p>
+<h3>E se a entrega constar como concluída?</h3>
+<p>Considere um exemplo fictício fora das simulações. O rastreio indica que o pedido foi entregue, mas o cliente diz que não recebeu. O agente registra a divergência e encaminha à equipe a última atualização disponível e o relato do cliente. Quem assumir o caso já sabe o que precisa investigar.</p>
+<p>Se o cliente pedir o dinheiro de volta, a equipe recebe o pedido de reembolso junto com a divergência. Enquanto aguarda a decisão, o agente evita prometer uma data ou confirmar uma devolução que ainda depende de aprovação.</p>
+<h2>Guias sobre atendimento</h2>
+<p>Para escolher as perguntas da primeira conversa, veja <a href="/agentcore/conteudo/atendimento-automatizado-whatsapp/">como organizar o atendimento automatizado no WhatsApp</a>. Se você precisa decidir quando transferir uma conversa, compare <a href="/agentcore/conteudo/agente-de-ia-vs-chatbot-whatsapp/">agente de IA e chatbot</a>.</p>
+<p>Para retomar uma conversa autorizada, consulte os <a href="/agentcore/conteudo/mensagens-recuperar-clientes-inativos/">modelos de mensagens para clientes inativos</a>. Para acompanhar uma dúvida de entrega, abra a <a href="/agentcore/#sala-atendimento">simulação fictícia de Atendimento</a>.</p>
+<h2>Perguntas frequentes</h2>
+<h3>As conversas da demonstração chegam a algum cliente?</h3>
+<p>Não. As duas conversas são simulações. Use apenas dados fictícios. As mensagens da demonstração não são enviadas nem salvas.</p>
+<h3>Minha equipe pode assumir uma conversa?</h3>
+<p>Sim, a qualquer momento. Combine quem recebe cada tipo de exceção e quais informações precisam acompanhar a transferência.</p>
+<h3>Como escolher a primeira rotina para o piloto?</h3>
+<p>Comece por uma entrega que sua equipe já registra. No piloto de 30 dias, compare as entregas, o tempo e os erros com o histórico da mesma rotina.</p>
+</section>
+
 <section id="contato"><div class="wrap">
 <h2>Qual processo você quer melhorar?</h2>
 <div style="text-align:center">
-<p class="intro">Em 15 minutos, identificamos o primeiro processo e o indicador para avaliar o piloto.</p>
+<p class="intro">O diagnóstico inicial leva cerca de 2 minutos. Veja a <a href="/agentcore/#diagnosticar">orientação inicial sem cadastro</a>. Ao avançar no formulário, você envia seus dados de contato à AgentCore.</p>
 <a class="btn" href="/agentcore/diagnostico/?processo=atendimento">Iniciar mini-diagnóstico</a>
 </div>
 <p class="legal">Como tratamos o seu contato: <a href="/agentcore/privacidade/">aviso de privacidade</a>.</p>
@@ -383,7 +475,7 @@ async function run(id){
   for(const m of st.bot) await botSay(m);
   if(st.end) return endCTA();
   if(st.options){waiting={type:'opt'};showOpts(st.options);return}
-  if(st.input){waiting={type:'input',field:st.input,next:st.next};inp.placeholder=st.input==='Nome'?'Seu nome':'Escreva sua resposta';inp.focus();return}
+  if(st.input){waiting={type:'input',field:st.input,next:st.next};inp.placeholder=st.input==='Nome'?'Use um apelido fictício':'Escreva sua resposta';inp.focus();return}
   if(st.next){ if(st.save) lead.push(st.save); return run(st.next);}
 }
 async function choose(label,to){
@@ -411,7 +503,7 @@ async function finish(){
 function endCTA(){
   inp.disabled=true;inp.placeholder='Demonstração concluída';
   const d=document.createElement('div');d.className='cta';
-  d.innerHTML='<b>Isso é o que os clientes da sua empresa veriam no WhatsApp.</b><br>Resposta em segundos, 24 horas por dia, com o lead já qualificado para a sua equipe.';
+  d.innerHTML='<b>Fim da simulação de atendimento.</b><br>Confira se a sua equipe teria as informações necessárias para continuar a conversa.';
   const w=document.createElement('div');w.className='btns';
   const b=document.createElement('button');b.textContent='Testar outro setor';b.onclick=goMenu;w.appendChild(b);
   const r=document.createElement('button');r.textContent='Repetir este setor';r.classList.add('sec');r.onclick=()=>start(key);w.appendChild(r);
@@ -430,7 +522,7 @@ const h=location.hash.replace('#',''); if(SECTORS[h]){ start(h); var d=document.
 // --- Demo "Reativação de clientes parados" (roteiro aprovado, v2) ---
 (function(){
 const REACT_SCRIPT=[
-  ['bot','Oi, Carla! Aqui é do Espaço Lumi. Faz um tempo que você não aparece por aqui, seu último horário foi em maio. Quer agendar um novo?'],
+  ['bot','Oi! Aqui é do Espaço Lumi. Faz um tempo que você não aparece por aqui, seu último horário foi em maio. Quer agendar um novo?'],
   ['user','Oi! Quero sim, ando sem tempo'],
   ['bot','Entendo. Temos horários nesta semana. Prefere manhã ou fim de tarde?'],
   ['user','Fim de tarde, depois das 18h'],
@@ -438,9 +530,9 @@ const REACT_SCRIPT=[
   ['user','Quinta'],
   ['bot','Pronto, quinta às 18h30 com a mesma profissional da última vez. Te mando um lembrete na quarta. Se precisar mudar, é só responder aqui.'],
   ['user','Perfeito, obrigada!'],
-  ['bot','Até quinta, Carla!']
+  ['bot','Até quinta!']
 ];
-const REACT_SUMMARY=[['Cliente','Carla (parada desde maio)'],['Status','Horário marcado'],['Quando','Quinta, 18h30'],['Observação','Prefere fim de tarde.']];
+const REACT_SUMMARY=[['Cliente','Sem visita desde maio'],['Status','Horário marcado'],['Quando','Quinta, 18h30'],['Observação','Prefere fim de tarde.']];
 const rchat=document.getElementById('r-chat');
 const again=document.getElementById('r-again');
 if(!rchat) return;
