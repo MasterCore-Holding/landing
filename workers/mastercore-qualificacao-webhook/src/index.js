@@ -37,7 +37,7 @@ export default {
     }
 
     const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return json(413, { ok: false, error: "Corpo grande demais" }, origin);
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json(413, { ok: false, error: "Corpo grande demais" }, origin);
     try {
       JSON.parse(raw);
     } catch {
@@ -63,7 +63,23 @@ export default {
     } catch {
       return json(502, { ok: false, error: "Falha ao contatar o destino" }, origin);
     }
-    if (upstream.ok) return json(200, { ok: true }, origin);
+    if (upstream.ok) {
+      // HTTP success alone does not override an explicit rejection from the destination.
+      // Preserve the existing contract for empty/non-JSON successful responses.
+      if (upstream.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
+        let result;
+        try {
+          const body = await upstream.text();
+          if (body.trim()) result = JSON.parse(body);
+        } catch {
+          return json(502, { ok: false, error: "Resposta inválida do destino" }, origin);
+        }
+        if (result && (result.ok === false || result.success === false || result.error)) {
+          return json(502, { ok: false, error: "Envio recusado pelo destino" }, origin);
+        }
+      }
+      return json(200, { ok: true }, origin);
+    }
     const status = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
     return json(status, { ok: false, error: `Destino respondeu ${upstream.status}` }, origin);
   },

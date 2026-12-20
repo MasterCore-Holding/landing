@@ -67,3 +67,43 @@ test("POST mantém a origem validada nas respostas de erro", async t => {
   }
   assert.equal(upstream.mock.callCount(), 1);
 });
+
+test("HTTP 2xx não mascara rejeição explícita do destino", async t => {
+  for (const payload of [{ok:false}, {success:false}, {error:"detalhe privado"}]) {
+    const upstream = t.mock.method(globalThis, "fetch", async () => Response.json(payload, {status:200}));
+    const response = await worker.fetch(request("POST", master), env);
+    assert.equal(response.status, 502);
+    checkCors(response, master);
+    assert.deepEqual(await response.json(), {ok:false,error:"Envio recusado pelo destino"});
+    upstream.mock.restore();
+  }
+});
+
+test("JSON malformado com HTTP 200 não confirma envio", async t => {
+  t.mock.method(globalThis,"fetch", async () => new Response("{", {headers:{"Content-Type":"application/json"}}));
+  const response = await worker.fetch(request("POST", engine), env);
+  assert.equal(response.status,502);
+  checkCors(response,engine);
+  assert.equal((await response.json()).ok,false);
+});
+
+test("ack explícito, 204 e resposta vazia continuam compatíveis", async t => {
+  for (const make of [
+    () => Response.json({ok:true}),
+    () => new Response(null,{status:204}),
+    () => new Response("",{headers:{"Content-Type":"application/json"}})
+  ]) {
+    const upstream=t.mock.method(globalThis,"fetch",async()=>make());
+    const response=await worker.fetch(request("POST",engine),env);
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),{ok:true});
+    upstream.mock.restore();
+  }
+});
+
+test("limite de 64 KiB mede bytes UTF-8, não caracteres", async t => {
+  const upstream=t.mock.method(globalThis,"fetch",async()=>new Response(null,{status:204}));
+  const response=await worker.fetch(request("POST",master,JSON.stringify({data:"é".repeat(40000)})),env);
+  assert.equal(response.status,413);
+  assert.equal(upstream.mock.callCount(),0);
+});
