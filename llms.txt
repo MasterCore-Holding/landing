@@ -1,0 +1,36 @@
+# MasterCore
+
+> A MasterCore é um venture studio de IA. Cria empresas com sócios operadores e assume processos de outras empresas com agentes de IA e supervisão humana.
+
+- [MasterCore](https://mastercore.app/)
+- [Guia de soluções](https://mastercore.app/solucoes/)
+- [Apresente uma ideia de negócio](https://mastercore.app/qualificacao/)
+- [Venture studio de IA no Brasil](https://mastercore.app/conteudo/venture-studio-ia-brasil/)
+- [Privacidade](https://mastercore.app/privacidade/)
+
+## Empresas e iniciativas
+
+A PeptiCore oferece conteúdo educacional sobre peptídeos. A EngineCore opera campanhas de marketing digital. A AgentCore opera processos empresariais.
+
+- [DAIS](https://mastercore.app/dais/): parceria de pesquisa em agentes autônomos.
+- [DAIS Sentinela](https://mastercore.app/dais/sentinela/)
+- [LongevCore](https://mastercore.app/longevcore/): iniciativa planejada de longevidade.
+- [CyberSecurity Venture](https://mastercore.app/cybersecurity/): segurança de IA em estudo.
+- [StyleCore](https://mastercore.app/stylecore/): iniciativa de moda em estudo.
+
+## AgentCore
+
+A AgentCore é a agência de agentes de IA da MasterCore. Implanta e opera rotinas como atendimento, cobrança e coleta de documentos, com regras de supervisão e indicadores de resultado.
+
+- [AgentCore](https://mastercore.app/agentcore/)
+- [Atendimento e reativação de clientes](https://mastercore.app/agentcore/atendimento/)
+- [Diagnóstico de um processo](https://mastercore.app/agentcore/diagnostico/)
+
+### Artigos da AgentCore
+
+- [Agente de IA ou chatbot para WhatsApp](https://mastercore.app/agentcore/conteudo/agente-de-ia-vs-chatbot-whatsapp/)
+- [Atendimento automatizado no WhatsApp](https://mastercore.app/agentcore/conteudo/atendimento-automatizado-whatsapp/)
+- [Automação para escritório contábil com IA](https://mastercore.app/agentcore/conteudo/automacao-escritorio-contabil-ia/)
+- [Cobrança de vencidos com IA](https://mastercore.app/agentcore/conteudo/cobranca-de-vencidos-com-ia/)
+- [Mensagens para recuperar clientes inativos](https://mastercore.app/agentcore/conteudo/mensagens-recuperar-clientes-inativos/)
+- [Montar um agente de IA ou contratar o processo pronto](https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/)
