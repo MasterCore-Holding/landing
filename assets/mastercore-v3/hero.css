@@ -261,9 +261,6 @@
  .mc-layers{font-size:.79rem}
  .mc-primary{font-size:.965rem;padding-inline:1.18em}
 }
-@media(prefers-reduced-motion:reduce){
- #inicio .mc-motion{display:none}
-}
 @media(forced-colors:active){
  .mc-lead h1 em{-webkit-text-fill-color:CanvasText}
  #inicio button,.mc-primary{border:1px solid ButtonText}

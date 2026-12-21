@@ -26,7 +26,7 @@
     remeasure = true;
   }
   const tones = tabs.map(t => 'var(--' + t.id.replace('core','') + ')');
-  const allow = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 540px) and (min-width:320px), (prefers-reduced-motion: no-preference) and (min-width:761px) and (min-height:369px)');
+  const allow = matchMedia('(min-height: 540px) and (min-width:320px), (min-width:761px) and (min-height:369px)');
   const style = track.style;
   const set = (key, value) => {
     if (style.getPropertyValue(key) !== value) style.setProperty(key, value);

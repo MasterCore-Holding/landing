@@ -136,3 +136,14 @@ test('Os cards usam barra final antes dos parâmetros de campanha', () => {
     assert.ok(!urls.some(url => url.startsWith(base + '?')), path);
   }
 });
+
+test('O scroll da home depende da viewport e da pausa manual, inclusive com movimento reduzido', () => {
+  const journey = read('assets/mastercore-v3/journey.js');
+  const core = read('assets/mastercore-v3/core.js');
+  assert.match(journey, /const allow = matchMedia\('\(min-height: 540px\) and \(min-width:320px\), \(min-width:761px\) and \(min-height:369px\)'\)/);
+  assert.match(core, /function createSequence\([^)]*\)\s*\{[^}]*draw\(progress, angle, spread, shade, paused, zoom\(\)\)/);
+  for (const asset of ['hero.css', 'core.js', 'journey.js']) {
+    const url = home.split('/assets/mastercore-v3/' + asset)[1];
+    assert.match(url, /^\?v=[\w.-]+"/);
+  }
+});
