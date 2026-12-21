@@ -164,7 +164,7 @@
   }
   function createSequence(surface) {
     const draw = window.mcSequence(surface, images, id => load(id, 'high'));
-    return progress => draw(progress, angle, spread, shade, paused || reduced.matches, zoom());
+    return progress => draw(progress, angle, spread, shade, paused, zoom());
   }
   window.core3d = {
     setOpen, setPaused, setLayer, turn, useSequence, createSequence,
