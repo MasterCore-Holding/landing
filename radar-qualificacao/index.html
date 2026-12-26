@@ -623,6 +623,7 @@
           body: JSON.stringify(payload)
         }).then(function(response) {
           if (!response.ok) throw new Error('HTTP ' + response.status);
+          if (response.status === 200) gtag('event', 'generate_lead', { origem: 'radar-qualificacao' });
           var first = state.data.nome.split(' ')[0] || '';
           document.getElementById('result-greeting').textContent =
             (first ? first + ', sua' : 'Sua') + ' análise está em preparo — resposta em até 48 horas.';
