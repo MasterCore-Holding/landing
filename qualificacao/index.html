@@ -82,7 +82,7 @@
         <label>E-mail <small>(opcional)</small>
           <input type="email" name="email" autocomplete="email">
         </label>
-        <label><input type="checkbox" name="aceite" required>Aceito que a MasterCore entre em contato sobre minha ideia.</label>
+        <label><input type="checkbox" name="aceite" required><span>Aceito que a MasterCore entre em contato sobre minha ideia, conforme a <a style="color:inherit;text-decoration:underline" href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span></label>
       </section>
       <section data-stage="Caminho" hidden>
         <h2 class="step-title">Como podemos trabalhar juntos?</h2>
@@ -227,6 +227,7 @@
     const payload = { ...tracking, status: step === 0 ? 'parcial' : 'completo' };
     for (const [key, value] of new FormData(form)) payload[key] = value.trim();
     payload.aceite = fields.aceite.checked;
+    payload.lgpd = payload.aceite;
     warning.hidden = true;
     form.inert = true;
     next.disabled = true;
@@ -237,6 +238,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (response.status === 200 && payload.status === 'completo') {
+        gtag('event', 'generate_lead', { origem: 'qualificacao' });
+      }
       if (!response.ok) throw new Error('HTTP ' + response.status);
     } catch {
       warning.hidden = false;
