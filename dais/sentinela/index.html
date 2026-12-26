@@ -270,33 +270,38 @@
         var v = p.get(k); if (v) utm[k] = v;
       });
     } catch (e) {}
-    document.getElementById('sentinela-form').addEventListener('submit', function (ev) {
+    document.getElementById('sentinela-form').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      const submit = ev.target.querySelector('button[type="submit"]');
+      if (submit.disabled) return;
+      submit.disabled = true;
       var msg = document.getElementById('form-msg');
       try {
         msg.textContent = 'Enviando…';
-        fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
+        const response = await fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nome: document.getElementById('f-nome').value || '',
             email: document.getElementById('f-email').value || '',
             whatsapp: document.getElementById('f-whats').value || '',
+            status: 'completo',
+            lgpd: document.getElementById('f-lgpd').checked,
             origem: 'DAIS Sentinela',
             utm_source: utm.utm_source,
             utm_medium: utm.utm_medium,
             utm_campaign: utm.utm_campaign,
             observacao: 'DAIS Sentinela landing | frente 2 parceria CEO×Baiar | lgpd: ' + (document.getElementById('f-lgpd').checked ? 'ok' : 'não marcado')
           })
-        }).then(function (response) {
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          msg.textContent = 'Recebido — a equipe retorna em 1 dia útil.';
-          ev.target.reset();
-        }).catch(function () {
-          msg.textContent = 'Não foi possível enviar agora — escreva para contato@mastercore.app.';
         });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        if (response.status === 200) gtag('event', 'generate_lead', { origem: 'dais-sentinela' });
+        msg.textContent = 'Recebido — a equipe retorna em 1 dia útil.';
+        ev.target.reset();
       } catch (e) {
         msg.textContent = 'Não foi possível enviar agora — escreva para contato@mastercore.app.';
+      } finally {
+        submit.disabled = false;
       }
     }, true);
   })();

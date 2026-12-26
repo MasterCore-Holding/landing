@@ -14,7 +14,8 @@ for (const file of readdirSync(root, { recursive: true })) {
 
   test(`GA4 em /${file}`, () => {
     const html = readFileSync(join(root, file), 'utf8');
-    if (directory === 'agentcore' || file === 'agentcore.html' || directory === 'oauth') {
+    const diagnostic = file === join('agentcore', 'diagnostico', 'index.html');
+    if ((directory === 'agentcore' && !diagnostic) || file === 'agentcore.html' || directory === 'oauth') {
       assert.doesNotMatch(html, /googletagmanager|G-V3GXE7T33Q|gtag/i);
       return;
     }

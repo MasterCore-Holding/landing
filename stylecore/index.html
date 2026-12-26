@@ -107,13 +107,18 @@
     var whats=document.getElementById('f-whats').value.trim();
     if(!nome||!email||!whats||!document.getElementById('f-lgpd').checked){ msg.textContent='Preencha os campos e autorize o contato.'; return; }
     var utm={}; try{ utm=JSON.parse(localStorage.getItem('mc_discovery_utm')||'{}'); }catch(e){}
-    var btn=this.querySelector('button'); btn.disabled=true; msg.textContent='Enviando…';
+    var btn=this.querySelector('button'); if (btn.disabled) return;
+    btn.disabled=true; msg.textContent='Enviando…';
     fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({nome:nome,email:email,whatsapp:whats,origem:'LP StyleCore (mastercore.app/stylecore)',
+      body:JSON.stringify({status:"completo",lgpd:true,nome:nome,email:email,whatsapp:whats,origem:'LP StyleCore (mastercore.app/stylecore)',
         utm_source:utm.utm_source||'mastercore',utm_medium:utm.utm_medium||'venture_card',utm_campaign:utm.utm_campaign||'stylecore_lp',
         observacao:'LP StyleCore - lista de espera (venture em fundacao)'})
-    }).then(function(r){ if(r.ok){ msg.textContent='Na lista! Você será avisado no lançamento do StyleCore.'; document.getElementById('lead-form').reset(); } else { throw 0; } })
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (r.status === 200) gtag('event', 'generate_lead', { origem: 'stylecore' });
+      msg.textContent='Na lista! Você será avisado no lançamento do StyleCore.'; document.getElementById('lead-form').reset();
+    })
     .catch(function(){ msg.textContent='Não foi possível enviar agora — tente novamente ou escreva para contato@mastercore.app.'; btn.disabled=false; });
   });
 </script>

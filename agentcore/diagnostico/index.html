@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V3GXE7T33Q');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Diagnóstico de um processo | AgentCore</title>
@@ -197,7 +199,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         <label>E-mail <small>(opcional)</small>
           <input type="email" name="email" autocomplete="email">
         </label>
-        <label><input type="checkbox" name="aceite" required>Aceito que a MasterCore entre em contato sobre este diagnóstico.</label>
+        <label><input type="checkbox" name="aceite" required><span>Aceito que a MasterCore entre em contato sobre este diagnóstico, conforme a <a style="color:inherit;text-decoration:underline" href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span></label>
       </section>
       <section data-stage="Processo" hidden>
         <h2 class="step-title">Onde a AgentCore pode ajudar?</h2>
@@ -425,6 +427,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     const payload = { ...tracking, status: step === 0 ? 'parcial' : 'completo' };
     for (const [key, value] of new FormData(form)) payload[key] = value.trim();
     payload.aceite = fields.aceite.checked;
+    payload.lgpd = payload.aceite;
     // Os novos exemplos mantêm a categoria já suportada pelo serviço.
     // A área escolhida acompanha a descrição, sem criar colunas no CRM.
     const choice = fields.processo.value;
@@ -446,6 +449,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         headers: { 'Content-Type': 'application/json' },
         body
       });
+      if (response.status === 200 && payload.status === 'completo') {
+        gtag('event', 'generate_lead', { origem: 'agentcore-diagnostico' });
+      }
       if (!response.ok) throw new Error('HTTP ' + response.status);
     } catch {
       warning.hidden = false;

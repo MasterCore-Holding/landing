@@ -10,7 +10,7 @@ const base = 'https://mastercore.app/agentcore/';
 const page = read('agentcore/index.html');
 const form = read('agentcore/diagnostico/index.html');
 const policy = read('agentcore/privacidade/index.html');
-const code = html => html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const code = html => html.split('</head>').at(-1).match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const matches = (s, re) => Array.from(s.matchAll(re), a => a[1]);
 const text = s => s.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
 
@@ -92,7 +92,9 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.match(form, /name="aceite" required/);
   assert.match(form,/status: step === 0 \? 'parcial' : 'completo'/);
   assert.ok(form.indexOf("stepSignal('diagnostico_enviado')") > form.indexOf('if (!response.ok)'));
-  assert.doesNotMatch(form+page, /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
+  const ga = '<script async src="https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q"></script>';
+  assert.ok(form.includes(ga));
+  assert.doesNotMatch(form.replace(ga,'')+page, /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
   assert.equal(matches(form, /fetch\('([^']+)'/g).join(''),'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev');
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
@@ -150,7 +152,7 @@ test('Atribuição anterior tem precedência e processo desconhecido é ignorado
 // Exercita o código do formulário real com campos e transporte em memória.
 // Nenhuma requisição sai da suíte. A validação nativa é testada no navegador.
 function localForm(acknowledgements,processo='cobranca',memory) {
-  const requests = [], stages = [], elements = {};
+  const requests = [], stages = [], events = [], elements = {};
   const fake = () => ({append(){}, focus(){}, scrollIntoView(){}, querySelector:fake, hidden:true});
   const el = id => elements[id] ??= fake();
   const fields = Object.fromEntries(Object.entries({
@@ -171,6 +173,7 @@ function localForm(acknowledgements,processo='cobranca',memory) {
     dispatchEvent:e=>stages.push(e.detail.etapa)
   };
   runInNewContext(code(form),{
+    gtag:(...args)=>events.push(args),
     URLSearchParams,AbortSignal,document,sessionStorage:memory,window:{scrollTo(){}},
     location:{search:'?utm_source=origem&ref=ac&processo='+processo},
     CustomEvent:class{constructor(key,{detail}){assert.equal(key,'agentcore:funil');this.detail=detail;}},
@@ -182,16 +185,19 @@ function localForm(acknowledgements,processo='cobranca',memory) {
       return {ok,status:ok?200:503};
     }
   });
-  return {requests,stages,el,fields,submit:()=>target.onsubmit({preventDefault(){}})};
+  return {requests,stages,events,el,fields,submit:()=>target.onsubmit({preventDefault(){}})};
 }
 test('Voltar e avançar não repete contato inalterado, e a conclusão leva os campos e a origem',async()=>{
-  const {requests,stages,el,submit} = localForm([true,true]);
+  const {requests,stages,events,el,submit} = localForm([true,true]);
   await Promise.all([submit(),submit()]);
   assert.equal(requests.length,1);
   assert.equal(requests[0].gargalo,undefined);
+  assert.deepEqual(events,[]);
   el('back').onclick();
   for(let i=0;i<5;i++) await submit();
   assert.deepEqual(requests.map(r=>r.status),['parcial','completo']);
+  assert.ok(requests.every(r => r.aceite === true && r.lgpd === true));
+  assert.deepEqual(structuredClone(events),[['event','generate_lead',{origem:'agentcore-diagnostico'}]]);
   assert.equal(requests[1].utm_source,'origem');
   assert.equal(requests[1].ref,'ac');
   assert.equal(requests[1].processo,'cobranca');

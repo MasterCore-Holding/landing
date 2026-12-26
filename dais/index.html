@@ -891,6 +891,8 @@
       display: flex;
     }
     .modal-box {
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
       background: #0F2444;
       border: 1px solid var(--accent);
       border-radius: 14px;
@@ -1448,6 +1450,12 @@
           <input class="form-control" type="email" id="contact-email" placeholder="nome@empresa.com" required>
         </div>
         <div class="form-group">
+          <label class="form-label" for="contact-whatsapp">WhatsApp com DDD</label>
+          <input class="form-control" type="tel" autocomplete="tel" id="contact-whatsapp" required
+            placeholder="(11) 90000-0000" title="Informe um celular brasileiro com DDD e nove dígitos."
+            pattern="\((?:1[1-9]|2[12478]|3[1-578]|4[1-69]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])\) 9[0-9]{4}-[0-9]{4}">
+        </div>
+        <div class="form-group">
           <label class="form-label" for="contact-sector">Setor de Interesse</label>
           <select class="form-control" id="contact-sector">
             <option value="ciberseguranca">Cibersegurança e Code Review</option>
@@ -1461,6 +1469,10 @@
           <label class="form-label" for="contact-msg">Desafio ou Escopo Inicial</label>
           <textarea class="form-control" id="contact-msg" rows="3" placeholder="Descreva brevemente o gargalo de precisão ou custo enfrentado..."></textarea>
         </div>
+        <label class="form-label">
+          <input type="checkbox" id="contact-lgpd" required>
+          Autorizo o contato da DAIS/MasterCore conforme a <a style="color:inherit;text-decoration:underline" href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).
+        </label>
         <button type="submit" class="btn-dais-primary" style="width: 100%; justify-content: center; padding: 0.75rem;">
           Transmitir solicitação
         </button>
@@ -1518,9 +1530,17 @@
       const form = document.getElementById('contact-form');
       const feedback = document.getElementById('form-feedback');
       const successMessage = feedback.textContent;
+      const phone = form.querySelector('#contact-whatsapp');
+      phone.addEventListener('input', () => {
+        let digits = phone.value.replace(/\D/g, '');
+        if (digits.length === 13 && digits.startsWith('55')) digits = digits.slice(2);
+        if (digits.length > 11) return;
+        phone.value = digits.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+      });
       const submit = form.querySelector('button[type="submit"]');
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        if (submit.disabled) return;
         submit.disabled = true;
         feedback.textContent = 'Enviando…';
         feedback.style.display = 'block';
@@ -1536,7 +1556,9 @@
             body: JSON.stringify({
               nome: nome,
               email: email,
-              whatsapp: '',
+              whatsapp: phone.value,
+              status: 'completo',
+              lgpd: form.querySelector('#contact-lgpd').checked,
               origem: 'DAIS Landing',
               utm_source: utm.get('utm_source') || 'dais',
               utm_medium: utm.get('utm_medium') || 'landing',
@@ -1545,6 +1567,7 @@
             })
           });
           if (!response.ok) throw new Error('HTTP ' + response.status);
+          if (response.status === 200) gtag('event', 'generate_lead', { origem: 'dais' });
           feedback.textContent = successMessage;
           form.style.opacity = '0.5';
           setTimeout(() => {
