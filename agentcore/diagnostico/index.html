@@ -2,10 +2,34 @@
 <html lang="pt-BR">
 <head>
 <script>
+  const liveDiagnosticOrigin = 'https://mastercore.app';
+  const liveDiagnosticEndpoint = 'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev';
+  // QA preview must be built with both constants from Lauren's verified, isolated target.
+  // Never accept a destination from a URL parameter, form field, or browser storage.
+  const qaDiagnosticOrigin = '';
+  const qaDiagnosticEndpoint = '';
+  const liveDiagnosticVisit = location.origin === liveDiagnosticOrigin;
   const testVisit = [...new URLSearchParams(location.search)].some(([key, value]) =>
     key === 'ref' && /^(?:qa-|ac10-\d{4}-)/i.test(value));
-  function gtag() { if (!testVisit) (window.dataLayer ||= []).push(arguments); }
-  if (!testVisit) {
+
+  function diagnosticEndpoint(testMode) {
+    if (liveDiagnosticVisit && !testMode && !testVisit) return liveDiagnosticEndpoint;
+    if (liveDiagnosticVisit || !testMode || !testVisit || !qaDiagnosticOrigin ||
+        location.origin !== qaDiagnosticOrigin || !qaDiagnosticEndpoint) {
+      throw new Error('Destino de teste não confirmado');
+    }
+    const target = new URL(qaDiagnosticEndpoint);
+    const live = new URL(liveDiagnosticEndpoint);
+    if (target.protocol !== 'https:' || target.username || target.password ||
+        target.search || target.hash || target.origin === live.origin ||
+        target.origin === liveDiagnosticOrigin) {
+      throw new Error('Destino de teste incompatível');
+    }
+    return target.href;
+  }
+
+  function gtag() { if (liveDiagnosticVisit && !testVisit) (window.dataLayer ||= []).push(arguments); }
+  if (liveDiagnosticVisit && !testVisit) {
     const analytics = document.createElement('script');
     analytics.async = true;
     analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q';
@@ -408,13 +432,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   }
 
   async function submitStage(payload, contactKey) {
-    const journey_id = await keyFor(contactKey);
     const test_mode = testVisit || /^qa-sintetico\+/i.test(payload.email) ||
       /teste sint[eé]tico|interno sem prospec/i.test(payload.empresa);
+    // Refuse an unconfigured preview or a QA submission on the live site BEFORE fetch,
+    // including when the deployed Worker still uses the older permissive contract.
+    const endpoint = diagnosticEndpoint(test_mode);
+    const journey_id = await keyFor(contactKey);
     const data = { ...payload, test_mode, journey_id, receipt_version: 1 };
     const event_id = await keyFor(JSON.stringify(data));
-    const response = await fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
+    const response = await fetch(endpoint, {
       method: 'POST',
+      redirect: 'error',
       keepalive: true,
       signal: AbortSignal.timeout(15000),
       headers: { 'Content-Type': 'application/json' },
