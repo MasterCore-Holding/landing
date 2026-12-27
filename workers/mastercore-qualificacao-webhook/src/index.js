@@ -116,6 +116,7 @@ export default {
     try {
       upstream = await fetch(env.UPSTREAM_URL, {
         method: "POST",
+        ...(v1 ? { redirect: "error" } : {}),
         headers: {
           "Content-Type": "application/json",
           ...(v1 ? { "Idempotency-Key": payload.event_id } : {}),
