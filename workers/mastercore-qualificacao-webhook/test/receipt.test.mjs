@@ -160,13 +160,34 @@ test("an ambiguous timeout keeps the same ID and analytics cannot cause resubmis
   assert.equal(attempts.length,2);
   assert.equal(attempts[0],attempts[1]);
 });
+const internal = {email:"qa-sintetico+unit@example.invalid", whatsapp:"00000000000"};
+const isolated = {DIAGNOSTIC_QA:"true", DIAGNOSTIC_QA_RECIPIENTS:internal.email, DIAGNOSTIC_ORIGIN:origin};
+test("QA requires the expected origin, exact synthetic recipient and a non-routable phone", async t => {
+  const upstream=t.mock.method(globalThis,"fetch",async ()=>Response.json({ok:true}));
+  const p={...sample,...internal,test_mode:true};
+  for (const change of [{email:"qa-sintetico+other@example.invalid"},{email:""},{whatsapp:"10000000001"}]) {
+    assert.equal((await handle({...p,...change},isolated)).status,403);
+  }
+  for (const change of [{DIAGNOSTIC_QA_RECIPIENTS:""},{DIAGNOSTIC_ORIGIN:""},{DIAGNOSTIC_ORIGIN:"https://other.invalid"}]) {
+    assert.equal((await handle(p,{...isolated,...change})).status,403);
+  }
+  assert.equal(upstream.mock.callCount(),0);
+});
+test("test markers and unrelated brands cannot enter live delivery by changing a flag", async t => {
+  const upstream=t.mock.method(globalThis,"fetch",async ()=>Response.json({ok:true}));
+  for (const change of [internal,{ref:"qa-12"},{empresa:"Teste sintético"}]) {
+    assert.equal((await handle({...sample,...change})).status,403);
+  }
+  assert.equal((await handle(sample,{DIAGNOSTIC_ORIGIN:"https://other.invalid"})).status,403);
+  assert.equal(upstream.mock.callCount(),0);
+});
 test("test form uses isolated intake and no analytics even on confirmed completion", async t => {
   let conversions=0;
   t.mock.method(globalThis, "fetch",async (_,init)=>Response.json(confirmed(JSON.parse(init.body))));
-  const api = tab((_,opts)=>handle(JSON.parse(opts.body),{DIAGNOSTIC_QA:"true"}),
+  const api = tab((_,opts)=>handle(JSON.parse(opts.body),isolated),
     new Map(),"?ref=qa-demo",()=>{conversions++;});
   assert.equal(api.loaded,false);
-  assert.equal(await api.submit(form,contact),"confirmed");
+  assert.equal(await api.submit({...form,...internal},contact),"confirmed");
   assert.equal(conversions,0);
 });
 

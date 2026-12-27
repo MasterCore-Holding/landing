@@ -10,6 +10,20 @@ function validRequest(p) {
     p.journey_id !== p.event_id;
 }
 
+// Test traffic must match the server's environment AND its exact internal recipients.
+// A client-provided flag or URL parameter alone cannot select a delivery channel.
+function allowedDiagnostic(p, origin, env, qa) {
+  const expectedOrigin = env.DIAGNOSTIC_ORIGIN || (qa ? "" : "https://mastercore.app");
+  if (origin !== expectedOrigin || p.test_mode !== qa) return false;
+  const email = String(p.email ?? "").trim().toLowerCase();
+  const syntheticEmail = /^qa-sintetico\+[a-z0-9._-]+@[^@\s]+$/.test(email);
+  const marker = /^(?:qa-|ac10-\d{4}-)/i.test(String(p.ref ?? "")) ||
+    /teste sint[eé]tico|interno sem prospec/i.test(String(p.empresa ?? ""));
+  if (!qa) return !syntheticEmail && !marker;
+  const recipients = (env.DIAGNOSTIC_QA_RECIPIENTS || "").split(",").map(s => s.trim().toLowerCase());
+  return syntheticEmail && recipients.includes(email) && /^00\d{8,9}$/.test(String(p.whatsapp ?? ""));
+}
+
 // A transport acknowledgement cannot attest to an application-level write.
 // Only return opaque client-generated keys, never the private record or receipt.
 function receipt(p, result, status, origin, portal) {
@@ -83,7 +97,7 @@ export default {
     }
     // Preview and live consumers must be separate. A request cannot opt into QA routing.
     const qa = env.DIAGNOSTIC_QA === "true";
-    if ((qa && !v1) || (v1 && payload.test_mode !== qa)) {
+    if ((qa && !v1) || (v1 && !allowedDiagnostic(payload, origin, env, qa))) {
       return json(403, { ok: false, error: "Ambiente incompatível" }, origin);
     }
     // Never fall back to a legacy fire-and-forget destination during rollout.

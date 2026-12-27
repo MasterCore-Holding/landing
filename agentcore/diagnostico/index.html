@@ -409,7 +409,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
 
   async function submitStage(payload, contactKey) {
     const journey_id = await keyFor(contactKey);
-    const test_mode = testVisit || /teste sint[eé]tico|interno sem prospec/i.test(payload.empresa);
+    const test_mode = testVisit || /^qa-sintetico\+/i.test(payload.email) ||
+      /teste sint[eé]tico|interno sem prospec/i.test(payload.empresa);
     const data = { ...payload, test_mode, journey_id, receipt_version: 1 };
     const event_id = await keyFor(JSON.stringify(data));
     const response = await fetch('https://mastercore-qualificacao-webhook.mastercore-group.workers.dev', {
