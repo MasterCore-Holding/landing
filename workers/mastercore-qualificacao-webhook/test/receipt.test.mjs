@@ -19,9 +19,9 @@ function confirmed(p, overrides = {}) {
     portal_id: config.DIAGNOSTIC_PORTAL_ID, crm_id: "654321", first_conversion: true,
     replayed: false, journey_id, event_id, status, origem, test_mode, ...overrides } };
 }
-function handle(data, env = {}) {
+function handle(data, env = {}, requestOrigin = origin) {
   return worker.fetch(new Request("https://intake.invalid/", {
-    method: "POST", headers: {Origin: origin}, body: JSON.stringify(data)
+    method: "POST", headers: {Origin: requestOrigin}, body: JSON.stringify(data)
   }), { ...config, ...env });
 }
 
@@ -42,6 +42,7 @@ for (const [description, status, payload, expected, state] of [
     const upstream = t.mock.method(globalThis, "fetch", async (url, init) => {
       assert.equal(url, config.UPSTREAM_URL);
       assert.equal(init.headers["Idempotency-Key"], sample.event_id);
+      assert.equal(init.redirect, "error");
       return payload ? Response.json(payload, {status}) : new Response(null, {status});
     });
     const result = await handle(sample);
@@ -97,15 +98,18 @@ const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => 
 const main = scripts.find(s=>s.includes("async function submitStage"));
 const submitCode = main.slice(main.indexOf("const tabMemory"),main.indexOf("function stepSignal"));
 for (const script of scripts) new Function(script);
-function tab(fetch, storage, search = "", gtag = () => {}) {
+function tab(fetch, storage, search = "", gtag = () => {}, options = {}) {
   let loaded = false;
   const sessionStorage = {
     getItem(key) {return storage.get(key);},
     setItem(key,v) {storage.set(key,v);}
   };
-  const context = { crypto, sessionStorage, TextEncoder, AbortSignal, fetch, URLSearchParams,
-    location:{search}, window:{}, document:{createElement:()=>({}), head:{append(){loaded=true;}}} };
-  runInNewContext(scripts[0],context);
+  const context = { crypto, sessionStorage, TextEncoder, AbortSignal, fetch, URL, URLSearchParams,
+    location:{search,origin:options.origin ?? origin}, window:{}, document:{createElement:()=>({}), head:{append(){loaded=true;}}} };
+  const configured = scripts[0]
+    .replace("const qaDiagnosticOrigin = '';", "const qaDiagnosticOrigin = " + JSON.stringify(options.qaOrigin ?? "") + ";")
+    .replace("const qaDiagnosticEndpoint = '';", "const qaDiagnosticEndpoint = " + JSON.stringify(options.qaEndpoint ?? "") + ";");
+  runInNewContext(configured,context);
   context.gtag = gtag;
   return { submit: runInNewContext(submitCode + "\nsubmitStage",context), loaded };
 }
@@ -184,11 +188,56 @@ test("test markers and unrelated brands cannot enter live delivery by changing a
 test("test form uses isolated intake and no analytics even on confirmed completion", async t => {
   let conversions=0;
   t.mock.method(globalThis, "fetch",async (_,init)=>Response.json(confirmed(JSON.parse(init.body))));
-  const api = tab((_,opts)=>handle(JSON.parse(opts.body),isolated),
-    new Map(),"?ref=qa-demo",()=>{conversions++;});
+  const qaPage = "https://preview.example.invalid";
+  const qaEndpoint = "https://isolated-worker.example.invalid/";
+  const api = tab((url,opts)=>{
+    assert.equal(url,qaEndpoint);
+    assert.equal(opts.redirect,"error");
+    return handle(JSON.parse(opts.body),{...isolated,ALLOWED_ORIGIN:qaPage,DIAGNOSTIC_ORIGIN:qaPage},qaPage);
+  },new Map(),"?ref=qa-demo",()=>{conversions++;},
+    {origin:qaPage,qaOrigin:qaPage,qaEndpoint});
   assert.equal(api.loaded,false);
   assert.equal(await api.submit({...form,...internal},contact),"confirmed");
   assert.equal(conversions,0);
+});
+
+// These guards run in the browser before even the legacy production Worker could see QA data.
+test("QA on live or any unconfigured preview cannot make a network submission", async () => {
+  let calls = 0;
+  const never = async () => { calls++; throw Error("fetch must not run"); };
+  const preview = "https://preview.example.invalid";
+  for (const [opts,search,p] of [
+    [{}, "?ref=qa-demo", {...form,...internal}],
+    [{}, "", {...form,...internal}],
+    [{origin:preview}, "?ref=qa-demo", {...form,...internal}],
+    [{origin:preview}, "", form],
+    [{origin:preview,qaOrigin:preview,qaEndpoint:"https://isolated.example.invalid/"}, "", form],
+    [{origin:preview,qaOrigin:"https://wrong.example.invalid",qaEndpoint:"https://isolated.example.invalid/"}, "?ref=qa-demo", {...form,...internal}]
+  ]) {
+    const api = tab(never,new Map(),search,()=>{},opts);
+    if (opts.origin === preview || search) assert.equal(api.loaded,false);
+    await assert.rejects(api.submit(p,contact),/Destino de teste/);
+  }
+  assert.equal(calls,0);
+});
+
+test("QA target cannot fall back to production or a user-selected URL", async () => {
+  const qaPage = "https://preview.example.invalid";
+  let calls=0;
+  for (const qaEndpoint of [
+    "https://mastercore-qualificacao-webhook.mastercore-group.workers.dev/",
+    "https://mastercore-qualificacao-webhook.mastercore-group.workers.dev/qa",
+    "https://mastercore.app/",
+    "http://isolated.example.invalid/",
+    "https://user:pass@isolated.example.invalid/",
+    "https://isolated.example.invalid/?redirect=live",
+    "https://isolated.example.invalid/#fragment"
+  ]) {
+    const api=tab(async()=>{calls++;},new Map(),"?ref=qa-demo&endpoint=https://override.invalid",
+      ()=>{}, {origin:qaPage,qaOrigin:qaPage,qaEndpoint});
+    await assert.rejects(api.submit({...form,...internal},contact),/Destino de teste/);
+  }
+  assert.equal(calls,0);
 });
 
 test("lost response after a commit, late partial, resumption, quota and dedup at the interface", async t => {
