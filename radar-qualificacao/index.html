@@ -621,9 +621,12 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        }).then(function(response) {
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          if (response.status === 200) gtag('event', 'generate_lead', { origem: 'radar-qualificacao' });
+        }).then(async function(response) {
+          if (response.status !== 200) throw new Error('HTTP ' + response.status);
+          const proof = await response.json();
+          if (proof?.ok !== true || proof.state !== 'confirmed' ||
+              typeof proof.receipt_id !== 'string' || !proof.receipt_id.trim()) throw new Error('Sem recibo');
+          gtag('event', 'generate_lead', { origem: 'radar-qualificacao' });
           var first = state.data.nome.split(' ')[0] || '';
           document.getElementById('result-greeting').textContent =
             (first ? first + ', sua' : 'Sua') + ' análise está em preparo — resposta em até 48 horas.';

@@ -106,10 +106,10 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.match(form, /name="aceite" required/);
   assert.match(form,/status: step === 0 \? 'parcial' : 'completo'/);
   assert.ok(form.indexOf("stepSignal('diagnostico_enviado')") > form.indexOf('if (!response.ok)'));
-  const ga = '<script async src="https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q"></script>';
+  const ga = "analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q'";
   assert.ok(form.includes(ga));
   assert.doesNotMatch(form.replace(ga,'')+page, /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
-  assert.equal(matches(form, /fetch\('([^']+)'/g).join(''),'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev');
+  assert.equal(matches(form, /const liveDiagnosticEndpoint = '([^']+)'/g).join(''),'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev');
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
 
@@ -183,20 +183,22 @@ function localForm(acknowledgements,processo='cobranca',memory) {
   }));
   const target = Object.assign(fake(),{elements:fields,querySelectorAll:()=>steps});
   const document = {
-    getElementById:el,createElement:fake,querySelector:q=>q==='form'?target:el(q),
+    head:fake(),getElementById:el,createElement:fake,querySelector:q=>q==='form'?target:el(q),
     dispatchEvent:e=>stages.push(e.detail.etapa)
   };
-  runInNewContext(code(form),{
-    gtag:(...args)=>events.push(args),
+  runInNewContext(form.match(/<script>([\s\S]*?)<\/script>/)[1] + '\ngtag = track;\n' + code(form),{
+    crypto,TextEncoder,URL,
+    track:(...args)=>events.push(args),
     URLSearchParams,AbortSignal,document,sessionStorage:memory,window:{scrollTo(){}},
-    location:{search:'?utm_source=origem&ref=ac&processo='+processo},
+    location:{origin:'https://mastercore.app',search:'?utm_source=origem&ref=ac&processo='+processo},
     CustomEvent:class{constructor(key,{detail}){assert.equal(key,'agentcore:funil');this.detail=detail;}},
     FormData:class{* [Symbol.iterator](){for(const [k,v] of Object.entries(fields))if(!v.disabled)yield [k,v.value];}},
     fetch:async (url,opts)=>{
       assert.equal(opts.method,'POST');
       requests.push(JSON.parse(opts.body));
       const ok=acknowledgements.shift();
-      return {ok,status:ok?200:503};
+      const {journey_id,event_id,status}=requests.at(-1);
+      return Response.json({ok,state:'confirmed',receipt_id:'123',journey_id,event_id,status,conversion:true},{status:ok?200:503});
     }
   });
   return {requests,stages,events,el,fields,submit:()=>target.onsubmit({preventDefault(){}})};

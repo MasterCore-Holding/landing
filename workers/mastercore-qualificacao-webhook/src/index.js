@@ -1,4 +1,134 @@
 const MAX_BODY_BYTES = 64 * 1024;
+const eventKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+
+// AgentCore v1 also correlates the submission and journey.
+function validRequest(p) {
+  return p.receipt_version === 1 && p.origem === "agentcore-diagnostico" &&
+    ["parcial", "completo"].includes(p.status) && p.aceite === true && p.lgpd === true &&
+    typeof p.test_mode === "boolean" &&
+    [p.journey_id, p.event_id].every(k => typeof k === "string" && eventKey.test(k)) &&
+    p.journey_id !== p.event_id;
+}
+
+// Test traffic must match the server's environment AND its exact internal recipients.
+// A client-provided flag or URL parameter alone cannot select a delivery channel.
+function allowedDiagnostic(p, origin, env, qa) {
+  const expectedOrigin = env.DIAGNOSTIC_ORIGIN || (qa ? "" : "https://mastercore.app");
+  if (origin !== expectedOrigin || p.test_mode !== qa) return false;
+  const email = String(p.email ?? "").trim().toLowerCase();
+  const syntheticEmail = /^qa-sintetico\+[a-z0-9._-]+@[^@\s]+$/.test(email);
+  const marker = /^(?:qa-|ac10-)/i.test(String(p.ref ?? "").trim()) ||
+    /teste sint[eé]tico|interno sem prospec/i.test(String(p.empresa ?? ""));
+  if (!qa) return !syntheticEmail && !marker;
+  const recipients = (env.DIAGNOSTIC_QA_RECIPIENTS || "").split(",").map(s => s.trim().toLowerCase());
+  return syntheticEmail && recipients.includes(email) && /^00\d{8,9}$/.test(String(p.whatsapp ?? ""));
+}
+
+const PORTAL = "52439324";
+const contacts = "/crm/v3/objects/contacts";
+const sources = new Set([
+  "qualificacao", "radar-qualificacao", "DAIS Landing", "DAIS Sentinela",
+  "LP CyberSecurity (mastercore.app/cybersecurity)", "LP StyleCore (mastercore.app/stylecore)",
+  "LP LongevCore (mastercore.app/longevcore)", "agentcore-diagnostico", "EngineCore",
+]);
+
+async function hubspot(token, path, method = "GET", body) {
+  for (let attempt = 0; ; attempt++) {
+    const result = await fetch("https://api.hubapi.com" + path, {
+      method, redirect: "manual", signal: AbortSignal.timeout(3500),
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    if (attempt || !(result.status === 408 || result.status === 429 || result.status >= 500)) return result;
+    await result.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+}
+
+async function contactId(response, email) {
+  const record = await response.json();
+  const id = record?.id;
+  if ((typeof id !== "string" && !Number.isSafeInteger(id)) || !/^[1-9]\d*$/.test(id)) return;
+  if (record.error || record.ok === false || record.success === false || record.archived === true) return;
+  if (record.properties?.email && record.properties.email.toLowerCase() !== email) return;
+  return String(id);
+}
+
+async function saveContact(token, email, p) {
+  const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=email");
+  let found = await lookup();
+  const properties = { email };
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const [first, ...rest] = clean(p.nome).split(/\s+/);
+  if (first) properties.firstname = first;
+  if (rest.length) properties.lastname = rest.join(" ");
+  if (clean(p.whatsapp)) properties.phone = clean(p.whatsapp);
+  if (clean(p.empresa)) properties.company = clean(p.empresa);
+
+  if (found.status === 404) {
+    const creation = await hubspot(token, contacts, "POST", { properties });
+    if (creation.status === 201) {
+      const id = await contactId(creation, email);
+      return id && { receipt_id: id, created: true };
+    }
+    // Another submission may have created this email between lookup and POST.
+    if (creation.status !== 409) return;
+    found = await lookup();
+  }
+  if (found.status !== 200) return;
+  const id = await contactId(found, email);
+  if (!id) return;
+  // Never overwrite an existing contact with a late partial.
+  if (p.status === "completo") {
+    const update = await hubspot(token, contacts + "/" + id, "PATCH", { properties });
+    if (update.status !== 200 || await contactId(update, email) !== id) return;
+  }
+  return { receipt_id: id, created: false };
+}
+
+async function post(url, headers, data) {
+  await fetch(url, {
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
+  });
+}
+
+async function notify(key, origem, { brand, status, receipt_id }) {
+  const email = "contato@mastercore.app";
+  const time = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  await post("https://api.brevo.com/v3/smtp/email", { "api-key": key }, {
+    sender: { email }, to: [{ email }], subject: "[" + brand + "] Novo lead - " + origem,
+    textContent: [brand, origem, status, "receipt_id: " + receipt_id, time + " BRT"].join("\n"),
+  });
+}
+
+function unverified(origin, status = 502) {
+  return json(status, { ok: false, state: "unverified" }, origin);
+}
+
+// Only the isolated QA processor can receive preview traffic. No CRM or email credentials here.
+async function preview(p, origin, env) {
+  const portal = env.DIAGNOSTIC_PORTAL_ID;
+  if (env.DIAGNOSTIC_RECEIPTS !== "v1" || !/^[1-9]\d*$/.test(portal) ||
+      [PORTAL, "52078201"].includes(String(portal)) || !env.UPSTREAM_URL || !env.JARVIS_WEBHOOK_SECRET)
+    return unverified(origin, 503);
+  const response = await fetch(env.UPSTREAM_URL, {
+    method: "POST", redirect: "manual", headers: {
+      "Content-Type": "application/json", "Idempotency-Key": p.event_id,
+      Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
+    }, body: JSON.stringify(p),
+  });
+  if (![200, 201].includes(response.status)) return unverified(origin);
+  const body = await response.json();
+  const r = body?.receipt;
+  if (body?.ok !== true || body.error || body.success === false || r?.version !== 1 ||
+      r.portal_id !== portal || r.durable !== true || r.state !== "confirmed" ||
+      typeof r.crm_id !== "string" || !/^[1-9]\d*$/.test(r.crm_id) ||
+      !["journey_id", "event_id", "origem", "status", "test_mode"].every(k => r[k] === p[k]))
+    return unverified(origin);
+  return json(200, { ok: true, state: "confirmed", receipt_id: r.crm_id, brand: "AgentCore",
+    status: p.status, journey_id: p.journey_id, event_id: p.event_id, conversion: false }, origin);
+}
 
 function corsHeaders(origin) {
   return {
@@ -18,7 +148,7 @@ function json(status, body, origin) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const allowedOrigins = (env.ALLOWED_ORIGIN || "https://mastercore.app")
       .split(",").map(s => s.trim()).filter(Boolean);
     const origin = request.headers.get("Origin");
@@ -38,49 +168,62 @@ export default {
 
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json(413, { ok: false, error: "Corpo grande demais" }, origin);
+    let payload;
     try {
-      JSON.parse(raw);
+      payload = JSON.parse(raw);
     } catch {
       return json(400, { ok: false, error: "JSON inválido" }, origin);
     }
-    if (!env.JARVIS_WEBHOOK_SECRET) {
-      return json(503, { ok: false, error: "Webhook secret não configurado" }, origin);
+    const v1 = payload?.receipt_version !== undefined;
+    if (v1 && !validRequest(payload)) {
+      return json(400, { ok: false, error: "Identificação de envio inválida" }, origin);
     }
-    if (!env.UPSTREAM_URL) {
-      return json(502, { ok: false, error: "Falha ao contatar o destino" }, origin);
+    // Preview and live consumers must be separate. A request cannot opt into QA routing.
+    const qa = env.DIAGNOSTIC_QA === "true";
+    if ((qa && !v1) || (v1 && !allowedDiagnostic(payload, origin, env, qa)) ||
+        (!v1 && payload?.origem === "agentcore-diagnostico" &&
+          !allowedDiagnostic({ ...payload, test_mode: payload.test_mode ?? false }, origin, env, false))) {
+      return json(403, { ok: false, error: "Ambiente incompatível" }, origin);
     }
+    if (qa) {
+      try { return await preview(payload, origin, env); }
+      catch { return unverified(origin); }
+    }
+    const email = typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
+    if (!/^[^@\s]+@[^@\s]+$/.test(email) || payload.lgpd === false || payload.aceite === false ||
+        !["parcial", "completo"].includes(payload.status) || !sources.has(payload.origem))
+      return json(400, { ok: false, error: "Dados inválidos" }, origin);
 
-    let upstream;
+    const token = env.HUBSPOT_TOKEN_LEADS;
+    if (!token?.trim()) return unverified(origin, 503);
+    let saved;
     try {
-      upstream = await fetch(env.UPSTREAM_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${env.JARVIS_WEBHOOK_SECRET}`,
-        },
-        body: raw,
-      });
+      const account = await hubspot(token, "/account-info/v3/details");
+      if (account.status !== 200 || ![PORTAL, Number(PORTAL)].includes((await account.json()).portalId))
+        return unverified(origin, 503);
+      saved = await saveContact(token, email, payload);
     } catch {
-      return json(502, { ok: false, error: "Falha ao contatar o destino" }, origin);
+      return unverified(origin);
     }
-    if (upstream.ok) {
-      // HTTP success alone does not override an explicit rejection from the destination.
-      // Preserve the existing contract for empty/non-JSON successful responses.
-      if (upstream.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
-        let result;
-        try {
-          const body = await upstream.text();
-          if (body.trim()) result = JSON.parse(body);
-        } catch {
-          return json(502, { ok: false, error: "Resposta inválida do destino" }, origin);
-        }
-        if (result && (result.ok === false || result.success === false || result.error)) {
-          return json(502, { ok: false, error: "Envio recusado pelo destino" }, origin);
-        }
-      }
-      return json(200, { ok: true }, origin);
+    if (!saved) return unverified(origin);
+
+    const { origem, status, journey_id, event_id } = payload;
+    const brand = origem === "EngineCore" ? "EngineCore" :
+      origem === "agentcore-diagnostico" ? "AgentCore" : "MasterCore";
+    const proof = { receipt_id: saved.receipt_id, brand, status };
+    if (env.UPSTREAM_URL && env.JARVIS_WEBHOOK_SECRET) {
+      ctx.waitUntil(post(env.UPSTREAM_URL, {
+        Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
+        ...(v1 ? { "Idempotency-Key": event_id } : {}),
+      }, { ...payload, ...proof }).catch(() => {}));
     }
-    const status = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
-    return json(status, { ok: false, error: `Destino respondeu ${upstream.status}` }, origin);
+    if (saved.created && env.LEAD_NOTIFY_INTERNAL === "on" && env.BREVO_API_KEY &&
+        !payload.test_mode && !/^qa-sintetico\+/.test(email) &&
+        ![payload.ref, payload.ref_code].some(ref => /^(qa-|ac10-)/i.test(String(ref ?? "").trim())) &&
+        !/teste sint[eé]tico|interno sem prospec/i.test(String(payload.empresa ?? ""))) {
+      ctx.waitUntil(notify(env.BREVO_API_KEY, origem, proof).catch(() => {}));
+    }
+    return json(200, { ok: true, state: "confirmed", ...proof,
+      ...(v1 ? { journey_id, event_id, conversion: status === "completo" } : {}) }, origin);
   },
 };

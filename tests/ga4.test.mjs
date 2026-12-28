@@ -21,6 +21,14 @@ for (const file of readdirSync(root, { recursive: true })) {
     }
 
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+    if (diagnostic) {
+      assert.ok(head.includes("if (liveDiagnosticVisit && !testVisit) {"));
+      assert.ok(head.includes("analytics.async = true;"));
+      assert.ok(head.includes(`analytics.src = 'https://www.googletagmanager.com/gtag/js?id=${id}'`));
+      assert.ok(head.includes(`gtag('config','${id}');`));
+      assert.equal(html.split(id).length - 1, 2);
+      return;
+    }
     assert.ok(head.includes(`<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>`));
     assert.ok(head.includes(`<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');</script>`));
     assert.equal(html.split(id).length - 1, 2);

@@ -6,4 +6,6 @@ compatibility_date = "2025-01-01"
 ALLOWED_ORIGIN = "https://mastercore.app,https://enginecore.app"
 UPSTREAM_URL = "https://REPLACE_WITH_WEBHOOK_URL"
 
-# Configure o segredo com npx wrangler secret put JARVIS_WEBHOOK_SECRET
+LEAD_NOTIFY_INTERNAL = "off"
+
+# Secrets do Worker: HUBSPOT_TOKEN_LEADS, JARVIS_WEBHOOK_SECRET e BREVO_API_KEY.
