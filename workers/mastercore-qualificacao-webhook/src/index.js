@@ -32,10 +32,10 @@ const sources = new Set([
   "LP LongevCore (mastercore.app/longevcore)", "agentcore-diagnostico", "EngineCore",
 ]);
 
-async function hubspot(token, path, body) {
+async function hubspot(token, path, method = "GET", body) {
   for (let attempt = 0; ; attempt++) {
     const result = await fetch("https://api.hubapi.com" + path, {
-      method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(3500),
+      method, redirect: "manual", signal: AbortSignal.timeout(3500),
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
     });
@@ -45,40 +45,50 @@ async function hubspot(token, path, body) {
   }
 }
 
-async function saveContact(token, email, p) {
-  const properties = { email };
-  // A late partial must not replace contact details already supplied in full.
-  let existing = false;
-  if (p.status === "parcial") {
-    const lookup = await hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=email");
-    if (lookup.status !== 404 && lookup.status !== 200) return;
-    existing = lookup.status === 200;
-  }
-  if (!existing) {
-    const clean = value => typeof value === "string" ? value.trim() : "";
-    const [first, ...rest] = clean(p.nome).split(/\s+/);
-    if (first) properties.firstname = first;
-    if (rest.length) properties.lastname = rest.join(" ");
-    if (clean(p.whatsapp)) properties.phone = clean(p.whatsapp);
-    if (clean(p.empresa)) properties.company = clean(p.empresa);
-  }
-  const response = await hubspot(token, contacts + "/batch/upsert", {
-    inputs: [{ idProperty: "email", id: email, properties }],
-  });
-  if (![200, 201].includes(response.status)) return;
-  const batch = await response.json();
-  if ((batch.status && batch.status !== "COMPLETE") || batch.numErrors || batch.errors?.length ||
-      batch.error || batch.ok === false || batch.success === false || !Array.isArray(batch.results) || batch.results.length !== 1) return;
-  const record = batch.results[0];
+async function contactId(response, email) {
+  const record = await response.json();
   const id = record?.id;
   if ((typeof id !== "string" && !Number.isSafeInteger(id)) || !/^[1-9]\d*$/.test(id)) return;
+  if (record.error || record.ok === false || record.success === false || record.archived === true) return;
   if (record.properties?.email && record.properties.email.toLowerCase() !== email) return;
-  return { receipt_id: String(id), created: record.new === true };
+  return String(id);
+}
+
+async function saveContact(token, email, p) {
+  const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=email");
+  let found = await lookup();
+  const properties = { email };
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const [first, ...rest] = clean(p.nome).split(/\s+/);
+  if (first) properties.firstname = first;
+  if (rest.length) properties.lastname = rest.join(" ");
+  if (clean(p.whatsapp)) properties.phone = clean(p.whatsapp);
+  if (clean(p.empresa)) properties.company = clean(p.empresa);
+
+  if (found.status === 404) {
+    const creation = await hubspot(token, contacts, "POST", { properties });
+    if (creation.status === 201) {
+      const id = await contactId(creation, email);
+      return id && { receipt_id: id, created: true };
+    }
+    // Another submission may have created this email between lookup and POST.
+    if (creation.status !== 409) return;
+    found = await lookup();
+  }
+  if (found.status !== 200) return;
+  const id = await contactId(found, email);
+  if (!id) return;
+  // Never overwrite an existing contact with a late partial.
+  if (p.status === "completo") {
+    const update = await hubspot(token, contacts + "/" + id, "PATCH", { properties });
+    if (update.status !== 200 || await contactId(update, email) !== id) return;
+  }
+  return { receipt_id: id, created: false };
 }
 
 async function post(url, headers, data) {
   await fetch(url, {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
     headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
   });
 }
@@ -103,7 +113,7 @@ async function preview(p, origin, env) {
       [PORTAL, "52078201"].includes(String(portal)) || !env.UPSTREAM_URL || !env.JARVIS_WEBHOOK_SECRET)
     return unverified(origin, 503);
   const response = await fetch(env.UPSTREAM_URL, {
-    method: "POST", redirect: "error", headers: {
+    method: "POST", redirect: "manual", headers: {
       "Content-Type": "application/json", "Idempotency-Key": p.event_id,
       Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
     }, body: JSON.stringify(p),

@@ -29,6 +29,7 @@ const internal = {email:"qa-sintetico+unit@example.invalid", whatsapp:"000000000
 const isolated = {DIAGNOSTIC_QA:"true", DIAGNOSTIC_QA_RECIPIENTS:internal.email, DIAGNOSTIC_ORIGIN:origin};
 const preview = {...sample,...internal,test_mode:true};
 for (const [description, status, payload, expected, state] of [
+  ["302 redirect", 302, confirmed(preview), 502, "unverified"],
   ["202 with run ID", 202, {accepted: true, id: "x"}, 502, "unverified"],
   ["204 empty", 204, null, 502, "unverified"],
   ["200 accepted", 200, {ok: true}, 502, "unverified"],
@@ -45,7 +46,7 @@ for (const [description, status, payload, expected, state] of [
     const upstream = t.mock.method(globalThis, "fetch", async (url, init) => {
       assert.equal(url, config.UPSTREAM_URL);
       assert.equal(init.headers["Idempotency-Key"], sample.event_id);
-      assert.equal(init.redirect, "error");
+      assert.equal(init.redirect, "manual");
       return payload ? Response.json(payload, {status}) : new Response(null, {status});
     });
     const result = await handle(preview,isolated);
