@@ -113,7 +113,7 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
 
-function simulate(search) {
+function simulate(search, sessionStorage) {
   const events = [];
   const stub = () => ({
     hidden:false, dataset:{}, listeners:{}, classList:{remove(){},add(){}},
@@ -127,7 +127,7 @@ function simulate(search) {
     addEventListener(){},dispatchEvent:e=>events.push(e.detail)
   };
   runInNewContext(code(page),{
-    URL, URLSearchParams, document, location:{search}, matchMedia:()=>({matches:true}),
+    URL, URLSearchParams, document, sessionStorage, location:{search}, matchMedia:()=>({matches:true}),
     CustomEvent:class{constructor(key,{detail}){assert.equal(key,'agentcore:funil');this.detail=detail;}}
   });
   return {links,events};
@@ -503,4 +503,23 @@ test('Os indicadores dos 14 desfechos conferem com o plano e também estão no H
     }
   }
   assert.match(code(page),/catalog\[card.dataset.room\].plans\[selected\]\[3\] : indicator.dataset.original/);
+});
+
+test('AgentCore mantém ref padrão na visita limpa e recupera somente atribuição na sessão', () => {
+  const memory = new Map();
+  const storage = {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v)};
+  const visit = search => simulate(search, storage).links.map(link=>new URL(link.href));
+  const clean = visit('');
+  assert.ok(clean.length > 0);
+  assert.deepEqual(clean.map(u=>u.href), matches(page,/data-dx="[^"]+" href="([^"]+)"/g).map(h=>h.replaceAll('&amp;', '&')));
+  const input = {utm_source:'teste',utm_medium:'cpc',utm_campaign:'a & b',utm_content:'x',
+    utm_term:'café',gclid:'g+1',fbclid:'f2',origem:'portal',ref:'campanha',utm_id:'123'};
+  const first = visit('?' + new URLSearchParams(input) + '&ignorar=1');
+  assert.deepEqual(visit(''), first);
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('ac_inbound_attribution'))),input);
+  first.forEach((url,i)=>{
+    const expected = new URL(clean[i]);
+    for (const [key,value] of Object.entries(input)) expected.searchParams.set(key,value);
+    assert.equal(url.href,expected.href);
+  });
 });

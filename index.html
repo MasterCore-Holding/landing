@@ -452,5 +452,34 @@
   <video controls playsinline preload="none" src="/assets/mastercore-v3/mastercore.mp4?v=35s" poster="/assets/mastercore-v3/filme.webp?v=35s" aria-label="O futuro das empresas já começou. Filme da MasterCore com legendas em português" aria-describedby="roteiro-filme"></video>
   <p class="sr-only" id="roteiro-filme">E se sua empresa fosse operada por agentes de inteligência artificial? Na MasterCore, colocamos a ideia em prática. Começamos pela PeptiCore. Os agentes desenvolvem e testam o produto. Também atuam em vendas, finanças e suporte. No marketing, a equipe aprova a campanha. Os agentes agendam as publicações e conferem o que foi ao ar. Os agentes registram o que fazem. As pessoas tomam as decisões críticas. Agora, imagine o que eles podem fazer pela sua empresa.</p>
 </dialog>
+<script>
+(() => {
+  const storageKey = 'mc_inbound_attribution';
+  const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
+  const select = params => new URLSearchParams([...params].filter(([key, value]) => keys.includes(key) && value));
+  let inbound = select(new URLSearchParams(location.search));
+  try {
+    if (inbound.size) sessionStorage.setItem(storageKey, inbound.toString());
+    else inbound = select(new URLSearchParams(sessionStorage.getItem(storageKey) || ''));
+  } catch { /* Sem armazenamento, vale a URL atual. */ }
+  if (!inbound.size) return;
+
+  const destinations = [
+    'https://mastercore.app/qualificacao/',
+    'https://mastercore.app/agentcore/diagnostico/',
+    'https://enginecore.app/qualificacao/'
+  ];
+  for (const link of document.querySelectorAll('a[href^="https://"]')) {
+    const target = new URL(link.href);
+    if (!destinations.includes(target.origin + target.pathname)) continue;
+    const params = target.searchParams;
+    params.set('cta', params.get('utm_content'));
+    params.set('cta_campaign', params.get('utm_campaign'));
+    for (const key of keys) params.delete(key);
+    for (const [key, value] of inbound) params.set(key, value);
+    link.href = target.href;
+  }
+})();
+</script>
 </body>
 </html>

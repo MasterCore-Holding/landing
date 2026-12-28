@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -146,4 +147,40 @@ test('O scroll da home depende da viewport e da pausa manual, inclusive com movi
     const url = home.split('/assets/mastercore-v3/' + asset)[1];
     assert.match(url, /^\?v=[\w.-]+"/);
   }
+});
+
+test('Home mantém o fallback e separa a campanha externa do CTA durante a sessão', () => {
+  const script = matches(home, /<script>([\s\S]*?)<\/script>/g).find(s=>s.includes('mc_inbound_attribution'));
+  const original = links(home).filter(h=>h.startsWith('https://'));
+  const memory = new Map();
+  const sessionStorage = {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v)};
+  function visit(search) {
+    const anchors = original.map(href=>({href}));
+    runInNewContext(script,{URL,URLSearchParams,location:{search},sessionStorage,
+      document:{querySelectorAll:()=>anchors}});
+    return anchors.map(a=>a.href);
+  }
+  assert.deepEqual(visit(''),original);
+  const input = {utm_source:'teste',utm_medium:'cpc',utm_campaign:'a & b',utm_content:'x',
+    utm_term:'café',gclid:'g+1',fbclid:'f2'};
+  const first = visit('?' + new URLSearchParams(input) + '&ignorar=1');
+  assert.deepEqual(visit(''),first);
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('mc_inbound_attribution'))),input);
+  const partial = visit('?fbclid=novo');
+  assert.deepEqual(visit(''),partial);
+  let count = 0;
+  original.forEach((href,i)=>{
+    const before = new URL(href);
+    if (!/^https:\/\/(?:mastercore\.app\/(?:agentcore\/diagnostico|qualificacao)|enginecore\.app\/qualificacao)\/$/.test(withoutQuery(href))) {
+      assert.equal(first[i],href);
+      return;
+    }
+    count++;
+    const detail = {cta:before.searchParams.get('utm_content'),cta_campaign:before.searchParams.get('utm_campaign')};
+    for (const [result,expected] of [[first,input],[partial,{fbclid:'novo'}]]) {
+      assert.equal(withoutQuery(result[i]),withoutQuery(href));
+      assert.deepEqual(Object.fromEntries(new URL(result[i]).searchParams),{...detail,...expected});
+    }
+  });
+  assert.equal(count,9);
 });
