@@ -49,7 +49,21 @@ test('Links internos e fragmentos existentes na versão local', () => {
   const ids = matches(page, /\sid="([^"]+)"/g);
   assert.equal(new Set(ids).size,ids.length);
   const links = matches(page, /<a [^>]*href="([^"]+)"/g);
+  const profiles = [
+    'https://www.instagram.com/agentcore.app/',
+    'https://www.threads.com/@agentcore.app',
+    'https://www.facebook.com/1552542907937881',
+    'https://www.tiktok.com/@AgentCore',
+    'https://www.youtube.com/channel/UC9qkO0D5jjg-rsXte0RVr5g',
+    'https://x.com/agentcore_app',
+  ];
+  const footer = page.match(/<footer>[\s\S]*?<\/footer>/)[0];
+  assert.deepEqual(links.filter(link => profiles.includes(link)), profiles);
   for(const link of links){
+    if (profiles.includes(link)) {
+      assert.ok(footer.includes(`href="${link}"`), link);
+      continue;
+    }
     if(link.startsWith('#')){ assert.ok(ids.includes(link.slice(1)),link); continue; }
     if(link.startsWith('mailto:')) continue;
     const url = new URL(link, base);
