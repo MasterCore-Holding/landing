@@ -61,13 +61,33 @@ for (const route of [...master, ...agent]) {
   });
 }
 
+const officialProfiles = {
+  MasterCore: [
+    'https://www.instagram.com/mastercore.app/',
+    'https://www.facebook.com/1514354908424756',
+    'https://www.threads.com/@mastercore.app',
+    'https://www.tiktok.com/@grupomastercore',
+    'https://www.youtube.com/channel/UCXPDMjn-MBxcylVZZE0Tb_w',
+    'https://x.com/GrupoMasterCore',
+  ],
+  AgentCore: [
+    'https://www.instagram.com/agentcore.app/',
+    'https://www.facebook.com/1552542907937881',
+    'https://www.threads.com/@agentcore.app',
+    'https://www.tiktok.com/@agentcore.app',
+    'https://www.youtube.com/channel/UC9qkO0D5jjg-rsXte0RVr5g',
+    'https://x.com/agentcore_app',
+  ],
+};
+
 for (const [route, name] of [['', 'MasterCore'], ['agentcore/', 'AgentCore']]) {
   test('Dados estruturados de ' + name, () => {
     const schema = JSON.parse(page(route).match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
     const nodes = schema['@graph'] ?? [schema];
     const org = nodes.find(item => item['@type'] === 'Organization' && item.name === name);
     asset(org.logo);
-    assert.deepEqual(org.sameAs, [], 'Nenhum perfil oficial confirmado');
+    assert.deepEqual(org.sameAs, officialProfiles[name]);
+    if (route) assert.equal(org['@id'], origin + '/agentcore/#agencia');
     if (route) assert.equal(nodes.find(item => item['@type'] === 'Service').areaServed, 'BR');
   });
 }

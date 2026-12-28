@@ -53,7 +53,7 @@ test('Links internos e fragmentos existentes na versão local', () => {
     'https://www.instagram.com/agentcore.app/',
     'https://www.threads.com/@agentcore.app',
     'https://www.facebook.com/1552542907937881',
-    'https://www.tiktok.com/@AgentCore',
+    'https://www.tiktok.com/@agentcore.app',
     'https://www.youtube.com/channel/UC9qkO0D5jjg-rsXte0RVr5g',
     'https://x.com/agentcore_app',
   ];
