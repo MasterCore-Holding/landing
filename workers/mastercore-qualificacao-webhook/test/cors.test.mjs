@@ -7,11 +7,13 @@ const engine = "https://enginecore.app";
 const both = `${master},${engine}`;
 const env = {
   ALLOWED_ORIGIN: both,
-  UPSTREAM_URL: "https://upstream.example",
+  HUBSPOT_TOKEN_LEADS: "fixture",
   JARVIS_WEBHOOK_SECRET: "test-only",
 };
 
-function request(method, origin, body = "{}") {
+const lead = JSON.stringify({email:"fixture@example.invalid",origem:"EngineCore",status:"completo"});
+const account = () => Response.json({portalId:52439324});
+function request(method, origin, body = lead) {
   return new Request("https://worker.example", {
     method,
     headers: origin ? { Origin: origin } : {},
@@ -37,9 +39,9 @@ for (const method of ["OPTIONS", "POST"]) {
     [engine, undefined, false],
   ]) {
     test(`${method} ${origin ?? "sem Origin"} | ${allowed ?? "padrão"}`, async t => {
-      const upstream = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
+      const upstream = t.mock.method(globalThis, "fetch", async (_, init) => init.method === "GET" ? account() : Response.json({results:[{id:"123"}]}));
       const response = await worker.fetch(request(method, origin), { ...env, ALLOWED_ORIGIN: allowed });
-      assert.equal(upstream.mock.callCount(), accepted && method === "POST" ? 1 : 0);
+      assert.equal(upstream.mock.callCount(), accepted && method === "POST" ? 2 : 0);
       if (accepted) {
         assert.equal(response.status, method === "OPTIONS" ? 204 : 200);
         checkCors(response, origin);
@@ -57,46 +59,46 @@ test("POST mantém a origem validada nas respostas de erro", async t => {
   for (const [body, overrides, status] of [
     ["{", {}, 400],
     [" ".repeat(65537), {}, 413],
-    ["{}", { JARVIS_WEBHOOK_SECRET: "" }, 503],
-    ["{}", { UPSTREAM_URL: "" }, 502],
-    ["{}", {}, 429],
+    [lead, { HUBSPOT_TOKEN_LEADS: "" }, 503],
+    ["{}", {}, 400],
+    [lead, {}, 503],
   ]) {
     const response = await worker.fetch(request("POST", engine, body), { ...env, ...overrides });
     assert.equal(response.status, status);
     checkCors(response, engine);
   }
-  assert.equal(upstream.mock.callCount(), 1);
+  assert.equal(upstream.mock.callCount(), 2);
 });
 
 test("HTTP 2xx não mascara rejeição explícita do destino", async t => {
   for (const payload of [{ok:false}, {success:false}, {error:"detalhe privado"}]) {
-    const upstream = t.mock.method(globalThis, "fetch", async () => Response.json(payload, {status:200}));
+    const upstream = t.mock.method(globalThis, "fetch", async (_, init) => init.method === "GET" ? account() : Response.json(payload, {status:200}));
     const response = await worker.fetch(request("POST", master), env);
     assert.equal(response.status, 502);
     checkCors(response, master);
-    assert.deepEqual(await response.json(), {ok:false,error:"Envio recusado pelo destino"});
+    assert.deepEqual(await response.json(), {ok:false,state:"unverified"});
     upstream.mock.restore();
   }
 });
 
 test("JSON malformado com HTTP 200 não confirma envio", async t => {
-  t.mock.method(globalThis,"fetch", async () => new Response("{", {headers:{"Content-Type":"application/json"}}));
+  t.mock.method(globalThis,"fetch", async (_, init) => init.method === "GET" ? account() : new Response("{", {headers:{"Content-Type":"application/json"}}));
   const response = await worker.fetch(request("POST", engine), env);
   assert.equal(response.status,502);
   checkCors(response,engine);
   assert.equal((await response.json()).ok,false);
 });
 
-test("ack explícito, 204 e resposta vazia continuam compatíveis", async t => {
+test("ack explícito, 204 e resposta vazia nunca confirmam", async t => {
   for (const make of [
     () => Response.json({ok:true}),
     () => new Response(null,{status:204}),
     () => new Response("",{headers:{"Content-Type":"application/json"}})
   ]) {
-    const upstream=t.mock.method(globalThis,"fetch",async()=>make());
+    const upstream=t.mock.method(globalThis,"fetch",async(_, init)=>init.method === "GET" ? account() : make());
     const response=await worker.fetch(request("POST",engine),env);
-    assert.equal(response.status,200);
-    assert.deepEqual(await response.json(),{ok:true});
+    assert.equal(response.status,502);
+    assert.deepEqual(await response.json(),{ok:false,state:"unverified"});
     upstream.mock.restore();
   }
 });

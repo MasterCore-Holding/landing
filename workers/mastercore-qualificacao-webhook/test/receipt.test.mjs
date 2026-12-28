@@ -25,18 +25,21 @@ function handle(data, env = {}, requestOrigin = origin) {
   }), { ...config, ...env });
 }
 
+const internal = {email:"qa-sintetico+unit@example.invalid", whatsapp:"00000000000"};
+const isolated = {DIAGNOSTIC_QA:"true", DIAGNOSTIC_QA_RECIPIENTS:internal.email, DIAGNOSTIC_ORIGIN:origin};
+const preview = {...sample,...internal,test_mode:true};
 for (const [description, status, payload, expected, state] of [
-  ["202 with run ID", 202, {accepted: true, id: "x"}, 202, "unverified"],
-  ["204 empty", 204, null, 202, "unverified"],
-  ["200 accepted", 200, {ok: true}, 202, "unverified"],
-  ["200 unrelated ID", 200, {ok: true, id: "1"}, 202, "unverified"],
-  ["200 explicit rejection", 200, {success: false}, 502],
-  ["429 quota", 429, null, 429],
-  ["202 cannot confirm", 202, confirmed(sample), 202, "unverified"],
-  ["202 missing durable key", 202, confirmed(sample, {state: "pending"}), 202, "unverified"],
-  ["202 durable receipt", 202, confirmed(sample, {state: "pending", receipt_id: "q1"}), 202, "pending"],
-  ["201 confirmed", 201, confirmed(sample), 200, "confirmed"],
-  ["200 confirmed", 200, confirmed(sample), 200, "confirmed"]
+  ["202 with run ID", 202, {accepted: true, id: "x"}, 502, "unverified"],
+  ["204 empty", 204, null, 502, "unverified"],
+  ["200 accepted", 200, {ok: true}, 502, "unverified"],
+  ["200 unrelated ID", 200, {ok: true, id: "1"}, 502, "unverified"],
+  ["200 explicit rejection", 200, {success: false}, 502, "unverified"],
+  ["429 quota", 429, null, 502, "unverified"],
+  ["202 cannot confirm", 202, confirmed(preview), 502, "unverified"],
+  ["202 missing durable key", 202, confirmed(preview, {state: "pending"}), 502, "unverified"],
+  ["202 durable receipt", 202, confirmed(preview, {state: "pending", receipt_id: "q1"}), 502, "unverified"],
+  ["201 confirmed", 201, confirmed(preview), 200, "confirmed"],
+  ["200 confirmed", 200, confirmed(preview), 200, "confirmed"]
 ]) {
   test(description, async t => {
     const upstream = t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -45,25 +48,28 @@ for (const [description, status, payload, expected, state] of [
       assert.equal(init.redirect, "error");
       return payload ? Response.json(payload, {status}) : new Response(null, {status});
     });
-    const result = await handle(sample);
+    const result = await handle(preview,isolated);
     assert.equal(upstream.mock.callCount(), 1);
     assert.equal(result.status, expected);
     const content = await result.json();
     assert.equal(content.ok, expected === 200);
     assert.equal(content.state, state);
-    if (state) assert.equal(content.event_id, sample.event_id);
-    assert.equal(!!content.conversion, expected === 200);
-    assert.doesNotMatch(JSON.stringify(content), /crm_id|portal_id|receipt_id|654321/);
+    if (expected === 200) {
+      assert.equal(content.event_id, sample.event_id);
+      assert.equal(content.receipt_id,"654321");
+    } else assert.equal(content.receipt_id,undefined);
+    assert.equal(!!content.conversion, false);
+    assert.doesNotMatch(JSON.stringify(content), /crm_id|portal_id/);
   });
 }
 
 test("receipt must belong to the same journey, event, stage, mode, origin and portal", async t => {
   let changes;
-  t.mock.method(globalThis, "fetch", async () => Response.json(confirmed(sample, changes)));
+  t.mock.method(globalThis, "fetch", async () => Response.json(confirmed(preview, changes)));
   for (changes of [{status:"parcial"}, {journey_id:"different"}, {event_id:"different"},
-    {version:2}, {durable:false}, {test_mode:true}, {origem:"other"}, {portal_id:"12"},
+    {version:2}, {durable:false}, {test_mode:false}, {origem:"other"}, {portal_id:"12"},
     {crm_id:""}, {crm_id:"0"}, {crm_id:"not-a-record"}]) {
-    assert.equal((await (await handle(sample)).json()).state, "unverified");
+    assert.equal((await (await handle(preview,isolated)).json()).state, "unverified");
   }
 });
 
@@ -76,21 +82,28 @@ test("invalid or misrouted input never reaches the processor", async t => {
   assert.equal((await handle({...sample, test_mode:true})).status, 403);
   assert.equal((await handle(sample, {DIAGNOSTIC_QA:"true"})).status, 403);
   assert.equal((await handle({}, {DIAGNOSTIC_QA:"true"})).status, 403);
-  assert.equal((await handle(sample, {DIAGNOSTIC_PORTAL_ID:undefined})).status, 503);
-  assert.equal((await handle(sample, {DIAGNOSTIC_RECEIPTS:undefined})).status, 503);
+  assert.equal((await handle(preview, {...isolated,DIAGNOSTIC_PORTAL_ID:undefined})).status, 503);
+  assert.equal((await handle(preview, {...isolated,DIAGNOSTIC_RECEIPTS:undefined})).status, 503);
   assert.equal(outbound.mock.callCount(), 0);
 });
 
-test("replay, incomplete grant or partial capture never counts as a conversion", async t => {
-  let flags;
-  t.mock.method(globalThis, "fetch", async (_,init) =>
-    Response.json(confirmed(JSON.parse(init.body), flags)));
-  for (flags of [{replayed:true},{replayed:undefined},{first_conversion:false},{first_conversion:undefined}]) {
-    assert.equal((await (await handle(sample)).json()).conversion,false);
+test("QA never grants a conversion even on first capture", async t => {
+  t.mock.method(globalThis, "fetch", async (_,init) => Response.json(confirmed(JSON.parse(init.body))));
+  for (const status of ["parcial","completo"]) {
+    assert.equal((await (await handle({...preview,status},isolated)).json()).conversion,false);
   }
-  flags = {};
-  assert.equal((await (await handle({...sample,status:"parcial"})).json()).conversion,false);
 });
+
+// Simulate the v1 HTTP boundary for browser-only retry and revision scenarios.
+async function browserResponse(_, opts) {
+  try {
+    const {receipt:r} = await (await fetch(config.UPSTREAM_URL,opts)).json();
+    return Response.json({ok:true,state:r.state,receipt_id:r.crm_id,journey_id:r.journey_id,
+      event_id:r.event_id,status:r.status,conversion:r.first_conversion === true && r.replayed === false});
+  } catch {
+    return Response.json({ok:false,state:"unverified"},{status:502});
+  }
+}
 
 // Exercise the exact inline submission functions without a browser or any network.
 const html = readFileSync(new URL("../../../agentcore/diagnostico/index.html",import.meta.url),"utf8");
@@ -133,7 +146,7 @@ test("same revision survives a reload, different revisions and stages get separa
     return Response.json(confirmed(p));
   });
   const submit = (p,key = contact) =>
-    tab((_,opts)=>handle(JSON.parse(opts.body)),storage,"",(...args)=>events.push(args)).submit(p,key);
+    tab(browserResponse,storage,"",(...args)=>events.push(args)).submit(p,key);
   await submit({...form,status:"parcial"});
   await submit(form);
   await submit(form);
@@ -158,14 +171,12 @@ test("an ambiguous timeout keeps the same ID and analytics cannot cause resubmis
     if (attempts.length===1) throw Error("timeout");
     return Response.json(confirmed(p));
   });
-  const api=tab((_,opts)=>handle(JSON.parse(opts.body)),new Map(),"",()=>{throw Error("analytics offline");});
+  const api=tab(browserResponse,new Map(),"",()=>{throw Error("analytics offline");});
   await assert.rejects(api.submit(form,contact),/HTTP 502/);
   assert.equal(await api.submit(form,contact),"confirmed");
   assert.equal(attempts.length,2);
   assert.equal(attempts[0],attempts[1]);
 });
-const internal = {email:"qa-sintetico+unit@example.invalid", whatsapp:"00000000000"};
-const isolated = {DIAGNOSTIC_QA:"true", DIAGNOSTIC_QA_RECIPIENTS:internal.email, DIAGNOSTIC_ORIGIN:origin};
 test("QA requires the expected origin, exact synthetic recipient and a non-routable phone", async t => {
   const upstream=t.mock.method(globalThis,"fetch",async ()=>Response.json({ok:true}));
   const p={...sample,...internal,test_mode:true};
@@ -271,7 +282,7 @@ test("lost response after a commit, late partial, resumption, quota and dedup at
     return Response.json(confirmed(p,{replayed,first_conversion:first && p.status==="completo"}));
   });
   const localStorage = new Map(), conversions = [];
-  const loadTab = ()=> tab((_,opts)=>handle(JSON.parse(opts.body)),localStorage,"",(...args)=>conversions.push(args));
+  const loadTab = ()=> tab(browserResponse,localStorage,"",(...args)=>conversions.push(args));
   const api=loadTab();
   await assert.rejects(api.submit(form,contact),/HTTP 502/);
   const reloaded=loadTab();
@@ -283,4 +294,16 @@ test("lost response after a commit, late partial, resumption, quota and dedup at
   assert.equal(db.prepare("SELECT stage FROM contacts").get().stage,"completo");
   assert.equal(db.prepare("SELECT count(*) AS n FROM events").get().n,2);
   assert.equal(conversions.length,0);
+});
+
+
+test("matching proof without receipt, wrong stage or 202 never confirms", async () => {
+  let events=0;
+  for (const [status,change] of [[200,{receipt_id:undefined}], [200,{receipt_id:" "}],
+    [200,{status:"parcial"}],[200,{journey_id:"other"}],[202,{}]]) {
+    const api=tab(async (_,init)=>Response.json({...JSON.parse(init.body),ok:true,state:"confirmed",
+      conversion:true,receipt_id:"1",...change},{status}),new Map(),"",()=>events++);
+    assert.equal(await api.submit(form,contact),"unverified");
+  }
+  assert.equal(events,0);
 });

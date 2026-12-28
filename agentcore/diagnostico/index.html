@@ -10,7 +10,7 @@
   const qaDiagnosticEndpoint = '';
   const liveDiagnosticVisit = location.origin === liveDiagnosticOrigin;
   const testVisit = [...new URLSearchParams(location.search)].some(([key, value]) =>
-    key === 'ref' && /^(?:qa-|ac10-\d{4}-)/i.test(value));
+    key === 'ref' && /^(?:qa-|ac10-)/i.test(value));
 
   function diagnosticEndpoint(testMode) {
     if (liveDiagnosticVisit && !testMode && !testVisit) return liveDiagnosticEndpoint;
@@ -452,7 +452,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     const proof = await response.json().catch(() => null);
     const matches = proof?.event_id === event_id && proof.journey_id === journey_id &&
       proof.status === payload.status;
-    if (response.status === 200 && matches && proof.ok === true && proof.state === 'confirmed') {
+    if (response.status === 200 && matches && proof.ok === true && proof.state === 'confirmed' &&
+        typeof proof.receipt_id === 'string' && proof.receipt_id.trim()) {
       if (!test_mode && proof.conversion === true && payload.status === 'completo') {
         let first = false;
         remember('conversion:' + journey_id, () => { first = true; return '1'; });
@@ -463,7 +464,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
       }
       return 'confirmed';
     }
-    return response.status === 202 && matches && proof.state === 'pending' ? 'pending' : 'unverified';
+    return 'unverified';
   }
   function stepSignal(etapa) {
     document.dispatchEvent(new CustomEvent('agentcore:funil', { detail: { etapa } }));
@@ -537,6 +538,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     let state;
     try {
       state = await submitStage(payload, contactKey);
+      if (state !== 'confirmed') throw new Error('Sem recibo');
     } catch {
       warning.hidden = false;
       next.textContent = 'Tentar novamente';

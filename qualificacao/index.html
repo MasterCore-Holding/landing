@@ -238,10 +238,13 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (response.status === 200 && payload.status === 'completo') {
+      if (response.status !== 200) throw new Error('HTTP ' + response.status);
+      const proof = await response.json();
+      if (proof?.ok !== true || proof.state !== 'confirmed' ||
+          typeof proof.receipt_id !== 'string' || !proof.receipt_id.trim()) throw new Error('Sem recibo');
+      if (payload.status === 'completo') {
         gtag('event', 'generate_lead', { origem: 'qualificacao' });
       }
-      if (!response.ok) throw new Error('HTTP ' + response.status);
     } catch {
       warning.hidden = false;
       next.textContent = 'Tentar novamente';

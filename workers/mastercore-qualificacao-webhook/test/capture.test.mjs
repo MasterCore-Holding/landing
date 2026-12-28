@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import worker from "../src/index.js";
+
+const api = "https://api.hubapi.com";
+const details = api + "/account-info/v3/details";
+const contacts = api + "/crm/v3/objects/contacts";
+const upsert = contacts + "/batch/upsert";
+const brevo = "https://api.brevo.com/v3/smtp/email";
+const ai = "https://processor.invalid/";
+const lead = { email:"fixture@example.invalid", origem:"qualificacao", status:"completo",
+  nome:"Contato Exemplo", empresa:"Fixture", whatsapp:"00000000000", lgpd:true };
+const env = { HUBSPOT_TOKEN_LEADS:"fixture-crm", UPSTREAM_URL:ai,
+  JARVIS_WEBHOOK_SECRET:"fixture-ai", BREVO_API_KEY:"fixture-mail" };
+
+function setup(t, override = {}) {
+  const calls = [], records = new Map(), jobs = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = init.body && JSON.parse(init.body);
+    calls.push({url, ...init, body});
+    if (override[url]) return override[url]();
+    if (url === details) return Response.json({portalId:52439324});
+    if (url === ai || url === brevo) return new Response("quota", {status:500});
+    if (url === contacts + "/fixture%40example.invalid?idProperty=email&properties=email")
+      return Response.json({}, {status:records.size ? 200 : 404});
+    if (url !== upsert) throw Error("unexpected request");
+    const [{ id, properties }] = body.inputs;
+    const fresh = !records.has(id);
+    records.set(id, {...records.get(id), ...properties});
+    return Response.json({status:"COMPLETE",results:[{id:"987",new:fresh}]});
+  });
+  async function send(change = {}, config = {}) {
+    const req = new Request("https://worker.invalid", {method:"POST",
+      headers:{Origin:"https://mastercore.app"}, body:JSON.stringify({...lead,...change})});
+    const res = await worker.fetch(req, {...env,...config}, {waitUntil:job=>jobs.push(job)});
+    await Promise.all(jobs);
+    return [res.status,await res.json()];
+  }
+  return {calls,records,jobs,send};
+}
+
+test("HubSpot precede IA, cota 500 não impede confirmação", async t => {
+  const {send,calls,jobs} = setup(t);
+  const proof = {receipt_id:"987",brand:"MasterCore",status:"completo"};
+  assert.deepEqual(await send(),[200,{ok:true,state:"confirmed",...proof}]);
+  assert.deepEqual(calls.map(c=>c.url),[details,upsert,ai]);
+  assert.equal(calls[0].method,"GET");
+  assert.equal(calls[1].method,"POST");
+  assert.equal(calls[0].headers.Authorization,"Bearer fixture-crm");
+  assert.equal(calls[1].headers.Authorization,"Bearer fixture-crm");
+  assert.equal(calls[2].headers.Authorization,"Bearer fixture-ai");
+  assert.deepEqual(calls[2].body,{...lead,...proof});
+  assert.equal(jobs.length,1);
+});
+
+test("token, portal e consentimento falham antes da escrita", async t => {
+  const {send,calls} = setup(t,{[details]:()=>Response.json({portalId:52078201})});
+  const fail = [503,{ok:false,state:"unverified"}];
+  assert.deepEqual(await send({}, {HUBSPOT_TOKEN_LEADS:""}),fail);
+  for (const p of [{lgpd:false},{aceite:false},{email:""}]) assert.equal((await send(p))[0],400);
+  assert.deepEqual(await send(),fail);
+  assert.deepEqual(calls.map(c=>c.url),[details]);
+});
+
+for (const status of [408,429,500,503,400,202,200]) {
+  test("upsert sem prova " + status, async t => {
+    const {send,calls} = setup(t,{[upsert]:()=>Response.json({results:[{id:status===200?"x":"42"}]},{status})});
+    assert.deepEqual(await send({}, {LEAD_NOTIFY_INTERNAL:"on"}),[502,{ok:false,state:"unverified"}]);
+    assert.deepEqual(calls.map(c=>c.url),[details,upsert,...([408,429,500,503].includes(status)?[upsert]:[])]);
+  });
+}
+
+test("retry transitório com sucesso, mesmo sem rotina configurada", async t => {
+  let n=0;
+  const {send,calls}=setup(t,{[upsert]:()=>++n===1 ? new Response(null,{status:429}) :
+    Response.json({results:[{id:123}]})});
+  assert.equal((await send({}, {UPSTREAM_URL:"",JARVIS_WEBHOOK_SECRET:""}))[1].receipt_id,"123");
+  assert.equal(calls.length,3);
+});
+
+test("parcial, completo, repetição e parcial tardio mantêm um contato e um aviso", async t => {
+  const {send,calls,records,jobs}=setup(t);
+  const config={LEAD_NOTIFY_INTERNAL:"on"};
+  const p={origem:"EngineCore",status:"parcial",nome:"Inicial",empresa:""};
+  for (const data of [p,{origem:"EngineCore"},{origem:"EngineCore"},{...p,email:" FIXTURE@example.invalid "}])
+    assert.equal((await send(data,config))[0],200);
+  assert.equal(records.size,1);
+  assert.deepEqual(records.get(lead.email),{email:lead.email,firstname:"Contato",lastname:"Exemplo",
+    company:"Fixture",phone:"00000000000"});
+  for (const c of calls.filter(c=>c.url===upsert)) {
+    assert.equal(c.body.inputs[0].idProperty,"email");
+    assert.equal(c.body.inputs[0].id,lead.email);
+  }
+  assert.equal(jobs.length,5);
+  const mail=calls.filter(c=>c.url===brevo);
+  assert.equal(mail.length,1);
+  assert.equal(mail[0].headers["api-key"],"fixture-mail");
+  assert.deepEqual(mail[0].body.to,[{email:"contato@mastercore.app"}]);
+  assert.equal(mail[0].body.subject,"[EngineCore] Novo lead - EngineCore");
+  assert.match(mail[0].body.textContent,/^EngineCore\nEngineCore\nparcial\nreceipt_id: 987\n[\d/:, ]+ BRT$/);
+});
+
+for (const change of [{email:"qa-sintetico+test@example.invalid"},{ref:"qa-demo"},{ref:"ac10-x"},{ref_code:"qa-x"}]) {
+  test("sem aviso para "+JSON.stringify(change),async t=>{
+    const {send,calls}=setup(t);
+    assert.equal((await send(change,{LEAD_NOTIFY_INTERNAL:"on"}))[0],200);
+    assert.deepEqual(calls.map(c=>c.url),[details,upsert,ai]);
+  });
+}
+
+test("AgentCore v1 recebe prova correlacionada mesmo com falhas assíncronas",async t=>{
+  const fail=()=>{throw Error("offline");};
+  const {send,calls,jobs}=setup(t,{[ai]:fail,[brevo]:fail});
+  const ids={journey_id:crypto.randomUUID(),event_id:crypto.randomUUID()};
+  const result=await send({...ids,origem:"agentcore-diagnostico",aceite:true,test_mode:false,receipt_version:1},
+    {LEAD_NOTIFY_INTERNAL:"on"});
+  assert.deepEqual(result,[200,{...ids,ok:true,state:"confirmed",receipt_id:"987",
+    status:"completo",brand:"AgentCore",conversion:true}]);
+  assert.equal(calls[2].headers["Idempotency-Key"],ids.event_id);
+  assert.equal(jobs.length,2);
+});
+
+for (const page of ["qualificacao","radar-qualificacao","dais","dais/sentinela","cybersecurity","stylecore","longevcore"]) {
+  test(page+" só conta com recibo confirmado",async ()=>{
+    const html=readFileSync(new URL("../../../"+page+"/index.html",import.meta.url),"utf8");
+    const fragment=html.match(/if \((response|r)\.status !== 200\)[\s\S]*?gtag\('event', 'generate_lead'.*?;[^\n]*\n(?: +\})?/);
+    assert.ok(fragment);
+    const run=runInNewContext("(async ("+fragment[1]+",payload,gtag)=>{"+fragment[0]+"})");
+    let events=0;
+    const good={ok:true,state:"confirmed",receipt_id:"42"};
+    for (const [status,body] of [[200,{ok:true}],[200,{...good,receipt_id:" "}],[200,{...good,state:"pending"}],[202,good]])
+      await assert.rejects(run(Response.json(body,{status}),lead,()=>events++));
+    assert.equal(events,0);
+    await run(Response.json(good),lead,()=>events++);
+    assert.equal(events,1);
+  });
+}
+
+test("sem versão, marcadores de QA também não entram no diagnóstico de produção",async t=>{
+  const {send,calls}=setup(t);
+  for (const marker of [{ref:"ac10-x"},{test_mode:true},{email:"qa-sintetico+unit@example.invalid"}])
+    assert.equal((await send({origem:"agentcore-diagnostico",...marker}))[0],403);
+  assert.equal(calls.length,0);
+});
