@@ -103,7 +103,10 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.match(policy, /mesmo que você não conclua/);
   assert.match(form, /Ao avançar, você já envia/);
   assert.match(form, /<form hidden>/);
-  assert.match(form, /name="aceite" required/);
+  const consent = form.match(/<label><input type="checkbox" name="aceite" required>.*?<\/label>/)?.[0];
+  assert.ok(consent);
+  assert.match(consent, /href="\/privacidade\/"/);
+  assert.equal(text(consent), 'Aceito que a AgentCore (MasterCore) entre em contato por WhatsApp e e-mail sobre este diagnóstico, conforme a Política de Privacidade (LGPD).');
   assert.match(form,/status: step === 0 \? 'parcial' : 'completo'/);
   assert.ok(form.indexOf("stepSignal('diagnostico_enviado')") > form.indexOf('if (!response.ok)'));
   const ga = "analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q'";
@@ -223,7 +226,7 @@ test('Voltar e avançar não repete contato inalterado, e a conclusão leva os c
 });
 
 test('Erros de transporte preservam as respostas e não contam como envio confirmado',async()=>{
-  const {stages,el,submit} = localForm([false,true,false,true]);
+  const {requests,stages,el,submit} = localForm([false,true,false,true]);
   await submit();
   assert.equal(el('error').hidden,false);
   assert.deepEqual(stages,[]);
@@ -232,6 +235,11 @@ test('Erros de transporte preservam as respostas e não contam como envio confir
   assert.equal(el('next').disabled,false);
   assert.deepEqual(stages,['contato_parcial']);
   await submit();
+  const iso = requests[0].aceite_lgpd_em;
+  assert.equal(new Date(iso).toISOString(),iso);
+  assert.deepEqual(requests.map(r=>r.aceite_lgpd_em),[iso,iso,iso,iso]);
+  assert.equal(requests[0].event_id,requests[1].event_id);
+  assert.equal(requests[2].event_id,requests[3].event_id);
   assert.deepEqual(stages,['contato_parcial','diagnostico_enviado']);
   assert.equal(el('result').hidden,false);
 });

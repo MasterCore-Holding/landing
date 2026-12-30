@@ -234,7 +234,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         <label>E-mail <small>(opcional)</small>
           <input type="email" name="email" autocomplete="email">
         </label>
-        <label><input type="checkbox" name="aceite" required><span>Aceito que a MasterCore entre em contato sobre este diagnóstico, conforme a <a style="color:inherit;text-decoration:underline" href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span></label>
+        <label><input type="checkbox" name="aceite" required><span>Aceito que a AgentCore (MasterCore) entre em contato por WhatsApp e e-mail sobre este diagnóstico, conforme a <a style="color:inherit;text-decoration:underline" href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span></label>
       </section>
       <section data-stage="Processo" hidden>
         <h2 class="step-title">Onde a AgentCore pode ajudar?</h2>
@@ -409,7 +409,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   let step = 0;
   // Só durante esta página. Voltar e avançar sem mudanças não repete o contato parcial.
   let acknowledgedContact = '';
-  // Only random IDs and salted fingerprints live in the tab. Never cache form fields.
+  // Only consent timestamps, random IDs and salted fingerprints live in the tab. Never cache form fields.
   const tabMemory = new Map();
   function remember(key, create) {
     const name = 'ac-diagnostic-v1:' + key;
@@ -438,7 +438,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     // including when the deployed Worker still uses the older permissive contract.
     const endpoint = diagnosticEndpoint(test_mode);
     const journey_id = await keyFor(contactKey);
-    const data = { ...payload, test_mode, journey_id, receipt_version: 1 };
+    const aceite_lgpd_em = remember('aceite:' + journey_id, () => new Date().toISOString());
+    const data = { ...payload, test_mode, journey_id, aceite_lgpd_em, receipt_version: 1 };
     const event_id = await keyFor(JSON.stringify(data));
     const response = await fetch(endpoint, {
       method: 'POST',
