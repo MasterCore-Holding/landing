@@ -1,0 +1,21 @@
+name = "agentcore-whatsapp-agent"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[[kv_namespaces]]
+binding = "AGENTCORE_WA_KV"
+id = "<namespace-exclusivo-agentcore>"
+
+[vars]
+AGENTCORE_WA_ENABLED = "off"
+AGENTCORE_META_TEMPLATE_NAME = "agentcore_diagnostico_followup_v1"
+AGENTCORE_META_TEMPLATE_LANG = "pt_BR"
+AGENTCORE_BOOKING_URL = ""
+LLM_MODEL = ""
+JARVIS_WEBHOOK_URL = ""
+ESCALATION_EMAIL_TO = "contato@mastercore.app"
+
+# Secrets exclusivos deste Worker, sem valores no arquivo:
+# YCLOUD_API_KEY_AGENTCORE, YCLOUD_WEBHOOK_SECRET_AGENTCORE, YCLOUD_FROM_NUMBER_AGENTCORE
+# LLM_API_KEY, HUBSPOT_TOKEN_AGENTCORE, BREVO_API_KEY_AGENTCORE
+# JARVIS_WEBHOOK_SECRET, AGENTCORE_INTERNAL_TRIGGER_SECRET
