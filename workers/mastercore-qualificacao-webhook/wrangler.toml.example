@@ -7,5 +7,7 @@ ALLOWED_ORIGIN = "https://mastercore.app,https://enginecore.app"
 UPSTREAM_URL = "https://REPLACE_WITH_WEBHOOK_URL"
 
 LEAD_NOTIFY_INTERNAL = "off"
+AGENTCORE_N2_ENABLED = "off"
+AGENTCORE_BOOKING_URL = ""
 
 # Secrets do Worker: HUBSPOT_TOKEN_LEADS, JARVIS_WEBHOOK_SECRET e BREVO_API_KEY.

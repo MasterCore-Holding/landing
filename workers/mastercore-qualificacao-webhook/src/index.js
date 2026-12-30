@@ -87,10 +87,69 @@ async function saveContact(token, email, p) {
 }
 
 async function post(url, headers, data) {
-  await fetch(url, {
+  return fetch(url, {
     method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
     headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
   });
+}
+
+function escapeHtml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function diagnosticEmail(email, p, booking) {
+  const { nome, empresa, processo, pessoas, volume, gargalo, prazo } = p;
+  const paragraphs = link => [
+    `Olá, ${nome}, tudo bem?`,
+    `Acabei de receber o diagnóstico que você preencheu para a ${empresa} sobre ${processo}.`,
+    `Olhando os números que você colocou — ${pessoas} na equipe lidando com ${volume}, com o principal gargalo em ${gargalo} e horizonte de ${prazo} — já dá para ver dois pontos práticos onde normalmente fica dinheiro e tempo na mesa: conversas e oportunidades que esfriam por falta de retomada na hora certa, e horas semanais da equipe presas em acompanhamentos repetitivos.`,
+    `Antes de te mostrar qualquer coisa: a conversa de 15 minutos não é apresentação de software. A ideia é só fazer uma conta simples com os números da ${empresa} e ver se faz sentido rodar um piloto de 30 dias acompanhado de perto, medindo o antes e o depois no seu próprio caixa.`,
+    `Você pode escolher o melhor horário aqui: ${link}`,
+    `Se quiser adiantar para eu já chegar com a conta pronta na conversa, pode responder este e-mail com o valor médio aproximado de um atendimento ou venda na ${empresa}.`,
+    "Se preferir não receber novas mensagens sobre este diagnóstico, é só responder avisando.",
+    "Abraço,\nLucio Neto – AgentCore / MasterCore",
+  ];
+  const url = escapeHtml(booking);
+  const html = paragraphs("").map(escapeHtml);
+  html[4] += `<a href="${url}">${url}</a>`;
+  return {
+    sender: { name: "AgentCore", email: "contato@mastercore.app" }, to: [{ email }],
+    subject: `Seu diagnóstico da ${empresa} (${processo})`.replace(/[\r\n]+/g, " "),
+    textContent: paragraphs(booking).join("\n\n"),
+    htmlContent: html.map(line =>
+      `<p style="max-width:640px;line-height:1.5;margin:0 0 16px 0">${line.replaceAll("\n", "<br>")}</p>`
+    ).join("\n"),
+  };
+}
+
+async function sendDiagnostic(env, id, email, p, booking) {
+  const path = contacts + "/" + id;
+  const marker = "[agentcore_n2_sent:" + p.journey_id;
+  async function unsentMessage() {
+    const response = await hubspot(env.HUBSPOT_TOKEN_LEADS, path + "?properties=message");
+    if (response.status !== 200) return;
+    const record = await response.json();
+    if (String(record.id) !== id || record.archived || record.error) return;
+    const value = record.properties?.message;
+    if (value !== null && typeof value !== "string") return;
+    const message = value ?? "";
+    if (!message.includes(marker + "]") && !message.includes(marker + " messageId=")) return message;
+  }
+
+  if (await unsentMessage() === undefined) return;
+  const result = await post("https://api.brevo.com/v3/smtp/email", { "api-key": env.BREVO_API_KEY },
+    diagnosticEmail(email, p, booking));
+  if (!result.ok) return;
+  const messageId = (await result.json().catch(() => null))?.messageId || "unknown";
+  // Include edits made while Brevo was processing the email.
+  const previous = await unsentMessage();
+  if (previous === undefined) return;
+  const entry = `${marker} messageId=${messageId} at=${new Date().toISOString()}]`;
+  const saved = await hubspot(env.HUBSPOT_TOKEN_LEADS, path, "PATCH", {
+    properties: { message: previous ? previous + "\n" + entry : entry },
+  });
+  if (!saved.ok) console.error("AgentCore N2: falha ao gravar marcador", saved.status);
 }
 
 async function notify(key, origem, { brand, status, receipt_id }) {
@@ -216,6 +275,13 @@ export default {
         Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
         ...(v1 ? { "Idempotency-Key": event_id } : {}),
       }, { ...payload, ...proof }).catch(() => {}));
+    }
+    const booking = env.AGENTCORE_BOOKING_URL?.trim();
+    if (origem === "agentcore-diagnostico" && status === "completo" && !payload.test_mode && !qa &&
+        env.AGENTCORE_N2_ENABLED === "on" && booking && env.BREVO_API_KEY &&
+        typeof journey_id === "string" && eventKey.test(journey_id)) {
+      ctx.waitUntil(sendDiagnostic(env, saved.receipt_id, email, payload, booking)
+        .catch(() => console.error("AgentCore N2: falha no processamento")));
     }
     if (saved.created && env.LEAD_NOTIFY_INTERNAL === "on" && env.BREVO_API_KEY &&
         !payload.test_mode && !/^qa-sintetico\+/.test(email) &&
