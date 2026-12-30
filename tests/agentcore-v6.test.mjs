@@ -113,7 +113,7 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
 
-function simulate(search, sessionStorage) {
+function simulate(search, sessionStorage, referrer='') {
   const events = [];
   const stub = () => ({
     hidden:false, dataset:{}, listeners:{}, classList:{remove(){},add(){}},
@@ -123,7 +123,7 @@ function simulate(search, sessionStorage) {
     ...stub(), href:href.replaceAll('&amp;', '&'), dataset:{dx:position}
   }));
   const document = {
-    querySelector:stub,querySelectorAll:s=>s==='[data-dx]'?links:[],
+    referrer,querySelector:stub,querySelectorAll:s=>s==='[data-dx]'?links:[],
     addEventListener(){},dispatchEvent:e=>events.push(e.detail)
   };
   runInNewContext(code(page),{
@@ -516,10 +516,62 @@ test('AgentCore mantém ref padrão na visita limpa e recupera somente atribuiç
     utm_term:'café',gclid:'g+1',fbclid:'f2',origem:'portal',ref:'campanha',utm_id:'123'};
   const first = visit('?' + new URLSearchParams(input) + '&ignorar=1');
   assert.deepEqual(visit(''), first);
-  assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('ac_inbound_attribution'))),input);
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('mc_inbound_attribution'))),input);
   first.forEach((url,i)=>{
     const expected = new URL(clean[i]);
     for (const [key,value] of Object.entries(input)) expected.searchParams.set(key,value);
     assert.equal(url.href,expected.href);
   });
+});
+
+test('Home → AgentCore #demo → diagnóstico preserva a origem pela URL e pela sessão', () => {
+  const home = read('index.html');
+  const script = matches(home, /<script>([\s\S]*?)<\/script>/g).find(s=>s.includes('mc_inbound_attribution'));
+  const demo = {href:matches(home,/href="([^"]+#demo)"/g).find(h=>h.startsWith(base)).replaceAll('&amp;', '&')};
+  const memory = new Map();
+  const sessionStorage = {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v)};
+  const input = {utm_source:'portal',utm_campaign:'externa',utm_content:'anuncio',gclid:'abc'};
+  runInNewContext(script,{URL,URLSearchParams,sessionStorage,location:{search:'?'+new URLSearchParams(input)},
+    document:{querySelectorAll:()=>[demo]}});
+  const url = new URL(demo.href);
+  assert.equal(url.hash,'#demo');
+  assert.deepEqual(Object.fromEntries(url.searchParams),{...input,cta:'nucleo_agentcore',cta_campaign:'conhecer_venture'});
+  for (const search of ['',url.search]) {
+    const {links} = simulate(search,sessionStorage,'https://mastercore.app/');
+    for (const link of links) {
+      const target = new URL(link.href);
+      assert.equal(target.pathname,'/agentcore/diagnostico/');
+      for (const [key,value] of Object.entries(input)) assert.equal(target.searchParams.get(key),value);
+    }
+    assert.deepEqual([...memory.keys()],['mc_inbound_attribution']);
+  }
+});
+
+test('AgentCore ignora origem interna e registra apenas o domínio externo na primeira visita', () => {
+  const memory = new Map();
+  const storage = {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v)};
+  const visit = (referrer,search='') => simulate(search,storage,referrer).links.map(l=>l.href);
+  const clean = visit('');
+  for (const ref of ['https://mastercore.app/', 'https://www.mastercore.app/', 'https://a.b.mastercore.app/']) {
+    assert.deepEqual(visit(ref),clean);
+    assert.equal(memory.size,0);
+  }
+  for (const host of ['bing.com','google.co.uk','duckduckgo.com','search.yahoo.com','ecosia.org','yandex.ru','linkedin.com']) {
+    memory.clear();
+    const first = visit('http://www.'+host+'/post?x=1');
+    const expected = {utm_source:host,utm_medium:host==='linkedin.com'?'referral':'organic'};
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('mc_inbound_attribution'))),expected);
+    for (const href of first) {
+      const params = new URL(href).searchParams;
+      assert.equal(params.get('utm_source'),host);
+      assert.equal(params.get('utm_medium'),expected.utm_medium);
+    }
+    assert.deepEqual(visit('https://outro.example/'),first);
+  }
+  visit('https://bing.com/','?fbclid=novo');
+  assert.equal(memory.get('mc_inbound_attribution'),'fbclid=novo');
+  memory.clear();
+  memory.set('ac_inbound_attribution','ref=legado');
+  visit('');
+  assert.equal(memory.get('mc_inbound_attribution'),'ref=legado');
 });

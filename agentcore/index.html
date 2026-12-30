@@ -1852,15 +1852,32 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     window.addEventListener('hashchange',follow);
   }
 
-  const storageKey = 'ac_inbound_attribution';
+  const storageKey = 'mc_inbound_attribution';
   const attribution = params => new URLSearchParams([...params].filter(([key, value]) =>
     value && (['origem', 'ref', 'gclid', 'fbclid'].includes(key) || /^utm_[a-z0-9_]+$/i.test(key))
   ));
   let inbound = attribution(query);
-  try {
-    if (inbound.size) sessionStorage.setItem(storageKey, inbound.toString());
-    else inbound = attribution(new URLSearchParams(sessionStorage.getItem(storageKey) || ''));
-  } catch { /* Sem armazenamento, vale a URL atual. */ }
+  if (!inbound.size) {
+    try {
+      const stored = sessionStorage.getItem(storageKey) || sessionStorage.getItem('ac_inbound_attribution');
+      inbound = attribution(new URLSearchParams(stored || ''));
+    } catch { /* A sessão pode estar bloqueada. */ }
+  }
+  if (!inbound.size && document.referrer) {
+    try {
+      const url = new URL(document.referrer);
+      const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+      if (/^https?:$/.test(url.protocol) && host && !/(^|\.)mastercore\.app$/.test(host)) {
+        const organic = /^(?:(?:google|yandex)\.(?:(?:com|co)\.)?[a-z]+|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org)$/.test(host);
+        inbound.set('utm_source', host);
+        inbound.set('utm_medium', organic ? 'organic' : 'referral');
+      }
+    } catch { /* Ignora referrer inválido. */ }
+  }
+  if (inbound.size) {
+    try { sessionStorage.setItem(storageKey, inbound.toString()); }
+    catch { /* Os links ainda recebem a atribuição da visita. */ }
+  }
 
   const processo = query.get('processo');
   for (const link of all('[data-dx]')) {

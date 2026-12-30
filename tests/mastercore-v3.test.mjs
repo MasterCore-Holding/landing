@@ -154,15 +154,27 @@ test('Home mantém o fallback e separa a campanha externa do CTA durante a sess�
   const original = links(home).filter(h=>h.startsWith('https://'));
   const memory = new Map();
   const sessionStorage = {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v)};
-  function visit(search) {
+  function visit(search, referrer='') {
     const anchors = original.map(href=>({href}));
     runInNewContext(script,{URL,URLSearchParams,location:{search},sessionStorage,
-      document:{querySelectorAll:()=>anchors}});
+      document:{referrer,querySelectorAll:()=>anchors}});
     return anchors.map(a=>a.href);
   }
-  assert.deepEqual(visit(''),original);
+  for (const referrer of ['', 'https://mastercore.app/', 'https://blog.mastercore.app/', 'ftp://example.org/', 'inválido']) {
+    assert.deepEqual(visit('',referrer),original);
+    assert.equal(memory.size,0);
+  }
+  for (const [host,medium] of [['google.com.br','organic'],['instagram.com','referral']]) {
+    memory.clear();
+    const result = visit('', 'https://WWW.'+host+'/post?ignorar=1');
+    const footer = result.find(h=>h.includes('cta=v3_rodape'));
+    assert.deepEqual(Object.fromEntries(new URL(footer).searchParams),{
+      cta:'v3_rodape',cta_campaign:'mini_diagnostico',utm_source:host,utm_medium:medium
+    });
+    assert.deepEqual(visit('', 'https://bing.com/'),result);
+  }
   const input = {utm_source:'teste',utm_medium:'cpc',utm_campaign:'a & b',utm_content:'x',
-    utm_term:'café',gclid:'g+1',fbclid:'f2'};
+    utm_term:'café',gclid:'g+1',fbclid:'f2',origem:'portal',ref:'site',utm_id:'123'};
   const first = visit('?' + new URLSearchParams(input) + '&ignorar=1');
   assert.deepEqual(visit(''),first);
   assert.deepEqual(Object.fromEntries(new URLSearchParams(memory.get('mc_inbound_attribution'))),input);
@@ -171,16 +183,17 @@ test('Home mantém o fallback e separa a campanha externa do CTA durante a sess�
   let count = 0;
   original.forEach((href,i)=>{
     const before = new URL(href);
-    if (!/^https:\/\/(?:mastercore\.app\/(?:agentcore\/diagnostico|qualificacao)|enginecore\.app\/qualificacao)\/$/.test(withoutQuery(href))) {
+    if (!/^https:\/\/(?:mastercore\.app\/(?:agentcore(?:\/diagnostico)?|qualificacao)|enginecore\.app\/qualificacao)\/$/.test(withoutQuery(href))) {
       assert.equal(first[i],href);
       return;
     }
     count++;
-    const detail = {cta:before.searchParams.get('utm_content'),cta_campaign:before.searchParams.get('utm_campaign')};
+    const detail = before.search ? {cta:before.searchParams.get('utm_content'),cta_campaign:before.searchParams.get('utm_campaign')} : {};
     for (const [result,expected] of [[first,input],[partial,{fbclid:'novo'}]]) {
+      assert.equal(new URL(result[i]).hash,before.hash);
       assert.equal(withoutQuery(result[i]),withoutQuery(href));
       assert.deepEqual(Object.fromEntries(new URL(result[i]).searchParams),{...detail,...expected});
     }
   });
-  assert.equal(count,9);
+  assert.equal(count,11);
 });
