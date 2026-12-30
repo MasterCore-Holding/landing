@@ -154,6 +154,9 @@ test("same revision survives a reload, different revisions and stages get separa
   await submit({...form,volume:"10"});
   await submit({...form,volume:"10"}, "different-contact");
   const [partial,complete,retry,updated,other] = received;
+  assert.equal(storage.get("ac-diagnostic-v1:aceite:" + partial.journey_id), partial.aceite_lgpd_em);
+  assert.ok(partial.aceite_lgpd_em);
+  for (const revision of [complete,retry,updated]) assert.equal(revision.aceite_lgpd_em, partial.aceite_lgpd_em);
   assert.equal(complete.event_id, retry.event_id);
   assert.notEqual(complete.event_id, partial.event_id);
   assert.notEqual(complete.event_id, updated.event_id);
@@ -307,4 +310,42 @@ test("matching proof without receipt, wrong stage or 202 never confirms", async 
     assert.equal(await api.submit(form,contact),"unverified");
   }
   assert.equal(events,0);
+});
+
+test("AgentCore rejects invalid consent before any outbound call", async t => {
+  const outbound = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  for (const aceite_lgpd_em of [null, 42, "", "2026-01-01", "2026-02-30T10:00:00Z", "2026-01-01T24:00:00Z"]) {
+    assert.equal((await handle({...preview, aceite_lgpd_em}, isolated)).status, 400);
+  }
+  assert.equal(outbound.mock.callCount(), 0);
+});
+
+test("AgentCore appends consent once on creation or existing contact, without replacing prior text", async t => {
+  const aceite_lgpd_em = "2026-12-28T10:00:00.123Z";
+  const marker = `[lgpd_aceite_agentcore_wa_email:${aceite_lgpd_em}]`;
+  const email = "fixture@example.invalid";
+  let record;
+  const writes = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("/account-info/v3/details")) return Response.json({portalId:52439324});
+    if (init.method === "GET") {
+      assert.ok(new URL(url).searchParams.get("properties").split(",").includes("message"));
+      return record ? Response.json(record) : new Response(null,{status:404});
+    }
+    const {properties} = JSON.parse(init.body);
+    writes.push(properties);
+    record = {id:"123", properties:{...record?.properties, ...properties}};
+    return Response.json(record, {status:init.method === "POST" ? 201 : 200});
+  });
+  const send = status => handle({...sample, email, status, aceite_lgpd_em},
+    {HUBSPOT_TOKEN_LEADS:"fixture", UPSTREAM_URL:undefined});
+  assert.equal((await send("parcial")).status, 200);
+  assert.equal(record.properties.message, marker);
+  record.properties.message = "Histórico sintético  ";
+  assert.equal((await send("parcial")).status, 200);
+  assert.deepEqual(writes[1], {message:"Histórico sintético  \n" + marker});
+  assert.equal((await send("completo")).status, 200);
+  assert.equal((await send("parcial")).status, 200);
+  assert.equal(writes.length, 3);
+  assert.equal(record.properties.message, "Histórico sintético  \n" + marker);
 });

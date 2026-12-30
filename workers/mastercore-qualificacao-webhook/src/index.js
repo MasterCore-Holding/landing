@@ -1,6 +1,14 @@
 const MAX_BODY_BYTES = 64 * 1024;
 const eventKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
+function validConsentTime(value) {
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value)) return false;
+  // Date.parse normalizes dates such as February 30. Check the local date separately.
+  const date = value.slice(0, 10);
+  return Number.isFinite(Date.parse(value)) && new Date(date).toISOString().startsWith(date);
+}
+
 // AgentCore v1 also correlates the submission and journey.
 function validRequest(p) {
   return p.receipt_version === 1 && p.origem === "agentcore-diagnostico" &&
@@ -45,8 +53,7 @@ async function hubspot(token, path, method = "GET", body) {
   }
 }
 
-async function contactId(response, email) {
-  const record = await response.json();
+function contactId(record, email) {
   const id = record?.id;
   if ((typeof id !== "string" && !Number.isSafeInteger(id)) || !/^[1-9]\d*$/.test(id)) return;
   if (record.error || record.ok === false || record.success === false || record.archived === true) return;
@@ -55,7 +62,10 @@ async function contactId(response, email) {
 }
 
 async function saveContact(token, email, p) {
-  const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=email");
+  const marker = p.origem === "agentcore-diagnostico" && p.aceite_lgpd_em
+    ? `[lgpd_aceite_agentcore_wa_email:${p.aceite_lgpd_em}]` : "";
+  const fields = marker ? "email,message" : "email";
+  const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=" + fields);
   let found = await lookup();
   const properties = { email };
   const clean = value => typeof value === "string" ? value.trim() : "";
@@ -66,9 +76,11 @@ async function saveContact(token, email, p) {
   if (clean(p.empresa)) properties.company = clean(p.empresa);
 
   if (found.status === 404) {
-    const creation = await hubspot(token, contacts, "POST", { properties });
+    const creation = await hubspot(token, contacts, "POST", {
+      properties: marker ? { ...properties, message: marker } : properties,
+    });
     if (creation.status === 201) {
-      const id = await contactId(creation, email);
+      const id = contactId(await creation.json(), email);
       return id && { receipt_id: id, created: true };
     }
     // Another submission may have created this email between lookup and POST.
@@ -76,12 +88,19 @@ async function saveContact(token, email, p) {
     found = await lookup();
   }
   if (found.status !== 200) return;
-  const id = await contactId(found, email);
+  const record = await found.json();
+  const id = contactId(record, email);
   if (!id) return;
-  // Never overwrite an existing contact with a late partial.
-  if (p.status === "completo") {
-    const update = await hubspot(token, contacts + "/" + id, "PATCH", { properties });
-    if (update.status !== 200 || await contactId(update, email) !== id) return;
+  // A late partial may only append missing consent evidence.
+  const changes = p.status === "completo" ? properties : {};
+  if (marker) {
+    const previous = record.properties?.message ?? "";
+    if (typeof previous !== "string") return;
+    if (!previous.includes(marker)) changes.message = previous ? previous + "\n" + marker : marker;
+  }
+  if (Object.keys(changes).length) {
+    const update = await hubspot(token, contacts + "/" + id, "PATCH", { properties: changes });
+    if (update.status !== 200 || contactId(await update.json(), email) !== id) return;
   }
   return { receipt_id: id, created: false };
 }
@@ -175,6 +194,10 @@ export default {
       return json(400, { ok: false, error: "JSON inválido" }, origin);
     }
     const v1 = payload?.receipt_version !== undefined;
+    if (payload?.origem === "agentcore-diagnostico" && payload.aceite_lgpd_em !== undefined &&
+        (payload.aceite !== true || payload.lgpd !== true || !validConsentTime(payload.aceite_lgpd_em))) {
+      return json(400, { ok: false, error: "Aceite inválido" }, origin);
+    }
     if (v1 && !validRequest(payload)) {
       return json(400, { ok: false, error: "Identificação de envio inválida" }, origin);
     }
