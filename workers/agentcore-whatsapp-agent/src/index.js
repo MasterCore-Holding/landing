@@ -40,10 +40,29 @@ async function authentic(request, bytes, secret) {
   return crypto.subtle.verify("HMAC", key, signature, input);
 }
 
-function send(env, to, content) {
-  return api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
+function permitted(env, number) {
+  if (typeof number !== "string" || !phone.test(number)) return false;
+  if (env.WA_LIVE_SENDING_ENABLED === "on") return true;
+  const list = typeof env.TEST_ALLOWLIST === "string" && env.TEST_ALLOWLIST.split(",");
+  return list && list.every(item => phone.test(item)) && list.includes(number);
+}
+
+async function canSend(env, { brand, to, contact_id }) {
+  const kv = env.MASTERCORE_WA_KV;
+  if (!brands.includes(brand) || !enabled(env, brand) || !permitted(env, to) ||
+      !contact_id || await paused(kv, brand, to)) return false;
+  const { message, optedOut } = await readContact(env, to, contact_id);
+  return !optedOut && !message.includes("[opt_out_wa_email:") && !await paused(kv, brand, to);
+}
+
+async function send(env, journey, content, { reserve, active } = {}) {
+  if (!await canSend(env, journey)) return false;
+  if (active && await env.MASTERCORE_WA_KV.get("active:" + journey.to) !== active) return false;
+  if (reserve) await reserve();
+  await api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
     { "X-API-Key": required(env.YCLOUD_API_KEY_MASTERCORE) },
-    { from: required(env.YCLOUD_FROM_NUMBER_MASTERCORE), to, ...content });
+    { from: required(env.YCLOUD_FROM_NUMBER_MASTERCORE), to: journey.to, ...content });
+  return true;
 }
 
 const brands = ["agentcore", "enginecore", "mastercore"];
@@ -69,17 +88,24 @@ async function trigger(env, data) {
   if (!enabled(env, brand)) return ok();
   const kv = env.MASTERCORE_WA_KV;
   const { journey_id, to, contact_id } = data;
-  if (typeof to === "string" && phone.test(to) && await kv.get("stop:" + to)) return ok();
+  if (typeof to !== "string" || !phone.test(to)) return error(400);
+  if (!permitted(env, to) || await kv.get("stop:" + to)) return ok();
   if (brand !== "agentcore") return error(501);
   if (!validId(journey_id) ||
-      typeof to !== "string" || !phone.test(to) || typeof contact_id !== "string" ||
+      typeof contact_id !== "string" ||
       !/^\d{1,30}$/.test(contact_id) || !fields.every(k => typeof data[k] === "string" &&
         data[k].trim() && data[k].length <= 256 && !/[\r\n\t]/.test(data[k]))) return error(400);
 
   const prefix = scope(brand);
   const key = prefix + "journey:" + journey_id;
   if (await kv.get(prefix + "pause:" + to)) return ok();
-  if (await kv.get(key)) return await kv.get(prefix + "sent:" + journey_id) ? ok() : error(503);
+  const sent = prefix + "sent:" + journey_id;
+  if (await kv.get(key)) {
+    const receipt = await kv.get(sent, "json");
+    if (!receipt) return error(503);
+    if (receipt.event_id) await notify(env, to, receipt);
+    return ok();
+  }
   const diagnostic = Object.fromEntries(fields.map(k => [k, data[k]]));
   const template = {
     name: required(env.AGENTCORE_META_TEMPLATE_NAME),
@@ -89,14 +115,18 @@ async function trigger(env, data) {
   required(env.YCLOUD_API_KEY_MASTERCORE);
   if (!phone.test(required(env.YCLOUD_FROM_NUMBER_MASTERCORE))) return error(503);
   // Reserva antes do efeito externo. Falha ambígua exige conciliação.
-  await kv.put(key, JSON.stringify({ brand, journey_id, to, contact_id, diagnostic }));
-  await kv.put("active:" + to, JSON.stringify({ brand, journey_id }));
-  await send(env, to, { type: "template", template });
-  await kv.put(prefix + "sent:" + journey_id, "1");
+  const journey = { brand, journey_id, to, contact_id, diagnostic };
+  if (!await send(env, journey, { type: "template", template }, { reserve: async () => {
+    await kv.put(key, JSON.stringify(journey));
+    await kv.put("active:" + to, JSON.stringify({ brand, journey_id }));
+  } })) return ok();
+  const summary = exchange(brand, journey, "template:" + journey_id, "template_enviado");
+  await kv.put(sent, JSON.stringify(summary));
+  await notify(env, to, summary);
   return ok();
 }
 
-async function record(env, number, contact, summary) {
+async function readContact(env, number, contact) {
   const headers = { Authorization: "Bearer " + required(env.HUBSPOT_TOKEN_MASTERCORE) };
   const hub = (path, body, method) => api("https://api.hubapi.com" + path, headers, body, method);
   const account = await (await hub("/account-info/v3/details", undefined, "GET")).json();
@@ -108,17 +138,100 @@ async function record(env, number, contact, summary) {
         filters: [{ propertyName, operator: "EQ", value: number }]
       })), limit: 2
     })).json();
-    if (result.total !== 1) throw new Error("Contato indefinido");
+    if (result.total !== 1 || result.results?.length !== 1) throw new Error("Contato indefinido");
     contact = result.results[0].id;
   }
-  await hub(contacts + "/" + encodeURIComponent(contact),
-    { properties: { message: JSON.stringify(summary) } }, "PATCH");
+  if (!/^\d{1,30}$/.test(contact)) throw new Error("Contato inválido");
+  const path = contacts + "/" + contact;
+  async function read() {
+    const result = await (await hub(path + "?properties=email,message,hs_email_optout", undefined, "GET")).json();
+    const props = result.properties;
+    if (String(result.id) !== contact || !props || !Object.hasOwn(props, "message") ||
+        typeof (props.message ?? "") !== "string" ||
+        ![true, false, "true", "false", null].includes(props.hs_email_optout))
+      throw new Error("Leitura incompleta");
+    return { email: props.email, message: props.message ?? "", optedOut: String(props.hs_email_optout) === "true" };
+  }
+  return { hub, path, contact, read, ...await read() };
+}
+
+function exchange(brand, journey, event_id, reason, text = "", reply) {
+  const input = normalize(text);
+  const ticketValue = input.match(/(?:r\$\s*|ticket(?: medio)?(?: e| de)?[: ]+|^\s*)(\d+(?:[.,]\d+)*(?:\s*mil\b)?)/);
+  const objections = ["ganho", "cobrado", "cobrada", "cobranca", "preco", "desconto", "custa", "valor", "contrato", "sla"]
+    .filter(word => input.includes(word));
+  return {
+    brand, source: brand === "mastercore_waba" ? brand : brand + "_whatsapp", event_id,
+    journey_id: journey?.journey_id, contact_id: journey?.contact_id, at: new Date().toISOString(),
+    reason, escalated: !["template_enviado", "resposta", "opt_out"].includes(reason), opt_out: reason === "opt_out",
+    ticket_medio: ticketValue?.[1] ?? null, objecoes: objections, pergunta: text.includes("?"),
+    resposta: reply === ticket ? "pergunta_ticket" : reply === agenda ? "convite" : null,
+    agendamento: /\b(agendei|agendado|marquei)\b/.test(input) ? "informado_pelo_lead" :
+      reply ? "link_enviado" : "sem_confirmacao"
+  };
+}
+
+async function record(env, number, summary, key) {
+  const kv = env.MASTERCORE_WA_KV;
+  const { hub, path, contact, read, message, email, optedOut } =
+    await readContact(env, number, summary.contact_id);
+  const id = summary.event_id;
+  const marker = summary.opt_out ? "[opt_out_wa_email:" + summary.at + ":" + id + "]" : "";
+  const line = "[wa:" + summary.brand + ":" + id + "] ";
+  const json = JSON.stringify(summary);
+  const additions = [];
+  if (marker && !message.split("\n").some(row => row.startsWith("[opt_out_wa_email:") && row.endsWith(":" + id + "]")))
+    additions.push(marker);
+  if (!message.split("\n").some(row => row.startsWith(line))) additions.push(line + json);
+  if (additions.length) await hub(path, { properties: {
+    message: (message ? message + "\n" : "") + additions.join("\n")
+  } }, "PATCH");
+
+  if (summary.opt_out) {
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error("Sem e-mail");
+    if (!optedOut) {
+      const receipt = key + ":unsubscribe:" + contact;
+      if (!await kv.get(receipt)) {
+        await hub("/communication-preferences/v4/statuses/" + encodeURIComponent(email) + "/unsubscribe-all?channel=EMAIL");
+        await kv.put(receipt, "1");
+      }
+      if (!(await read()).optedOut) throw new Error("Opt-out pendente");
+    }
+  }
+  // Se a resposta do POST se perdeu, procure a nota antes de repetir a escrita.
+  const attempt = key + ":note:" + contact;
+  if (await kv.get(attempt)) {
+    if (await hasNote(hub, path, line)) return;
+  } else {
+    await kv.put(attempt, "1");
+  }
+  await hub("/crm/v3/objects/notes", {
+    properties: { hs_timestamp: summary.at, hs_note_body: line + json },
+    associations: [{ to: { id: contact }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }]
+  });
+}
+
+async function hasNote(hub, path, line) {
+  let after;
+  do {
+    const page = await (await hub(path + "/associations/notes?limit=100" +
+      (after ? "&after=" + encodeURIComponent(after) : ""), undefined, "GET")).json();
+    if (page.results.length) {
+      const batch = await (await hub("/crm/v3/objects/notes/batch/read", {
+        properties: ["hs_note_body"], inputs: page.results.map(({ id }) => ({ id }))
+      })).json();
+      if (batch.results.some(note => note.properties.hs_note_body?.includes(line))) return true;
+      if (batch.results.length !== page.results.length) throw new Error("Notas incompletas");
+    }
+    after = page.paging?.next?.after;
+  } while (after);
+  return false;
 }
 
 async function notify(env, number, summary) {
   const kv = env.MASTERCORE_WA_KV;
   const jobs = {
-    hubspot: () => record(env, number, summary.contact_id, summary)
+    hubspot: key => record(env, number, summary, key)
   };
   if (summary.escalated) {
     jobs.brevo = () => api("https://api.brevo.com/v3/smtp/email",
@@ -131,12 +244,12 @@ async function notify(env, number, summary) {
       { Authorization: "Bearer " + required(env.JARVIS_WEBHOOK_SECRET) }, summary);
   }
   const results = await Promise.allSettled(Object.entries(jobs).map(async ([name, run]) => {
-    const key = scope(summary.brand) + "notify:" + name + ":" + summary.event_id;
+    const key = scope(summary.brand) + "notify:" + name + ":" + (summary.opt_out ? "stop:" : "") + summary.event_id;
     if (await kv.get(key)) return;
-    await run();
-    await kv.put(key, "1", { expirationTtl: 604800 });
+    await run(key);
+    await kv.put(key, "1", name === "hubspot" ? {} : { expirationTtl: 604800 });
   }));
-  if (results.some(r => r.status === "rejected")) throw new Error("Entrega pendente");
+  for (const r of results) if (r.status === "rejected") throw r.reason;
 }
 
 const normalize = text => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -184,13 +297,18 @@ async function inbound(env, event) {
   const kv = env.MASTERCORE_WA_KV;
   const normalized = normalize(text);
   const optOut = stop.test(normalized);
-  const stopped = await kv.get("stop:" + number, "json");
-  if (stopped && (!optOut || stopped.event_id !== event.id)) return ok();
+  const stopRaw = await kv.get("stop:" + number);
+  const stopped = parseState(stopRaw);
+  if (!optOut && (stopRaw !== null || !permitted(env, number))) return ok();
+  if (optOut && stopped?.at && stopped.opt_out) {
+    await notify(env, number, stopped);
+    return ok();
+  }
 
   const raw = await kv.get("active:" + number);
   const pointer = parseState(raw);
   const active = brands.includes(pointer?.brand) && validId(pointer.journey_id) ? pointer : null;
-  const brand = stopped?.brand ?? active?.brand ?? "mastercore_waba";
+  const brand = active?.brand ?? "mastercore_waba";
   const prefix = scope(brand);
   const done = prefix + "done:" + event.id;
   if (!optOut) {
@@ -199,10 +317,19 @@ async function inbound(env, event) {
       if (brand !== "agentcore") return error(501);
     } else if (raw !== null || !brands.some(b => enabled(env, b))) return ok();
   }
-  if ((!optOut || stopped) && await kv.get(done)) return ok();
+  const logged = prefix + "reply:" + event.id;
+  if (!optOut) {
+    if (await kv.get(done)) return ok();
+    const pending = await kv.get(logged, "json");
+    if (pending) {
+      await notify(env, number, pending);
+      await kv.put(done, "1", { expirationTtl: 604800 });
+      return ok();
+    }
+  }
 
   const stateKey = optOut ? "stop:" + number : prefix + "pause:" + number;
-  const existing = optOut ? stopped : await kv.get(stateKey, "json");
+  const existing = optOut ? null : await kv.get(stateKey, "json");
   if (existing && existing.event_id !== event.id) return ok();
   let journey;
   if (!existing && active) {
@@ -216,22 +343,23 @@ async function inbound(env, event) {
     if (!active && !reason) return ok();
     if (active && (!journey || !await kv.get(prefix + "sent:" + journey.journey_id))) return ok();
     if (!reason) {
+      if (!await canSend(env, journey)) return ok();
       const reply = await converse(env, journey, text);
       if (await paused(kv, brand, number) || await kv.get("active:" + number) !== raw) return ok();
       if (allowed(reply)) {
         const body = reply + " " + https(env.AGENTCORE_BOOKING_URL);
-        await send(env, number, { type: "text", text: { body } });
-        await kv.put(done, "1", { expirationTtl: 604800 });
+        if (!await send(env, journey, { type: "text", text: { body } }, { active: raw })) return ok();
+        const receipt = exchange(brand, journey, event.id, "resposta", text, reply);
+        await kv.put(logged, JSON.stringify(receipt));
         await kv.put(prefix + "turn:" + journey.journey_id, JSON.stringify({ text, reply }), { expirationTtl: 86400 });
+        await notify(env, number, receipt);
+        await kv.put(done, "1", { expirationTtl: 604800 });
         return ok();
       }
       reason = "saida_bloqueada";
     }
   }
-  const summary = existing || {
-    brand, source: brand === "mastercore_waba" ? brand : brand + "_whatsapp", event_id: event.id, journey_id: journey?.journey_id,
-    contact_id: journey?.contact_id, escalated: !optOut, opt_out: optOut, reason
-  };
+  const summary = existing || exchange(brand, journey, event.id, reason, text);
   if (!existing) await kv.put(stateKey, JSON.stringify(summary));
   await notify(env, number, summary);
   await kv.put(done, "1", { expirationTtl: 604800 });
