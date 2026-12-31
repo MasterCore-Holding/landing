@@ -47,13 +47,13 @@ async function hubspot(token, path, method = "GET", body) {
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
     });
-    if (attempt || !(result.status === 408 || result.status === 429 || result.status >= 500)) return result;
+    if (attempt || method === "PATCH" || path === notes || !transient(result.status)) return result;
     await result.body?.cancel();
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await backoff();
   }
 }
 
-function contactId(record, email) {
+function objectId(record, email) {
   const id = record?.id;
   if ((typeof id !== "string" && !Number.isSafeInteger(id)) || !/^[1-9]\d*$/.test(id)) return;
   if (record.error || record.ok === false || record.success === false || record.archived === true) return;
@@ -61,10 +61,93 @@ function contactId(record, email) {
   return String(id);
 }
 
+const transient = status => status === 408 || status === 429 || status >= 500;
+const backoff = () => new Promise(resolve => setTimeout(resolve, 200));
+const notes = "/crm/v3/objects/notes";
+const pending = { reconciliation_required: true };
+
+async function ensureNote(token, id, p, marker) {
+  // Legacy forms have no event_id. Scope their fingerprint to this contact.
+  const fingerprint = async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify(p, Object.keys(p).sort()));
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  };
+  const key = typeof p.event_id === "string" && eventKey.test(p.event_id)
+    ? p.event_id : marker || await fingerprint();
+  const tag = `[captacao:${key}]`;
+  const body = [tag, p.origem, p.status, marker].filter(Boolean).join(" ");
+  // Read direct associations instead of relying on the CRM search index.
+  let after = "";
+  do {
+    const page = await hubspot(token, contacts + "/" + id + "/associations/notes?limit=100" + after);
+    if (page.status !== 200) return false;
+    const { results, paging } = await page.json();
+    if (!Array.isArray(results)) return false;
+    if (results.length) {
+      const batch = await hubspot(token, notes + "/batch/read", "POST", {
+        properties: ["hs_note_body"], inputs: results.map(({ id }) => ({ id })),
+      });
+      if (batch.status !== 200) return false;
+      const data = await batch.json();
+      if (data.status !== "COMPLETE" || data.results?.length !== results.length) return false;
+      for (const note of data.results) {
+        const value = note.properties?.hs_note_body;
+        if (typeof value !== "string") return false;
+        if (value.includes(tag)) return !marker || value.includes(marker);
+      }
+    }
+    after = paging?.next ? "&after=" + encodeURIComponent(paging.next.after) : "";
+  } while (after);
+
+  // Never replay a POST with an ambiguous outcome.
+  const response = await hubspot(token, notes, "POST", {
+    properties: { hs_timestamp: new Date().toISOString(), hs_note_body: body },
+    associations: [{ to: { id }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }],
+  });
+  return response.status === 201 && !!objectId(await response.json(), "");
+}
+
+function optedOut(fields) {
+  return String(fields.hs_email_optout) === "true" || String(fields.ac_optout_whatsapp) === "true" ||
+    fields.ac_etapa_conversa === "opt_out" || /\[opt_out_wa_email:/i.test(fields.message);
+}
+
+// A plain read-back cannot see an intervening write already overwritten by our PATCH.
+// Require a continuous history from the snapshot to the current message.
+function intervening(before, after) {
+  const history = after.propertiesWithHistory?.message;
+  const previous = before.propertiesWithHistory?.message;
+  if (!Array.isArray(history) || !Array.isArray(previous)) return;
+  const sorted = rows => [...rows].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  const versions = sorted(history);
+  const anchor = sorted(previous)[0];
+  if ((anchor?.value ?? "") !== (before.properties.message ?? "") ||
+      versions[0]?.value !== after.properties.message ||
+      versions.some(v => typeof v.value !== "string" || !Number.isFinite(Date.parse(v.timestamp)))) return;
+  const end = anchor ? versions.findIndex(v => v.timestamp === anchor.timestamp && v.value === anchor.value)
+    : versions.length;
+  if (end < 0) return;
+  return versions.slice(0, end).map(v => v.value);
+}
+
+function mergeMessage(current, evidence) {
+  let message = current;
+  for (const value of evidence) {
+    if (!value || message.includes(value)) continue;
+    if (value.includes(message)) message = value;
+    else {
+      const missing = value.split("\n").filter(line => !message.split("\n").includes(line));
+      if (missing.length) message += "\n" + missing.join("\n");
+    }
+  }
+  return message;
+}
+
 async function saveContact(token, email, p) {
   const marker = p.origem === "agentcore-diagnostico" && p.aceite_lgpd_em
     ? `[lgpd_aceite_agentcore_wa_email:${p.aceite_lgpd_em}]` : "";
-  const fields = marker ? "email,message" : "email";
+  const fields = "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message";
   const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=" + fields);
   let found = await lookup();
   const properties = { email };
@@ -80,29 +163,80 @@ async function saveContact(token, email, p) {
       properties: marker ? { ...properties, message: marker } : properties,
     });
     if (creation.status === 201) {
-      const id = contactId(await creation.json(), email);
-      return id && { receipt_id: id, created: true };
+      const id = objectId(await creation.json(), email);
+      if (!id) return;
+      return await ensureNote(token, id, p, marker) ? { receipt_id: id, created: true } : pending;
     }
     // Another submission may have created this email between lookup and POST.
     if (creation.status !== 409) return;
     found = await lookup();
   }
   if (found.status !== 200) return;
-  const record = await found.json();
-  const id = contactId(record, email);
+  let record = await found.json();
+  const id = objectId(record, email);
   if (!id) return;
-  // A late partial may only append missing consent evidence.
-  const changes = p.status === "completo" ? properties : {};
-  if (marker) {
-    const previous = record.properties?.message ?? "";
-    if (typeof previous !== "string") return;
-    if (!previous.includes(marker)) changes.message = previous ? previous + "\n" + marker : marker;
+  if (!await ensureNote(token, id, p, marker)) return pending;
+
+  const evidence = new Set();
+  let stopped = false;
+  let profile = p.status === "completo";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const fields = record.properties;
+    if (!fields) return pending;
+    const current = fields.message ?? "";
+    if (typeof current !== "string") return pending;
+    stopped ||= optedOut(fields);
+    if (marker) {
+      // Without a baseline a later read cannot distinguish a lost PARAR from a clean append.
+      const baseline = record.propertiesWithHistory?.message;
+      if (!Array.isArray(baseline) || (current && !baseline.some(v => v.value === current))) return pending;
+      evidence.add(current);
+    }
+    const message = mergeMessage(current, evidence);
+    const changes = profile && !stopped ? { ...properties } : {};
+    if (message !== current) changes.message = message;
+    if (marker && !message.includes(marker)) changes.message = message ? message + "\n" + marker : marker;
+    if (!Object.keys(changes).length) return stopped ? pending : { receipt_id: id, created: false };
+
+    let response;
+    try {
+      response = await hubspot(token, contacts + "/" + id, "PATCH", { properties: changes });
+    } catch {
+      // Timeout may have committed. Re-read before any retry.
+    }
+    if (response?.status === 200) {
+      if (objectId(await response.json(), email) !== id) return;
+      profile = false;
+    } else {
+      if (response && !transient(response.status) && response.status !== 409) return;
+      await response?.body?.cancel();
+      await backoff();
+    }
+    let next;
+    try {
+      const read = await lookup();
+      if (read.status !== 200) return pending;
+      next = await read.json();
+    } catch {
+      return pending;
+    }
+    if (objectId(next, email) !== id || !next.properties) return pending;
+    stopped ||= optedOut(next.properties);
+    if (changes.message !== undefined) {
+      const values = intervening(record, next);
+      if (!values) return pending;
+      for (const value of values) {
+        evidence.add(value);
+        stopped ||= optedOut({ message: value });
+      }
+    }
+    record = next;
+    const actual = next.properties.message ?? "";
+    if (typeof actual !== "string") return pending;
+    if ((!marker || actual.includes(marker)) && mergeMessage(actual, evidence) === actual && !profile)
+      return stopped ? pending : { receipt_id: id, created: false };
   }
-  if (Object.keys(changes).length) {
-    const update = await hubspot(token, contacts + "/" + id, "PATCH", { properties: changes });
-    if (update.status !== 200 || contactId(await update.json(), email) !== id) return;
-  }
-  return { receipt_id: id, created: false };
+  return pending;
 }
 
 async function post(url, headers, data) {
@@ -229,6 +363,8 @@ export default {
       return unverified(origin);
     }
     if (!saved) return unverified(origin);
+    if (saved.reconciliation_required)
+      return json(409, { ok: false, state: "pending", reconciliation_required: true }, origin);
 
     const { origem, status, journey_id, event_id } = payload;
     const brand = origem === "EngineCore" ? "EngineCore" :

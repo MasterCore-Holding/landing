@@ -328,13 +328,17 @@ test("AgentCore appends consent once on creation or existing contact, without re
   const writes = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     if (url.endsWith("/account-info/v3/details")) return Response.json({portalId:52439324});
+    if (url.endsWith("/associations/notes?limit=100")) return Response.json({results:[]});
+    if (url.endsWith("/objects/notes")) return Response.json({id:"456"},{status:201});
     if (init.method === "GET") {
       assert.ok(new URL(url).searchParams.get("properties").split(",").includes("message"));
       return record ? Response.json(record) : new Response(null,{status:404});
     }
     const {properties} = JSON.parse(init.body);
     writes.push(properties);
-    record = {id:"123", properties:{...record?.properties, ...properties}};
+    const message = [...(record?.propertiesWithHistory.message ?? [])];
+    if (properties.message) message.unshift({value:properties.message, timestamp:"2026-12-29T00:00:00Z"});
+    record = {id:"123", properties:{...record?.properties, ...properties}, propertiesWithHistory:{message}};
     return Response.json(record, {status:init.method === "POST" ? 201 : 200});
   });
   const send = status => handle({...sample, email, status, aceite_lgpd_em},
@@ -342,6 +346,7 @@ test("AgentCore appends consent once on creation or existing contact, without re
   assert.equal((await send("parcial")).status, 200);
   assert.equal(record.properties.message, marker);
   record.properties.message = "Histórico sintético  ";
+  record.propertiesWithHistory.message = [{value:record.properties.message, timestamp:"2026-12-28T00:00:00Z"}];
   assert.equal((await send("parcial")).status, 200);
   assert.deepEqual(writes[1], {message:"Histórico sintético  \n" + marker});
   assert.equal((await send("completo")).status, 200);

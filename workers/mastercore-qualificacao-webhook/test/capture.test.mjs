@@ -7,7 +7,10 @@ import worker from "../src/index.js";
 const api = "https://api.hubapi.com";
 const details = api + "/account-info/v3/details";
 const contacts = api + "/crm/v3/objects/contacts";
-const lookup = contacts + "/fixture%40example.invalid?idProperty=email&properties=email";
+const query = "?idProperty=email&properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message";
+const lookup = contacts + "/fixture%40example.invalid" + query;
+const notes = api + "/crm/v3/objects/notes";
+const associations = contacts + "/987/associations/notes?limit=100";
 const update = contacts + "/987";
 const brevo = "https://api.brevo.com/v3/smtp/email";
 const ai = "https://processor.invalid/";
@@ -24,6 +27,8 @@ function setup(t, override = {}) {
     if (override[url]) return override[url]();
     if (url === details) return Response.json({portalId:52439324});
     if (url === ai || url === brevo) return new Response("quota", {status:500});
+    if (url.endsWith("/associations/notes?limit=100")) return Response.json({results:[]});
+    if (url === notes) return Response.json({id:"555"},{status:201});
     if (init.method === "GET" && url.startsWith(contacts + "/")) {
       const email = decodeURIComponent(new URL(url).pathname.split("/").at(-1));
       return records.has(email) ? Response.json({id:"987",properties:records.get(email)}) :
@@ -54,14 +59,14 @@ test("HubSpot precede IA, cota 500 não impede confirmação", async t => {
   const {send,calls,jobs} = setup(t);
   const proof = {receipt_id:"987",brand:"MasterCore",status:"completo"};
   assert.deepEqual(await send(),[200,{ok:true,state:"confirmed",...proof}]);
-  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,ai]);
+  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,associations,notes,ai]);
   assert.equal(calls[0].method,"GET");
   assert.equal(calls[1].method,"GET");
   assert.equal(calls[0].headers.Authorization,"Bearer fixture-crm");
   assert.equal(calls[1].headers.Authorization,"Bearer fixture-crm");
   assert.equal(calls[2].headers.Authorization,"Bearer fixture-crm");
-  assert.equal(calls[3].headers.Authorization,"Bearer fixture-ai");
-  assert.deepEqual(calls[3].body,{...lead,...proof});
+  assert.equal(calls[5].headers.Authorization,"Bearer fixture-ai");
+  assert.deepEqual(calls[5].body,{...lead,...proof});
   assert.equal(jobs.length,1);
 });
 
@@ -87,7 +92,7 @@ test("retry transitório com sucesso, mesmo sem rotina configurada", async t => 
   const {send,calls}=setup(t,{[contacts]:()=>++n===1 ? new Response(null,{status:429}) :
     Response.json({id:123},{status:201})});
   assert.equal((await send({}, {UPSTREAM_URL:"",JARVIS_WEBHOOK_SECRET:""}))[1].receipt_id,"123");
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,6);
 });
 
 test("parcial, completo, repetição e parcial tardio mantêm um contato e um aviso", async t => {
@@ -99,7 +104,7 @@ test("parcial, completo, repetição e parcial tardio mantêm um contato e um av
   assert.equal(records.size,1);
   assert.deepEqual(records.get(lead.email),{email:lead.email,firstname:"Contato",lastname:"Exemplo",
     company:"Fixture",phone:"00000000000"});
-  assert.equal(calls.filter(c=>c.url===lookup).length,4);
+  assert.equal(calls.filter(c=>c.url===lookup).length,6);
   assert.equal(calls.filter(c=>c.url===contacts && c.method==="POST").length,1);
   assert.equal(calls.filter(c=>c.url===update && c.method==="PATCH").length,2);
   assert.equal(jobs.length,5);
@@ -115,7 +120,7 @@ for (const change of [{email:"qa-sintetico+test@example.invalid"},{ref:"qa-demo"
   test("sem aviso para "+JSON.stringify(change),async t=>{
     const {send,calls}=setup(t);
     assert.equal((await send(change,{LEAD_NOTIFY_INTERNAL:"on"}))[0],200);
-    assert.deepEqual(calls.map(c=>c.url),[details,contacts + "/" + encodeURIComponent(change.email ?? lead.email) + "?idProperty=email&properties=email",contacts,ai]);
+    assert.deepEqual(calls.map(c=>c.url),[details,contacts + "/" + encodeURIComponent(change.email ?? lead.email) + query,contacts,associations,notes,ai]);
   });
 }
 
@@ -127,7 +132,7 @@ test("AgentCore v1 recebe prova correlacionada mesmo com falhas assíncronas",as
     {LEAD_NOTIFY_INTERNAL:"on"});
   assert.deepEqual(result,[200,{...ids,ok:true,state:"confirmed",receipt_id:"987",
     status:"completo",brand:"AgentCore",conversion:true}]);
-  assert.equal(calls[3].headers["Idempotency-Key"],ids.event_id);
+  assert.equal(calls[5].headers["Idempotency-Key"],ids.event_id);
   assert.equal(jobs.length,2);
 });
 
@@ -160,20 +165,20 @@ test("contrato workerd: todas as chamadas do Worker usam redirect manual",async 
   const redirect=()=>Response.redirect("https://other.invalid/",307);
   const {send,calls}=setup(t,{[ai]:redirect,[brevo]:redirect});
   for (let i=0;i<2;i++) assert.equal((await send({}, {LEAD_NOTIFY_INTERNAL:"on"}))[0],200);
-  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,ai,brevo,details,lookup,update,ai]);
+  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,associations,notes,ai,brevo,details,lookup,associations,notes,update,lookup,ai]);
   for (const call of calls) assert.equal(call.redirect,"manual");
 });
 
 test("409 na criação exige nova consulta, atualiza sem aviso",async t=>{
   let reads=0;
   const {send,calls}=setup(t,{
-    [lookup]:()=>++reads===1 ? new Response(null,{status:404}) : Response.json({id:"987"}),
+    [lookup]:()=>++reads===1 ? new Response(null,{status:404}) : Response.json({id:"987",properties:{email:lead.email}}),
     [contacts]:()=>new Response(null,{status:409}),
-    [update]:()=>Response.json({id:"987"})
+    [update]:()=>Response.json({id:"987",properties:{email:lead.email}})
   });
   assert.equal((await send({},{LEAD_NOTIFY_INTERNAL:"on"}))[1].receipt_id,"987");
-  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,lookup,update,ai]);
-  assert.equal(calls[4].method,"PATCH");
+  assert.deepEqual(calls.map(c=>c.url),[details,lookup,contacts,lookup,associations,notes,update,lookup,ai]);
+  assert.equal(calls[6].method,"PATCH");
 });
 
 test("falha na consulta não autoriza criar",async t=>{
@@ -183,7 +188,7 @@ test("falha na consulta não autoriza criar",async t=>{
 });
 
 test("PATCH com ID divergente não confirma nem avisa",async t=>{
-  const {send,calls}=setup(t,{[lookup]:()=>Response.json({id:"987"}),[update]:()=>Response.json({id:"123"})});
+  const {send,calls}=setup(t,{[lookup]:()=>Response.json({id:"987",properties:{email:lead.email}}),[update]:()=>Response.json({id:"123"})});
   assert.equal((await send({},{LEAD_NOTIFY_INTERNAL:"on"}))[0],502);
-  assert.deepEqual(calls.map(c=>c.url),[details,lookup,update]);
+  assert.deepEqual(calls.map(c=>c.url),[details,lookup,associations,notes,update]);
 });
