@@ -1,3 +1,4 @@
+import { track } from "./fixtures/history.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -27,6 +28,7 @@ async function setup(t, overrides = {}) {
   const calls = [], alerts = [], sends = [], notes = [];
   const mock = { items: [event()], total: 1, portalId: 52439324, properties: { message: consent,
     email: "teste@example.invalid", phone: to, hs_email_optout: null, ac_optout_whatsapp: null, ac_etapa_conversa: null } };
+  track(mock);
   const mf = new Miniflare({
     cf: false,
     compatibilityDate: "2026-06-01", kvNamespaces: ["MASTERCORE_WA_KV"],
@@ -73,13 +75,21 @@ async function setup(t, overrides = {}) {
         mock.properties.hs_email_optout = true;
       } else if (pathname.endsWith("/search")) return Response.json({ total: mock.total, results: [{ id: "123" }] });
       else if (pathname.endsWith("/123")) {
-        if (req.method === "PATCH") Object.assign(mock.properties, body.properties);
+        if (req.method === "PATCH") {
+          if (mock.rateLimit) {
+            mock.rateLimit = false;
+            mock.properties.message += "\n[wa:anterior] recibo\nPARAR";
+            mock.properties.ac_etapa_conversa = "opt_out";
+            return new Response(null, { status: 429 });
+          }
+          Object.assign(mock.properties, body.properties);
+        }
         else {
           const fields = new URL(req.url).searchParams.get("properties").split(",");
           for (const field of ["ac_etapa_conversa", "ac_optout_whatsapp", "ac_resultado_call"])
             assert.ok(fields.includes(field), field);
         }
-        return Response.json({ id: "123", properties: mock.properties });
+        return Response.json(mock.snapshot());
       } else if (pathname.endsWith("/notes")) {
         notes.push(body);
         if (mock.optOutAfterNote) mock.properties.ac_optout_whatsapp = "true";
@@ -327,4 +337,14 @@ test("revalida o WhatsApp entre a Nota e o envio de confirmação", async t => {
   await tick(-120);
   assert.equal(notes.length, 1);
   assert.equal(sends.length, 0);
+});
+
+test("AC10-2512 — circuito recalcula a ficha após 429 com saída apenas na etapa", async t => {
+  const { mock, tick, sends, notes } = await setup(t);
+  mock.rateLimit = true;
+  await tick(-120);
+  assert.equal(sends.length, 0);
+  assert.equal(notes.length, 1);
+  ficha(mock, "opt_out", "pendente");
+  assert.equal(mock.properties.message, consent + "\n[wa:anterior] recibo\nPARAR\n" + notes[0].properties.hs_note_body);
 });

@@ -1,3 +1,4 @@
+import { track } from "./fixtures/history.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -28,6 +29,7 @@ function setup(t, overrides = {}) {
   const calls = [];
   const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null, ac_optout_whatsapp: null, ac_etapa_conversa: null },
     portalId: 52439324, reply: "Obrigado! Podemos conversar por 15 minutos. Escolha um horário aqui:" };
+  track(mock);
   const mf = new Miniflare({
     cf: false,
     modules: true, modulesRules: [{ type: "ESModule", include: ["**/*.js"] }], scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
@@ -45,10 +47,23 @@ function setup(t, overrides = {}) {
       }
       if (hostname === mock.fail || pathname.endsWith(mock.failPath)) return new Response(null, { status: 302, headers: { location: "https://trap.invalid" } });
       if (pathname.endsWith("/123")) {
+        if (req.method === "PATCH" && mock.race && body.properties.message) {
+          const status = mock.race;
+          delete mock.race;
+          mock.properties.message += concurrent;
+          mock.properties.ac_etapa_conversa = "opt_out";
+          mock.properties.ac_optout_whatsapp = "true";
+          mock.properties.hs_email_optout = "true";
+          mock.snapshot();
+          if (status !== 200) return new Response(null, { status });
+        }
         if (req.method === "PATCH" && mock.failPatch) return new Response(null, { status: 503 });
-        if (req.method === "PATCH") Object.assign(mock.properties, body.properties);
-        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call");
-        return Response.json({ id: "123", properties: mock.properties });
+        if (req.method === "PATCH") {
+          Object.assign(mock.properties, body.properties);
+          if (mock.hideHistory) mock.gap = true;
+        }
+        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call&propertiesWithHistory=message,ac_etapa_conversa");
+        return Response.json(mock.snapshot());
       }
       if (pathname.endsWith("/unsubscribe-all") && !mock.delay) mock.properties.hs_email_optout = "true";
       return Response.json({ portalId: mock.portalId, choices: [{ message: { content: mock.reply } }],
@@ -104,13 +119,13 @@ test("PARAR prevalece sobre preço, bloqueia outra jornada e grava apenas CRM", 
   assert.equal((await state("stop:")).opt_out, true);
   await webhook("oi", "evt2");
   await trigger({ ...lead, journey_id: "j2" });
-  assert.deepEqual(calls.map(c => c.method), ["GET", "GET", "PATCH", "POST", "GET", "POST"]);
+  assert.deepEqual(calls.map(c => c.method), ["GET", "GET", "PATCH", "GET", "POST", "GET", "POST"]);
   assert.match(patches(calls)[0].body.properties.message, /\n\[opt_out_wa_email:[^\]]+:evt1\]/);
   assert.equal(patches(calls)[0].body.properties.ac_optout_whatsapp, "true");
   assert.equal(patches(calls)[0].body.properties.ac_etapa_conversa, "opt_out");
   assert.equal(notes(calls)[0].body.associations[0].to.id, lead.contact_id);
-  assert.equal(calls[3].pathname, "/communication-preferences/v4/statuses/teste%2Bwa%40example.invalid/unsubscribe-all");
-  assert.equal(calls[3].search, "?channel=EMAIL");
+  assert.equal(calls[4].pathname, "/communication-preferences/v4/statuses/teste%2Bwa%40example.invalid/unsubscribe-all");
+  assert.equal(calls[4].search, "?channel=EMAIL");
 });
 
 test("off impede envio e preserva opt-out sem jornada", async t => {
@@ -149,7 +164,7 @@ for (const text of ["Quanto custa?", "proposta formal", "contrato", "SLA", "desc
     await webhook("oi", "evt2");
     await webhook(text);
     assert.deepEqual(calls.map(c => c.hostname).sort(), [
-      "api.brevo.com", ...Array(text === "Oi" ? 6 : 4).fill("api.hubapi.com"),
+      "api.brevo.com", ...Array(text === "Oi" ? 7 : 5).fill("api.hubapi.com"),
       ...(text === "Oi" ? ["api.openai.com"] : []), "jarvis.invalid"
     ]);
     const message = patches(calls)[0].body.properties.message;
@@ -211,7 +226,7 @@ test("opt-out durante pausa continua permanente", async t => {
   calls.length = 0;
   assert.equal(await webhook("PARAR", "stop"), 204);
   assert.ok((await state("stop:")).opt_out);
-  assert.deepEqual(calls.map(c => c.method), ["GET", "GET", "PATCH", "POST", "GET", "POST"]);
+  assert.deepEqual(calls.map(c => c.method), ["GET", "GET", "PATCH", "GET", "POST", "GET", "POST"]);
 });
 
 test("brand obrigatório e exato, mesmo com flags desligadas", async t => {
@@ -476,4 +491,44 @@ test("retomada de escalação após PARAR preserva opt_out", async t => {
   assert.equal(mock.properties.ac_etapa_conversa, "opt_out");
   assert.equal(mock.properties.ac_optout_whatsapp, "true");
   assert.match(mock.properties.message, /opt_out_wa_email:/);
+});
+
+const concurrent = "\n[wa:agentcore:prev] recibo\n[opt_out_wa_email:teste:stop]\nPARAR";
+for (const status of [200, 429, 503]) {
+  test("AC10-2512 — PARAR entre GET e PATCH " + status, async t => {
+    const { trigger, webhook, calls, mock } = setup(t);
+    assert.equal(await trigger(), 204);
+    const before = mock.properties.message;
+    calls.length = 0;
+    mock.race = status;
+    assert.equal(await webhook("humano"), 204);
+    const writes = patches(calls);
+    assert.equal(writes.length, 2);
+    assert.equal(calls[calls.indexOf(writes[1]) - 1].method, "GET");
+    const repair = writes[1].body.properties;
+    assert.ok(repair.message.includes(concurrent));
+    assert.ok(!repair.ac_etapa_conversa || repair.ac_etapa_conversa === "opt_out");
+    assert.equal(mock.properties.ac_etapa_conversa, "opt_out");
+    assert.equal(mock.properties.ac_optout_whatsapp, "true");
+    assert.equal(mock.properties.hs_email_optout, "true");
+    assert.ok(mock.properties.message.startsWith(before + "\n"));
+    assert.equal(notes(calls).length, 1);
+    assert.ok(mock.properties.message.includes(notes(calls)[0].body.properties.hs_note_body));
+    assert.equal(mock.properties.message.match(/\[wa:agentcore:evt1\]/g).length, 1);
+    assert.equal(sends(calls).length, 0);
+  });
+}
+
+test("AC10-2512 — sem histórico pós-PATCH mantém pendência e Nota única", async t => {
+  const { mock, webhook, calls } = setup(t);
+  mock.race = 200;
+  mock.hideHistory = true;
+  assert.equal(await webhook("humano"), 503);
+  assert.equal(await webhook("humano"), 503);
+  assert.equal(notes(calls).length, 1);
+  mock.gap = mock.hideHistory = false;
+  assert.equal(await webhook("humano"), 204);
+  assert.ok(mock.properties.message.includes(concurrent));
+  assert.equal(mock.properties.ac_etapa_conversa, "opt_out");
+  assert.equal(notes(calls).length, 1);
 });

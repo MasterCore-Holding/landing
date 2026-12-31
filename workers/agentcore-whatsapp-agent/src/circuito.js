@@ -153,7 +153,13 @@ function template(name, values) {
     components: [{ type: "body", parameters: values.map(text => ({ type: "text", text })) }] } };
 }
 
-export function callProperties(status, current) {
+export function callProperties(status, current, blocked) {
+  const properties = resultProperties(status, current);
+  if (blocked) delete properties.ac_etapa_conversa;
+  return properties;
+}
+
+function resultProperties(status, current) {
   const missed = current.ac_etapa_conversa === "no_show" || current.ac_resultado_call === "no_show";
   switch (status) {
     case "agendamento": return { ac_etapa_conversa: "call_agendada", ac_resultado_call: "pendente" };
