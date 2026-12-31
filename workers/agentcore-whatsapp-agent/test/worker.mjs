@@ -29,7 +29,8 @@ function setup(t, overrides = {}) {
   const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null },
     portalId: 52439324, reply: "Obrigado! Podemos conversar por 15 minutos. Escolha um horário aqui:" };
   const mf = new Miniflare({
-    modules: true, scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
+    cf: false,
+    modules: true, modulesRules: [{ type: "ESModule", include: ["**/*.js"] }], scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
     compatibilityDate: "2026-06-01", bindings: { ...config, ...overrides }, kvNamespaces: ["MASTERCORE_WA_KV"],
     async outboundService(req) {
       const { hostname, pathname, search } = new URL(req.url);

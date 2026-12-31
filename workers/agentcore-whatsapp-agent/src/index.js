@@ -1,3 +1,5 @@
+import { createCircuito } from "./circuito.js";
+
 const encoder = new TextEncoder();
 const phone = /^\+[1-9]\d{7,14}$/;
 const fields = ["nome", "empresa", "processo", "gargalo"];
@@ -52,16 +54,27 @@ async function canSend(env, { brand, to, contact_id }) {
   if (!brands.includes(brand) || !enabled(env, brand) || !permitted(env, to) ||
       !contact_id || await paused(kv, brand, to)) return false;
   const { message, optedOut } = await readContact(env, to, contact_id);
-  return !optedOut && !message.includes("[opt_out_wa_email:") && !await paused(kv, brand, to);
+  const consent = brand !== "agentcore" || /(?:^|\n)\[lgpd_aceite_agentcore_wa_email:[^\]\r\n]+\]/.test(message);
+  return consent && !optedOut && !message.includes("[opt_out_wa_email:") && !await paused(kv, brand, to);
 }
 
 async function send(env, journey, content, { reserve, active } = {}) {
   if (!await canSend(env, journey)) return false;
   if (active && await env.MASTERCORE_WA_KV.get("active:" + journey.to) !== active) return false;
+  required(env.YCLOUD_API_KEY_MASTERCORE);
+  required(env.YCLOUD_FROM_NUMBER_MASTERCORE);
   if (reserve) await reserve();
-  await api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
+  const response = await api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
     { "X-API-Key": required(env.YCLOUD_API_KEY_MASTERCORE) },
     { from: required(env.YCLOUD_FROM_NUMBER_MASTERCORE), to: journey.to, ...content });
+  if (journey.brand === "agentcore" && circuito.enabled(env)) {
+    // Uma falha de telemetria após o aceite não pode provocar outro disparo.
+    try {
+      await circuito.delivery(env, await response.json().catch(() => ({})));
+    } catch {
+      console.error("Métrica YCloud pendente");
+    }
+  }
   return true;
 }
 
@@ -122,11 +135,12 @@ async function trigger(env, data) {
   } })) return ok();
   const summary = exchange(brand, journey, "template:" + journey_id, "template_enviado");
   await kv.put(sent, JSON.stringify(summary));
+  await circuito.capture(env, journey, { ...summary, origem: data.origem }, "diagnosticos");
   await notify(env, to, summary);
   return ok();
 }
 
-async function readContact(env, number, contact) {
+async function readContact(env, number, contact, email) {
   const headers = { Authorization: "Bearer " + required(env.HUBSPOT_TOKEN_MASTERCORE) };
   const hub = (path, body, method) => api("https://api.hubapi.com" + path, headers, body, method);
   const account = await (await hub("/account-info/v3/details", undefined, "GET")).json();
@@ -134,8 +148,8 @@ async function readContact(env, number, contact) {
   const contacts = "/crm/v3/objects/contacts";
   if (!contact) {
     const result = await (await hub(contacts + "/search", {
-      filterGroups: ["phone", "mobilephone"].map(propertyName => ({
-        filters: [{ propertyName, operator: "EQ", value: number }]
+      filterGroups: [...(number ? ["phone", "mobilephone"] : []), ...(email ? ["email"] : [])].map(propertyName => ({
+        filters: [{ propertyName, operator: "EQ", value: propertyName === "email" ? email : number }]
       })), limit: 2
     })).json();
     if (result.total !== 1 || result.results?.length !== 1) throw new Error("Contato indefinido");
@@ -144,13 +158,13 @@ async function readContact(env, number, contact) {
   if (!/^\d{1,30}$/.test(contact)) throw new Error("Contato inválido");
   const path = contacts + "/" + contact;
   async function read() {
-    const result = await (await hub(path + "?properties=email,message,hs_email_optout", undefined, "GET")).json();
+    const result = await (await hub(path + "?properties=email,message,hs_email_optout" + (email ? ",phone,mobilephone,firstname,company" : ""), undefined, "GET")).json();
     const props = result.properties;
     if (String(result.id) !== contact || !props || !Object.hasOwn(props, "message") ||
         typeof (props.message ?? "") !== "string" ||
         ![true, false, "true", "false", null].includes(props.hs_email_optout))
       throw new Error("Leitura incompleta");
-    return { email: props.email, message: props.message ?? "", optedOut: String(props.hs_email_optout) === "true" };
+    return { props, email: props.email, message: props.message ?? "", optedOut: String(props.hs_email_optout) === "true" };
   }
   return { hub, path, contact, read, ...await read() };
 }
@@ -285,6 +299,7 @@ async function converse(env, journey, text) {
 }
 
 async function inbound(env, event) {
+  if (event.type === "whatsapp.message.updated") return circuito.cost(env, event.whatsappMessage);
   if (event.type !== "whatsapp.inbound_message.received") return ok();
   const msg = event.whatsappInboundMessage;
   if (!msg || typeof msg.from !== "string" || !phone.test(msg.from) || typeof event.id !== "string" || !/^[\w.-]{1,160}$/.test(event.id))
@@ -352,6 +367,7 @@ async function inbound(env, event) {
         const receipt = exchange(brand, journey, event.id, "resposta", text, reply);
         await kv.put(logged, JSON.stringify(receipt));
         await kv.put(prefix + "turn:" + journey.journey_id, JSON.stringify({ text, reply }), { expirationTtl: 86400 });
+        await circuito.capture(env, journey, receipt, "respostas", msg);
         await notify(env, number, receipt);
         await kv.put(done, "1", { expirationTtl: 604800 });
         return ok();
@@ -361,14 +377,25 @@ async function inbound(env, event) {
   }
   const summary = existing || exchange(brand, journey, event.id, reason, text);
   if (!existing) await kv.put(stateKey, JSON.stringify(summary));
-  await notify(env, number, summary);
+  // Mesmo se a gravação do perfil falhar, PARAR precisa chegar ao CRM.
+  try {
+    await circuito.capture(env, journey, summary, optOut ? "opt_outs" : "respostas", msg);
+  } finally {
+    await notify(env, number, summary);
+  }
   await kv.put(done, "1", { expirationTtl: 604800 });
   return ok();
 }
 
+const circuito = createCircuito({ api, https, required, readContact, record, send });
+
 export default {
+  async scheduled(controller, env) {
+    await circuito.tick(env, controller.scheduledTime);
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith("/internal/circuito/")) return circuito.internal(request, env, path).catch(() => error(503));
     if (request.method !== "POST" || !["/internal/trigger", "/webhook/ycloud"].includes(path))
       return error(404);
     const internal = path === "/internal/trigger";

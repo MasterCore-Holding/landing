@@ -9,6 +9,8 @@ id = "<namespace-exclusivo-waba-mastercore>"
 [vars]
 WA_LIVE_SENDING_ENABLED = "off"
 AGENTCORE_WA_ENABLED = "off"
+AGENTCORE_CIRCUITO_ENABLED = "off"
+AGENTCORE_REMINDER_MINUTES = "60"
 ENGINECORE_WA_ENABLED = "off"
 MASTERCORE_WA_ENABLED = "off"
 AGENTCORE_META_TEMPLATE_NAME = "agentcore_diagnostico_followup_v1"
@@ -23,3 +25,7 @@ ESCALATION_EMAIL_TO = "contato@mastercore.app"
 # LLM_API_KEY, HUBSPOT_TOKEN_MASTERCORE, BREVO_API_KEY_MASTERCORE
 # JARVIS_WEBHOOK_SECRET, WA_INTERNAL_TRIGGER_SECRET
 # TEST_ALLOWLIST = "" (secret CSV E.164, fora de [vars])
+# GOOGLE_CALENDAR_CREDENTIALS_MASTERCORE (JSON OAuth somente leitura)
+
+[triggers]
+crons = ["*/5 * * * *"]
