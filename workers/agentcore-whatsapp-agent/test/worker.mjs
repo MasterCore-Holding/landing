@@ -32,7 +32,7 @@ function setup(t, overrides = {}) {
   track(mock);
   const mf = new Miniflare({
     cf: false,
-    modules: true, scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
+    modules: true, modulesRules: [{ type: "ESModule", include: ["**/*.js"] }], scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
     compatibilityDate: "2026-06-01", bindings: { ...config, ...overrides }, kvNamespaces: ["MASTERCORE_WA_KV"],
     async outboundService(req) {
       const { hostname, pathname, search } = new URL(req.url);
@@ -62,7 +62,7 @@ function setup(t, overrides = {}) {
           Object.assign(mock.properties, body.properties);
           if (mock.hideHistory) mock.gap = true;
         }
-        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message,ac_etapa_conversa");
+        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call&propertiesWithHistory=message,ac_etapa_conversa");
         return Response.json(mock.snapshot());
       }
       if (pathname.endsWith("/unsubscribe-all") && !mock.delay) mock.properties.hs_email_optout = "true";

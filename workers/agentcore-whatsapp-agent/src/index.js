@@ -1,3 +1,5 @@
+import { callProperties, createCircuito } from "./circuito.js";
+
 const encoder = new TextEncoder();
 const phone = /^\+[1-9]\d{7,14}$/;
 const fields = ["nome", "empresa", "processo", "gargalo"];
@@ -53,17 +55,28 @@ async function sendableContact(env, { brand, to, contact_id }) {
       !contact_id || await paused(kv, brand, to)) return false;
   const contact = await readContact(env, to, contact_id);
   const { message, optedOut, waOptedOut } = contact;
-  if (optedOut || waOptedOut || message.includes("[opt_out_wa_email:") || await paused(kv, brand, to)) return false;
+  const consent = brand !== "agentcore" || /(?:^|\n)\[lgpd_aceite_agentcore_wa_email:[^\]\r\n]+\]/.test(message);
+  if (!consent || optedOut || waOptedOut || message.includes("[opt_out_wa_email:") || await paused(kv, brand, to)) return false;
   return contact;
 }
 
 async function send(env, journey, content, { reserve, active } = {}) {
   if (!await sendableContact(env, journey)) return false;
   if (active && await env.MASTERCORE_WA_KV.get("active:" + journey.to) !== active) return false;
+  required(env.YCLOUD_API_KEY_MASTERCORE);
+  required(env.YCLOUD_FROM_NUMBER_MASTERCORE);
   if (reserve) await reserve();
-  await api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
+  const response = await api("https://api.ycloud.com/v2/whatsapp/messages/sendDirect",
     { "X-API-Key": required(env.YCLOUD_API_KEY_MASTERCORE) },
     { from: required(env.YCLOUD_FROM_NUMBER_MASTERCORE), to: journey.to, ...content });
+  if (journey.brand === "agentcore" && circuito.enabled(env)) {
+    // Uma falha de telemetria após o aceite não pode provocar outro disparo.
+    try {
+      await circuito.delivery(env, await response.json().catch(() => ({})));
+    } catch {
+      console.error("Métrica YCloud pendente");
+    }
+  }
   return true;
 }
 
@@ -133,11 +146,12 @@ async function trigger(env, data) {
   } })) return ok();
   const summary = exchange(brand, journey, "template:" + journey_id, "template_enviado");
   await kv.put(sent, JSON.stringify(summary));
+  await circuito.capture(env, journey, { ...summary, origem: data.origem }, "diagnosticos");
   await notify(env, to, summary);
   return ok();
 }
 
-async function readContact(env, number, contact) {
+async function readContact(env, number, contact, email) {
   const headers = { Authorization: "Bearer " + required(env.HUBSPOT_TOKEN_MASTERCORE) };
   const hub = (path, body, method) => api("https://api.hubapi.com" + path, headers, body, method);
   const account = await (await hub("/account-info/v3/details", undefined, "GET")).json();
@@ -145,8 +159,8 @@ async function readContact(env, number, contact) {
   const contacts = "/crm/v3/objects/contacts";
   if (!contact) {
     const result = await (await hub(contacts + "/search", {
-      filterGroups: ["phone", "mobilephone"].map(propertyName => ({
-        filters: [{ propertyName, operator: "EQ", value: number }]
+      filterGroups: [...(number ? ["phone", "mobilephone"] : []), ...(email ? ["email"] : [])].map(propertyName => ({
+        filters: [{ propertyName, operator: "EQ", value: propertyName === "email" ? email : number }]
       })), limit: 2
     })).json();
     if (result.total !== 1 || result.results?.length !== 1) throw new Error("Contato indefinido");
@@ -155,7 +169,7 @@ async function readContact(env, number, contact) {
   if (!/^\d{1,30}$/.test(contact)) throw new Error("Contato inválido");
   const path = contacts + "/" + contact;
   async function read() {
-    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message,ac_etapa_conversa", undefined, "GET")).json();
+    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call" + (email ? ",phone,mobilephone,firstname,company" : "") + "&propertiesWithHistory=message,ac_etapa_conversa", undefined, "GET")).json();
     const props = result.properties;
     if (String(result.id) !== contact || !props || !Object.hasOwn(props, "message") ||
         !Object.hasOwn(props, "ac_etapa_conversa") || typeof (props.ac_etapa_conversa ?? "") !== "string" ||
@@ -305,10 +319,13 @@ async function record(env, number, summary, key, text) {
     const properties = {};
     if (additions.length) properties.message = (message ? message + "\n" : "") + additions.join("\n");
     if (summary.brand === "agentcore") {
+      const blocked = stopped || await kv.get("stop:" + number);
       if (summary.opt_out) {
         if (additions.length || String(current.props.ac_optout_whatsapp) !== "true") properties.ac_optout_whatsapp = "true";
         if (current.props.ac_etapa_conversa !== "opt_out") properties.ac_etapa_conversa = "opt_out";
-      } else if (additions.length && !stopped && !await kv.get("stop:" + number)) {
+      } else if (additions.length && summary.status) {
+        Object.assign(properties, callProperties(summary.status, current.props, blocked));
+      } else if (additions.length && !blocked) {
         if (summary.reason === "template_enviado") properties.ac_etapa_conversa = "template_enviado";
         else Object.assign(properties, turnProperties(summary, text));
       }
@@ -428,6 +445,7 @@ async function converse(env, journey, text) {
 }
 
 async function inbound(env, event) {
+  if (event.type === "whatsapp.message.updated") return circuito.cost(env, event.whatsappMessage);
   if (event.type !== "whatsapp.inbound_message.received") return ok();
   const msg = event.whatsappInboundMessage;
   if (!msg || typeof msg.from !== "string" || !phone.test(msg.from) || typeof event.id !== "string" || !/^[\w.-]{1,160}$/.test(event.id))
@@ -495,6 +513,7 @@ async function inbound(env, event) {
         const receipt = exchange(brand, journey, event.id, "resposta", text, reply);
         await kv.put(logged, JSON.stringify(receipt));
         await kv.put(prefix + "turn:" + journey.journey_id, JSON.stringify({ text, reply }), { expirationTtl: 86400 });
+        await circuito.capture(env, journey, receipt, "respostas", msg);
         await notify(env, number, receipt, text);
         await kv.put(done, "1", { expirationTtl: 604800 });
         return ok();
@@ -504,14 +523,25 @@ async function inbound(env, event) {
   }
   const summary = existing || exchange(brand, journey, event.id, reason, text);
   if (!existing) await kv.put(stateKey, JSON.stringify(summary));
-  await notify(env, number, summary, text);
+  // Mesmo se a gravação do perfil falhar, PARAR precisa chegar ao CRM.
+  try {
+    await circuito.capture(env, journey, summary, optOut ? "opt_outs" : "respostas", msg);
+  } finally {
+    await notify(env, number, summary, text);
+  }
   await kv.put(done, "1", { expirationTtl: 604800 });
   return ok();
 }
 
+const circuito = createCircuito({ api, https, required, readContact, record, send });
+
 export default {
+  async scheduled(controller, env) {
+    await circuito.tick(env, controller.scheduledTime);
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith("/internal/circuito/")) return circuito.internal(request, env, path).catch(() => error(503));
     if (request.method !== "POST" || !["/internal/trigger", "/webhook/ycloud"].includes(path))
       return error(404);
     const internal = path === "/internal/trigger";
