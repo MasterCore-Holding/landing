@@ -26,7 +26,7 @@ const patches = calls => calls.filter(c => c.method === "PATCH");
 
 function setup(t, overrides = {}) {
   const calls = [];
-  const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null },
+  const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null, ac_optout_whatsapp: null },
     portalId: 52439324, reply: "Obrigado! Podemos conversar por 15 minutos. Escolha um horário aqui:" };
   const mf = new Miniflare({
     modules: true, scriptPath: fileURLToPath(new URL("../src/index.js", import.meta.url)),
@@ -44,8 +44,9 @@ function setup(t, overrides = {}) {
       }
       if (hostname === mock.fail || pathname.endsWith(mock.failPath)) return new Response(null, { status: 302, headers: { location: "https://trap.invalid" } });
       if (pathname.endsWith("/123")) {
+        if (req.method === "PATCH" && mock.failPatch) return new Response(null, { status: 503 });
         if (req.method === "PATCH") Object.assign(mock.properties, body.properties);
-        else assert.equal(search, "?properties=email,message,hs_email_optout");
+        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp");
         return Response.json({ id: "123", properties: mock.properties });
       }
       if (pathname.endsWith("/unsubscribe-all") && !mock.delay) mock.properties.hs_email_optout = "true";
@@ -104,6 +105,9 @@ test("PARAR prevalece sobre preço, bloqueia outra jornada e grava apenas CRM", 
   await trigger({ ...lead, journey_id: "j2" });
   assert.deepEqual(calls.map(c => c.method), ["GET", "GET", "PATCH", "POST", "GET", "POST"]);
   assert.match(patches(calls)[0].body.properties.message, /\n\[opt_out_wa_email:[^\]]+:evt1\]/);
+  assert.equal(patches(calls)[0].body.properties.ac_optout_whatsapp, "true");
+  assert.equal(patches(calls)[0].body.properties.ac_etapa_conversa, "opt_out");
+  assert.equal(notes(calls)[0].body.associations[0].to.id, lead.contact_id);
   assert.equal(calls[3].pathname, "/communication-preferences/v4/statuses/teste%2Bwa%40example.invalid/unsubscribe-all");
   assert.equal(calls[3].search, "?channel=EMAIL");
 });
@@ -232,6 +236,7 @@ for (const brand of ["enginecore", "mastercore"]) {
       assert.equal(calls.length, 0);
       assert.equal(await webhook("PARAR"), 204);
       const summary = JSON.parse(notes(calls)[0].body.properties.hs_note_body.split("] ")[1]);
+      assert.deepEqual(Object.keys(patches(calls)[0].body.properties), ["message"]);
       assert.equal(summary.brand, brand);
       assert.equal(summary.source, brand + "_whatsapp");
       assert.equal(summary.contact_id, undefined);
@@ -366,7 +371,8 @@ test("notas associadas e resumo por troca, retry sem repetir resposta ou nota co
   assert.equal(await trigger(), 204);
   assert.equal(await trigger(), 204);
   assert.equal(sends(calls).length, 1);
-  assert.equal(patches(calls).length, 1);
+  assert.deepEqual(patches(calls).map(c => c.body.properties.ac_etapa_conversa),
+    ["diagnostico_recebido", "template_enviado"]);
   calls.length = 0;
   const input = "Ticket médio de R$ 350,00. Qual o ganho e como é cobrado?";
   mock.failPath = "/notes";
@@ -401,4 +407,72 @@ test("Nota criada com resposta perdida é conciliada pelo event_id", async t => 
   assert.equal(patches(calls).length, 1);
   assert.equal(calls.filter(c => c.pathname.endsWith("/unsubscribe-all")).length, 1);
   assert.ok(calls.some(c => c.pathname.endsWith("/notes/batch/read")));
+});
+
+test("Ficha Viva incremental mantém diagnóstico, histórico e valores ausentes", async t => {
+  const { trigger, calls, mock, webhook } = setup(t);
+  const props = mock.properties;
+  Object.assign(props, { ac_ticket_medio: "210", ac_urgencia: "hoje", ac_resultado_call: "pendente" });
+  assert.equal(await trigger({ ...lead, canal_origem: "site", volume_mensal: 80,
+    ticket_medio: null, urgencia: "  " }), 204);
+  assert.deepEqual(patches(calls)[0].body.properties, {
+    ac_etapa_conversa: "diagnostico_recebido", ac_dor_principal: "fila",
+    ac_volume_mensal: "80", ac_canal_origem: "site"
+  });
+  assert.equal(props.ac_etapa_conversa, "template_enviado");
+  const invite = mock.reply;
+  mock.reply = "Qual é o valor médio aproximado de um atendimento ou venda na sua empresa?";
+  assert.equal(await webhook("120 atendimentos por mês, urgente"), 204);
+  assert.equal(props.ac_etapa_conversa, "em_qualificacao");
+  assert.equal(props.ac_volume_mensal, "120");
+  assert.equal(props.ac_ticket_medio, "210");
+  assert.equal(props.ac_urgencia, "urgente");
+  mock.reply = invite;
+  assert.equal(await webhook("R$ 350,00", "evt2"), 204);
+  assert.equal(props.ac_etapa_conversa, "link_enviado");
+  assert.equal(props.ac_ticket_medio, "350,00");
+  assert.equal(await webhook("desconto?", "evt3"), 204);
+  assert.equal(props.ac_etapa_conversa, "escalado_humano");
+  assert.equal(props.ac_principal_objecao, "desconto");
+  assert.equal(props.ac_ticket_medio, "350,00");
+  assert.equal(props.ac_canal_origem, "site");
+  assert.equal(props.ac_dor_principal, "fila");
+  assert.equal(props.ac_resultado_call, "pendente");
+  assert.ok(props.message.startsWith(consent + "\n"));
+  assert.equal(notes(calls).length, 4);
+});
+
+test("opt-out WhatsApp barra reserva e LLM, mas não dispensa unsubscribe EMAIL", async t => {
+  const { trigger, calls, mock, webhook, state } = setup(t);
+  for (const value of [true, "true"]) {
+    mock.properties.ac_optout_whatsapp = value;
+    assert.equal(await trigger(), 204);
+    assert.equal(await state("active:"), null);
+  }
+  assert.equal(patches(calls).length, 0);
+  assert.equal(sends(calls).length, 0);
+  mock.properties.ac_optout_whatsapp = "false";
+  assert.equal(await trigger(), 204);
+  mock.properties.ac_optout_whatsapp = true;
+  assert.equal(await webhook("oi"), 204);
+  assert.equal(models(calls).length, 0);
+  assert.equal(sends(calls).length, 1);
+  assert.equal(await webhook("PARAR", "stop"), 204);
+  assert.equal(mock.properties.hs_email_optout, "true");
+  assert.equal(mock.properties.ac_optout_whatsapp, "true");
+});
+
+test("retomada de escalação após PARAR preserva opt_out", async t => {
+  const { trigger, calls, mock, webhook, kv } = setup(t);
+  assert.equal(await trigger(), 204);
+  mock.failPatch = true;
+  assert.equal(await webhook("humano"), 503);
+  mock.failPatch = false;
+  assert.equal(await webhook("PARAR", "stop"), 204);
+  await (await kv()).delete("stop:" + lead.to); // Simula atraso de visibilidade do KV.
+  assert.equal(await webhook("humano"), 204);
+  assert.deepEqual(Object.keys(patches(calls).at(-1).body.properties), ["message"]);
+  assert.equal(mock.properties.ac_etapa_conversa, "opt_out");
+  assert.equal(mock.properties.ac_optout_whatsapp, "true");
+  assert.match(mock.properties.message, /opt_out_wa_email:/);
 });
