@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -196,4 +196,42 @@ test('Home mantém o fallback e separa a campanha externa do CTA durante a sess�
     }
   });
   assert.equal(count,11);
+});
+
+test('A marca antiga da MasterCore não existe nos assets nem nas páginas', () => {
+  const antigos = [
+    'Logo_MasterCore.png',
+    'assets/brand/mastercore-logo-canonical.png',
+    'assets/brand/logo-mastercore-avatar-512.png',
+  ];
+  for (const file of antigos) assert.ok(!existsSync(join(root, file)), file);
+  for (const file of readdirSync(root, { recursive: true })) {
+    if (/\.html?$/i.test(file)) {
+      assert.doesNotMatch(read(file), /Logo_MasterCore\.png|mastercore-logo-canonical\.png|logo-mastercore-avatar-512\.png/i, file);
+    }
+  }
+});
+
+test('A raiz fornece ICO em três tamanhos e o ícone oficial da Apple', () => {
+  const ico = readFileSync(join(root, 'favicon.ico'));
+  assert.deepEqual([...ico.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
+  const sizes = [6, 22, 38].map(offset => [ico[offset], ico[offset + 1]]);
+  assert.deepEqual(sizes.sort(), [[16, 16], [32, 32], [48, 48]]);
+  assert.deepEqual(readFileSync(join(root, 'apple-touch-icon.png')),
+    readFileSync(join(root, 'assets/brand/favicon-mastercore-180.png')));
+});
+
+test('A home e as páginas secundárias da MasterCore declaram os ícones', () => {
+  const ico = '<link rel="icon" href="/favicon.ico" sizes="48x48">';
+  assert.ok(home.includes(ico));
+  const pages = ['cybersecurity', 'dais', 'stylecore', 'longevcore', 'tradcore',
+    'radarcore', 'agendar', 'oauth', 'public'].map(dir => dir + '/index.html');
+  for (const file of [...pages, 'MasterCore — Venture Studio.html']) {
+    const head = read(file).split('</head>')[0];
+    assert.ok(head.includes(ico), file);
+    for (const href of ['/assets/brand/favicon-mastercore-32.png',
+      '/assets/brand/favicon-mastercore-512.png', '/apple-touch-icon.png']) {
+      assert.ok(head.includes('href="' + href + '"'), file + ' ' + href);
+    }
+  }
 });
