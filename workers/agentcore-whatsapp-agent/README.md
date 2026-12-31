@@ -18,7 +18,7 @@ O Miniflare executa o módulo em workerd com KV efêmero, dados sintéticos e in
 
 As cinco flags começam em `off`. Só o valor exato `on` habilita uma marca. Apenas `WA_LIVE_SENDING_ENABLED="on"` dispensa a lista de teste. Em qualquer outro caso, `TEST_ALLOWLIST` é um **secret** CSV de números E.164 completos, sem espaços, com correspondência exata. Ausência, lista vazia ou qualquer item inválido bloqueia todos. Mantenha o exemplo vazio e fora de `[vars]`.
 
-A trava vale para as três marcas antes da reserva e do LLM e dentro de `send()`, inclusive em reenvios. Bloqueios retornam 204. Antes de contatar o lead, o Worker verifica stop, pausa, portal e contato. Marcador `[opt_out_wa_email:…]` ou `hs_email_optout=true` impede envio mesmo em modo live. Falha de leitura retorna 503 sem envio.
+A trava vale para as três marcas antes da reserva e do LLM e dentro de `send()`, inclusive em reenvios. Bloqueios retornam 204. Antes de contatar o lead, o Worker verifica stop, pausa, portal e contato. Marcador `[opt_out_wa_email:…]`, `hs_email_optout=true` ou `ac_optout_whatsapp=true` impede envio mesmo em modo live. Falha de leitura retorna 503 sem envio.
 
 | brand | Flag | Com a flag ligada |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Uma marca desligada retorna 204 sem disparo. Com `off`, o webhook ainda aceita o
 
 - YCloud usa YCLOUD_API_KEY_MASTERCORE, YCLOUD_WEBHOOK_SECRET_MASTERCORE e YCLOUD_FROM_NUMBER_MASTERCORE (E.164).
 - LLM_API_KEY e LLM_MODEL atendem à API Chat Completions da OpenAI. O modelo recebe o diagnóstico, a mensagem e o último turno, com store desativado. Pode escolher apenas a pergunta sobre ticket médio T ou o convite para a conversa. O Worker acrescenta AGENTCORE_BOOKING_URL. Qualquer outra saída aciona atendimento humano.
-- HUBSPOT_TOKEN_MASTERCORE precisa consultar a conta, ler e atualizar contatos, cancelar assinaturas com `communication_preferences.write`, criar Notas com `crm.objects.notes.write` e ler notas associadas para conciliar respostas perdidas. Não criar propriedades até 07/01/2027.
+- HUBSPOT_TOKEN_MASTERCORE precisa consultar a conta, ler e atualizar contatos, cancelar assinaturas com `communication_preferences.write`, criar Notas com `crm.objects.notes.write` e ler notas associadas para conciliar respostas perdidas. O Worker usa as propriedades existentes, sem alterar o esquema.
 - BREVO_API_KEY_MASTERCORE autentica o envio interno de contato@mastercore.app para ESCALATION_EMAIL_TO. Jarvis recebe o mesmo resumo em POST JSON para JARVIS_WEBHOOK_URL com Bearer JARVIS_WEBHOOK_SECRET. Os alertas não incluem texto livre da conversa.
 
 ### POST /internal/trigger
@@ -61,11 +61,17 @@ PARAR tem prioridade, inclusive durante pausa ou com todas as flags desligadas. 
 
 ## HubSpot e retomada
 
-Antes de acessar contatos, valide o portal 52439324 em `/account-info/v3/details`. Use o ID da jornada ou, na ausência dele, um único resultado por phone ou mobilephone. A leitura solicita `?properties=email,message,hs_email_optout`. O PATCH preserva todo o texto, inclusive `[lgpd_aceite_agentcore_wa_email:…]`, e acrescenta em nova linha `[wa:<brand>:<event_id>] <JSON>`. O template usa `template:<journey_id>` como ID.
+Antes de acessar contatos, valide o portal 52439324 em `/account-info/v3/details`. Use o ID da jornada ou, na ausência dele, um único resultado por phone ou mobilephone. A leitura solicita `?properties=email,message,hs_email_optout,ac_optout_whatsapp`. O PATCH preserva todo o texto, inclusive `[lgpd_aceite_agentcore_wa_email:…]`, e acrescenta em nova linha `[wa:<brand>:<event_id>] <JSON>`. O template usa `template:<journey_id>` como ID.
+
+### Ficha Viva do AgentCore
+
+Somente `agentcore` escreve propriedades `ac_*`. Após as travas de envio, o primeiro PATCH registra `ac_etapa_conversa=diagnostico_recebido` e usa `gargalo` como dor se não houver dor explícita. O trigger aceita os campos opcionais `dor_principal`, `ticket_medio`, `volume_mensal`, `urgencia`, `principal_objecao` e `canal_origem`, com ou sem prefixo `ac_`. Cada valor vai para a propriedade de mesmo nome com prefixo. Strings vazias, nulos, objetos e textos multilinha ou acima de 256 caracteres são omitidos. Informe apenas dados comerciais sem PII.
+
+O Worker revalida o contato antes da reserva. Com o envio confirmado, o PATCH que acrescenta a linha em `message` registra `template_enviado`. A pergunta de ticket marca `em_qualificacao`, o convite marca `link_enviado` e a pausa para atendimento marca `escalado_humano`. Os turnos atualizam apenas dados identificados por regras locais, como “R$ 350”, “120 atendimentos por mês”, “urgente”, palavras de objeção e rótulos como “dor: fila” ou “origem: site”. Não há inferência de resultado de call. O Worker preserva `ac_resultado_call`.
 
 Cada template, troca recebida e respondida, escalação e PARAR gera também uma Nota em `POST /crm/v3/objects/notes` associada ao contato pelo tipo 202. O resumo registra motivo, ticket identificado, dúvidas e objeções por palavras-chave, resposta permitida, agendamento e opt-out. Link enviado e agendamento informado pelo lead não comprovam reserva no calendário. O log não copia a conversa livre.
 
-PARAR autenticado independe da lista e das flags. Primeiro persiste `stop:<number>` sem TTL. Acrescenta `[opt_out_wa_email:<ISO8601>:<event_id>]`, cancela todos os e-mails com `POST /communication-preferences/v4/statuses/{email codificado}/unsubscribe-all?channel=EMAIL` e relê o contato para conferir `hs_email_optout=true`. Nunca reativa assinaturas. Falha, contato ambíguo ou e-mail ausente no cancelamento mantém o bloqueio e devolve 503. Reentrega ou novo PARAR retoma a pendência, inclusive para bloqueios antigos. **Brevo (#60) e a rotina de e-mail do Jarvis precisam consultar os mesmos três sinais** (stop, marcador e opt-out nativo).
+PARAR autenticado independe da lista e das flags. Primeiro persiste `stop:<number>` sem TTL. No AgentCore, o PATCH do marcador também grava `ac_optout_whatsapp="true"` e `ac_etapa_conversa="opt_out"`. O bloqueio de WhatsApp nunca é revertido e não dispensa a confirmação independente do opt-out de e-mail. Acrescenta `[opt_out_wa_email:<ISO8601>:<event_id>]`, cancela todos os e-mails com `POST /communication-preferences/v4/statuses/{email codificado}/unsubscribe-all?channel=EMAIL` e relê o contato para conferir `hs_email_optout=true`. Nunca reativa assinaturas. Falha, contato ambíguo ou e-mail ausente no cancelamento mantém o bloqueio e devolve 503. Reentrega ou novo PARAR retoma a pendência, inclusive para bloqueios antigos. **Brevo (#60) e a rotina de e-mail do Jarvis precisam consultar os mesmos quatro sinais** (stop, marcador e opt-outs de e-mail e WhatsApp).
 
 O resumo persistente em `stop`, `pause`, `sent` ou `reply` permite retomar o CRM sem reenviar a resposta. A retomada confere linhas existentes e recibos do cancelamento e do HubSpot. Se a Nota ficou sem confirmação, consulta as associações e lê Notas em lotes antes de repetir o POST. Não há fila agendada. O chamador precisa repetir o evento após 503.
 
