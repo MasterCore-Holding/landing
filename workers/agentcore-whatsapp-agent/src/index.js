@@ -1,4 +1,4 @@
-import { createCircuito } from "./circuito.js";
+import { callProperties, createCircuito } from "./circuito.js";
 
 const encoder = new TextEncoder();
 const phone = /^\+[1-9]\d{7,14}$/;
@@ -166,14 +166,15 @@ async function readContact(env, number, contact, email) {
   if (!/^\d{1,30}$/.test(contact)) throw new Error("Contato inválido");
   const path = contacts + "/" + contact;
   async function read() {
-    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp" + (email ? ",phone,mobilephone,firstname,company" : ""), undefined, "GET")).json();
+    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call" + (email ? ",phone,mobilephone,firstname,company" : ""), undefined, "GET")).json();
     const props = result.properties;
     if (String(result.id) !== contact || !props || !Object.hasOwn(props, "message") ||
+        !Object.hasOwn(props, "ac_etapa_conversa") || typeof (props.ac_etapa_conversa ?? "") !== "string" ||
         typeof (props.message ?? "") !== "string" ||
         ![true, false, "true", "false", null].includes(props.hs_email_optout) ||
         ![true, false, "true", "false", null].includes(props.ac_optout_whatsapp))
       throw new Error("Leitura incompleta");
-    return { props, email: props.email, message: props.message ?? "", waOptedOut: String(props.ac_optout_whatsapp) === "true",
+    return { props, email: props.email, message: props.message ?? "", waOptedOut: String(props.ac_optout_whatsapp) === "true" || props.ac_etapa_conversa === "opt_out",
       optedOut: String(props.hs_email_optout) === "true" };
   }
   return { hub, path, contact, read, ...await read() };
@@ -227,7 +228,7 @@ function exchange(brand, journey, event_id, reason, text = "", reply) {
 
 async function record(env, number, summary, key, text) {
   const kv = env.MASTERCORE_WA_KV;
-  const { hub, path, contact, read, message, email, optedOut, waOptedOut } =
+  const { hub, path, contact, read, props, message, email, optedOut, waOptedOut } =
     await readContact(env, number, summary.contact_id);
   const id = summary.event_id;
   const marker = summary.opt_out ? "[opt_out_wa_email:" + summary.at + ":" + id + "]" : "";
@@ -240,10 +241,14 @@ async function record(env, number, summary, key, text) {
   if (additions.length) {
     const properties = { message: (message ? message + "\n" : "") + additions.join("\n") };
     if (summary.brand === "agentcore") {
+      const blocked = waOptedOut || message.includes("[opt_out_wa_email:") || await kv.get("stop:" + number);
       if (summary.opt_out) {
         properties.ac_optout_whatsapp = "true";
         properties.ac_etapa_conversa = "opt_out";
-      } else if (!waOptedOut && !message.includes("[opt_out_wa_email:") && !await kv.get("stop:" + number)) {
+      } else if (summary.status) {
+        Object.assign(properties, callProperties(summary.status, props));
+        if (blocked) delete properties.ac_etapa_conversa;
+      } else if (!blocked) {
         if (summary.reason === "template_enviado") properties.ac_etapa_conversa = "template_enviado";
         else Object.assign(properties, turnProperties(summary, text));
       }

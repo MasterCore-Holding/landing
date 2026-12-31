@@ -61,13 +61,13 @@ PARAR tem prioridade, inclusive durante pausa ou com todas as flags desligadas. 
 
 ## HubSpot e retomada
 
-Antes de acessar contatos, valide o portal 52439324 em `/account-info/v3/details`. Use o ID da jornada ou, na ausência dele, um único resultado por phone ou mobilephone. A leitura solicita `?properties=email,message,hs_email_optout,ac_optout_whatsapp`. O PATCH preserva todo o texto, inclusive `[lgpd_aceite_agentcore_wa_email:…]`, e acrescenta em nova linha `[wa:<brand>:<event_id>] <JSON>`. O template usa `template:<journey_id>` como ID.
+Antes de acessar contatos, valide o portal 52439324 em `/account-info/v3/details`. Use o ID da jornada ou, na ausência dele, um único resultado por phone ou mobilephone. A leitura solicita `?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call`. O PATCH preserva todo o texto, inclusive `[lgpd_aceite_agentcore_wa_email:…]`, e acrescenta em nova linha `[wa:<brand>:<event_id>] <JSON>`. O template usa `template:<journey_id>` como ID.
 
 ### Ficha Viva do AgentCore
 
 Somente `agentcore` escreve propriedades `ac_*`. Após as travas de envio, o primeiro PATCH registra `ac_etapa_conversa=diagnostico_recebido` e usa `gargalo` como dor se não houver dor explícita. O trigger aceita os campos opcionais `dor_principal`, `ticket_medio`, `volume_mensal`, `urgencia`, `principal_objecao` e `canal_origem`, com ou sem prefixo `ac_`. Cada valor vai para a propriedade de mesmo nome com prefixo. Strings vazias, nulos, objetos e textos multilinha ou acima de 256 caracteres são omitidos. Informe apenas dados comerciais sem PII.
 
-O Worker revalida o contato antes da reserva. Com o envio confirmado, o PATCH que acrescenta a linha em `message` registra `template_enviado`. A pergunta de ticket marca `em_qualificacao`, o convite marca `link_enviado` e a pausa para atendimento marca `escalado_humano`. Os turnos atualizam apenas dados identificados por regras locais, como “R$ 350”, “120 atendimentos por mês”, “urgente”, palavras de objeção e rótulos como “dor: fila” ou “origem: site”. Não há inferência de resultado de call. O Worker preserva `ac_resultado_call`.
+O Worker revalida o contato antes da reserva. Com o envio confirmado, o PATCH que acrescenta a linha em `message` registra `template_enviado`. A pergunta de ticket marca `em_qualificacao`, o convite marca `link_enviado` e a pausa para atendimento marca `escalado_humano`. Os turnos atualizam apenas dados identificados por regras locais, como “R$ 350”, “120 atendimentos por mês”, “urgente”, palavras de objeção e rótulos como “dor: fila” ou “origem: site”. Não há inferência de resultado de call. Os turnos da v1A preservam `ac_resultado_call`.
 
 Cada template, troca recebida e respondida, escalação e PARAR gera também uma Nota em `POST /crm/v3/objects/notes` associada ao contato pelo tipo 202. O resumo registra motivo, ticket identificado, dúvidas e objeções por palavras-chave, resposta permitida, agendamento e opt-out. Link enviado e agendamento informado pelo lead não comprovam reserva no calendário. O log não copia a conversa livre.
 
@@ -91,6 +91,9 @@ A v1A continua tratando PARAR. Todo envio AgentCore, inclusive da v1A, exige ago
 `[lgpd_aceite_agentcore_wa_email:...]` no início de uma linha de `message`. A trava compartilhada
 revalida a lista de teste (salvo live explícito), portal 52439324, contato, `stop:<E.164>`,
 `brand:agentcore:pause:<E.164>`, `[opt_out_wa_email:...]` e `hs_email_optout`.
+Antes de cada confirmação, lembrete ou no-show, o Worker relê o contato.
+`ac_optout_whatsapp=true` ou `ac_etapa_conversa=opt_out` bloqueia o envio e protege a etapa.
+O circuito nunca altera o opt-out de WhatsApp. Mesmo com bloqueio, registra o resultado da call, o histórico e a Nota.
 Leitura incompleta ou falha bloqueia a saída.
 
 ### Agenda externa e OAuth
@@ -138,7 +141,8 @@ também pode gerar resgate.
   no mesmo dia local. O link fixo já está no template. A próxima reserva após falta gera resgate.
 - Agendamento, remarcação, cancelamento, compareceu, faltou e resgate usam o registro v1A
   com event_id por id, instante e status, Nota CRM associada e linha JSON em message.
-  Nenhuma propriedade nova até 07/01/2027. A chave de tentativa da Nota permite conciliação.
+  A chave de tentativa da Nota permite conciliação. O mesmo PATCH de `message` atualiza
+  os campos existentes da Ficha Viva do portal 52439324 conforme a tabela abaixo.
   Uma reserva de envio sem recibo gera alerta `conciliar_*`. Verifique a YCloud antes de
   qualquer intervenção. O cron não repete automaticamente um envio de resultado incerto.
 - Os dados novos usam somente MASTERCORE_WA_KV sob `brand:agentcore:circuito:`.
@@ -146,6 +150,15 @@ também pode gerar resgate.
   o que ocorrer depois. Métricas e recibos persistem. KV é eventualmente consistente,
   sem transação entre CRM, KV e YCloud. Mantenha um único agendador. Execuções concorrentes
   e falhas entre efeito e recibo exigem conciliação.
+
+| Evento | `ac_etapa_conversa` | `ac_resultado_call` |
+| --- | --- | --- |
+| Agendamento | `call_agendada` | `pendente` |
+| Remarcação | `call_agendada` | `remarcada` |
+| Remarcação após `no_show` ou resgate pelo KV | `resgatado` | `resgatada` |
+| Cancelamento | preservada | `cancelada` |
+| Presença explícita | `compareceu` | `compareceu` |
+| Falta explícita | `no_show` | `no_show` |
 
 ### Operação interna
 

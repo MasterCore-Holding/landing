@@ -153,6 +153,20 @@ function template(name, values) {
     components: [{ type: "body", parameters: values.map(text => ({ type: "text", text })) }] } };
 }
 
+export function callProperties(status, current) {
+  const missed = current.ac_etapa_conversa === "no_show" || current.ac_resultado_call === "no_show";
+  switch (status) {
+    case "agendamento": return { ac_etapa_conversa: "call_agendada", ac_resultado_call: "pendente" };
+    case "remarcacao":
+      if (!missed) return { ac_etapa_conversa: "call_agendada", ac_resultado_call: "remarcada" };
+      // A remarcação após falta e o resgate detectado pelo KV têm o mesmo resultado.
+    case "resgate": return { ac_etapa_conversa: "resgatado", ac_resultado_call: "resgatada" };
+    case "cancelamento": return { ac_resultado_call: "cancelada" };
+    case "compareceu": return { ac_etapa_conversa: "compareceu", ac_resultado_call: "compareceu" };
+    case "faltou": return { ac_etapa_conversa: "no_show", ac_resultado_call: "no_show" };
+  }
+}
+
 export function createCircuito({ api, https, required, readContact, record, send }) {
   async function jarvis(env, id, tipo, data) {
     await api(https(env.JARVIS_WEBHOOK_URL), {

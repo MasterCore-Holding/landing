@@ -26,7 +26,7 @@ const patches = calls => calls.filter(c => c.method === "PATCH");
 
 function setup(t, overrides = {}) {
   const calls = [];
-  const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null, ac_optout_whatsapp: null },
+  const mock = { total: 1, properties: { message: consent, email: "teste+wa@example.invalid", hs_email_optout: null, ac_optout_whatsapp: null, ac_etapa_conversa: null },
     portalId: 52439324, reply: "Obrigado! Podemos conversar por 15 minutos. Escolha um horário aqui:" };
   const mf = new Miniflare({
     cf: false,
@@ -47,7 +47,7 @@ function setup(t, overrides = {}) {
       if (pathname.endsWith("/123")) {
         if (req.method === "PATCH" && mock.failPatch) return new Response(null, { status: 503 });
         if (req.method === "PATCH") Object.assign(mock.properties, body.properties);
-        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp");
+        else assert.equal(search, "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa,ac_resultado_call");
         return Response.json({ id: "123", properties: mock.properties });
       }
       if (pathname.endsWith("/unsubscribe-all") && !mock.delay) mock.properties.hs_email_optout = "true";

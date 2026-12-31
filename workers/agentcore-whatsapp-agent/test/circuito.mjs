@@ -18,10 +18,15 @@ function event(time = start) {
     hangoutLink: "https://meet.google.com/abc-defg-hij" };
 }
 
+function ficha(mock, etapa, resultado) {
+  assert.equal(mock.properties.ac_etapa_conversa, etapa);
+  assert.equal(mock.properties.ac_resultado_call, resultado);
+}
+
 async function setup(t, overrides = {}) {
   const calls = [], alerts = [], sends = [], notes = [];
   const mock = { items: [event()], total: 1, portalId: 52439324, properties: { message: consent,
-    email: "teste@example.invalid", phone: to, hs_email_optout: null } };
+    email: "teste@example.invalid", phone: to, hs_email_optout: null, ac_optout_whatsapp: null, ac_etapa_conversa: null } };
   const mf = new Miniflare({
     cf: false,
     compatibilityDate: "2026-06-01", kvNamespaces: ["MASTERCORE_WA_KV"],
@@ -69,8 +74,16 @@ async function setup(t, overrides = {}) {
       } else if (pathname.endsWith("/search")) return Response.json({ total: mock.total, results: [{ id: "123" }] });
       else if (pathname.endsWith("/123")) {
         if (req.method === "PATCH") Object.assign(mock.properties, body.properties);
+        else {
+          const fields = new URL(req.url).searchParams.get("properties").split(",");
+          for (const field of ["ac_etapa_conversa", "ac_optout_whatsapp", "ac_resultado_call"])
+            assert.ok(fields.includes(field), field);
+        }
         return Response.json({ id: "123", properties: mock.properties });
-      } else if (pathname.endsWith("/notes")) notes.push(body);
+      } else if (pathname.endsWith("/notes")) {
+        notes.push(body);
+        if (mock.optOutAfterNote) mock.properties.ac_optout_whatsapp = "true";
+      }
       else if (!pathname.endsWith("/details")) return new Response(null, { status: 500 });
       return Response.json({ portalId: mock.portalId });
     }
@@ -102,6 +115,7 @@ test("confirmação, lembrete, briefing, presença, relatório e Nota associada"
   mock.price = "0.25";
   await tick(-120);
   await tick(-65);
+  ficha(mock, "call_agendada", "pendente");
   assert.equal(sends.length, 1);
   assert.deepEqual(sends[0].template.components[0].parameters.map(p => p.text),
     ["Teste", "04/01/2027", "9h30", event().hangoutLink]);
@@ -122,6 +136,7 @@ test("confirmação, lembrete, briefing, presença, relatório e Nota associada"
   await tick(20);
   assert.equal(notes.length, 2);
   assert.match(notes[1].properties.hs_note_body, /compareceu/);
+  ficha(mock, "compareceu", "compareceu");
   const data = await report();
   assert.equal(data.agendamentos, 1);
   assert.equal(data.comparecimentos, 1);
@@ -134,6 +149,7 @@ test("remarcação e cancelamento mínimo invalidam pendências", async t => {
   await tick(-120);
   mock.items = [event(start + 180 * minute)];
   await tick(-90);
+  ficha(mock, "call_agendada", "remarcada");
   await tick(-60);
   mock.items = [{ id: "abc123", status: "cancelled" }];
   await tick(-30);
@@ -143,6 +159,7 @@ test("remarcação e cancelamento mínimo invalidam pendências", async t => {
   assert.equal(notes.length, 3);
   assert.match(notes[1].properties.hs_note_body, /remarcacao/);
   assert.match(notes[2].properties.hs_note_body, /cancelamento/);
+  ficha(mock, "call_agendada", "cancelada");
   assert.ok(!alerts.some(a => a.tipo === "briefing"));
 });
 
@@ -161,11 +178,13 @@ test("sem Meet, confirmação agrupada, faltou explícito uma vez e resgate", as
   assert.equal((await presence("faltou", 20)).status, 202);
   await tick(25);
   await tick(30);
+  ficha(mock, "no_show", "no_show");
   assert.equal(sends.length, 2);
   assert.equal(sends[1].template.name, "agentcore_call_noshow_v1");
   assert.deepEqual(sends[1].template.components[0].parameters.map(p => p.text), ["Teste", "9h30"]);
   mock.items = [event(start + 180 * minute)];
   await tick(35);
+  ficha(mock, "resgatado", "resgatada");
   assert.ok(notes.some(n => n.properties.hs_note_body.includes("resgate")));
   assert.equal((await report()).resgates, 1);
   assert.equal((await report()).custo_por_conversa_agendada, null);
@@ -264,4 +283,48 @@ test("jornada v1A alimenta briefing, métricas e opt-out do circuito", async t =
   assert.equal(brief.historico[1].duvida, true);
   const stats = await report();
   assert.deepEqual([stats.diagnosticos, stats.respostas, stats.opt_outs], [1, 1, 1]);
+});
+
+for (const field of ["ac_optout_whatsapp", "ac_etapa_conversa"]) {
+  test(field + " bloqueia confirmação e preserva a saída na Ficha Viva", async t => {
+    const { mock, tick, sends, notes } = await setup(t);
+    mock.properties[field] = field === "ac_optout_whatsapp" ? "true" : "opt_out";
+    await tick(-120);
+    assert.equal(sends.length, 0);
+    assert.equal(notes.length, 1);
+    ficha(mock, field === "ac_etapa_conversa" ? "opt_out" : null, "pendente");
+    assert.equal(mock.properties.ac_optout_whatsapp, field === "ac_optout_whatsapp" ? "true" : null);
+  });
+}
+
+test("opt-out após confirmação impede lembrete e no-show mesmo com falta explícita", async t => {
+  const { mock, tick, sends, presence, notes } = await setup(t);
+  await tick(-120);
+  assert.equal(sends.length, 1);
+  mock.properties.ac_optout_whatsapp = "true";
+  await tick(-60);
+  assert.equal(sends.length, 1);
+  assert.equal((await presence("faltou", 20)).status, 202);
+  await tick(25);
+  assert.equal(sends.length, 1);
+  assert.equal(notes.length, 2);
+  ficha(mock, "call_agendada", "no_show");
+  assert.equal(mock.properties.ac_optout_whatsapp, "true");
+});
+
+test("remarcação reconhece no_show já registrado no CRM", async t => {
+  const { mock, tick } = await setup(t);
+  await tick(-120);
+  mock.properties.ac_etapa_conversa = "no_show";
+  mock.items = [event(start + 180 * minute)];
+  await tick(20);
+  ficha(mock, "resgatado", "resgatada");
+});
+
+test("revalida o WhatsApp entre a Nota e o envio de confirmação", async t => {
+  const { mock, tick, sends, notes } = await setup(t);
+  mock.optOutAfterNote = true;
+  await tick(-120);
+  assert.equal(notes.length, 1);
+  assert.equal(sends.length, 0);
 });
