@@ -22,7 +22,7 @@ async function api(url, headers, body, method = "POST") {
     method, redirect: "manual", headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body), signal: AbortSignal.timeout(4000)
   });
-  if (!response.ok) throw new Error("Falha externa");
+  if (!response.ok) throw Object.assign(new Error("Falha externa"), { status: response.status });
   return response;
 }
 
@@ -120,9 +120,12 @@ async function trigger(env, data) {
   const journey = { brand, journey_id, to, contact_id, diagnostic };
   const contact = await sendableContact(env, journey);
   if (!contact) return ok();
-  const properties = ficha("diagnostico_recebido", data);
-  properties.ac_dor_principal ??= data.gargalo.trim();
-  await contact.hub(contact.path, { properties }, "PATCH");
+  await updateContact(kv, key, contact, async (_, message, blocked, written) => {
+    if (written || blocked || await paused(kv, brand, to)) return {};
+    const properties = ficha("diagnostico_recebido", data);
+    properties.ac_dor_principal ??= data.gargalo.trim();
+    return properties;
+  });
   // Revalida o contato após gravar o diagnóstico e antes da reserva.
   if (!await send(env, journey, { type: "template", template }, { reserve: async () => {
     await kv.put(key, JSON.stringify(journey));
@@ -152,14 +155,15 @@ async function readContact(env, number, contact) {
   if (!/^\d{1,30}$/.test(contact)) throw new Error("Contato inválido");
   const path = contacts + "/" + contact;
   async function read() {
-    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp", undefined, "GET")).json();
+    const result = await (await hub(path + "?properties=email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message,ac_etapa_conversa", undefined, "GET")).json();
     const props = result.properties;
     if (String(result.id) !== contact || !props || !Object.hasOwn(props, "message") ||
+        !Object.hasOwn(props, "ac_etapa_conversa") || typeof (props.ac_etapa_conversa ?? "") !== "string" ||
         typeof (props.message ?? "") !== "string" ||
         ![true, false, "true", "false", null].includes(props.hs_email_optout) ||
         ![true, false, "true", "false", null].includes(props.ac_optout_whatsapp))
       throw new Error("Leitura incompleta");
-    return { email: props.email, message: props.message ?? "", waOptedOut: String(props.ac_optout_whatsapp) === "true",
+    return { history: result.propertiesWithHistory, props, email: props.email, message: props.message ?? "", waOptedOut: String(props.ac_optout_whatsapp) === "true" || props.ac_etapa_conversa === "opt_out",
       optedOut: String(props.hs_email_optout) === "true" };
   }
   return { hub, path, contact, read, ...await read() };
@@ -211,32 +215,115 @@ function exchange(brand, journey, event_id, reason, text = "", reply) {
   };
 }
 
+// Um GET simples não revela o PARAR que o próprio PATCH acabou de cobrir.
+function versions(snapshot, field, since) {
+  const rows = snapshot.history?.[field];
+  if (!Array.isArray(rows) || rows.some(v => typeof v?.value !== "string" || !Number.isFinite(Date.parse(v.timestamp))))
+    throw new Error("Histórico inválido");
+  const sorted = [...rows].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  if ((sorted[0]?.value ?? "") !== (snapshot.props[field] ?? ""))
+    throw new Error("Histórico desatualizado");
+  if (since === undefined) return sorted[0]?.timestamp ?? null;
+  const end = since === null ? sorted.length : sorted.findLastIndex(v => v.timestamp === since) + 1;
+  if (since !== null && !end) throw new Error("Histórico incompleto");
+  return sorted.slice(0, end).reverse().map(v => v.value);
+}
+
+function reconcileMessage(current, values) {
+  const lines = current ? current.split("\n") : [];
+  for (const value of values) {
+    if (!value) continue;
+    const remaining = new Map();
+    for (const line of lines) remaining.set(line, (remaining.get(line) || 0) + 1);
+    for (const line of value.split("\n")) {
+      if (remaining.get(line)) remaining.set(line, remaining.get(line) - 1);
+      else lines.push(line);
+    }
+  }
+  return lines.join("\n");
+}
+
+async function updateContact(kv, key, initial, build) {
+  const { hub, path, read } = initial;
+  const pending = key + ":history:" + initial.contact;
+  // Guarda só os timestamps para retomar uma verificação interrompida sem copiar PII.
+  const saved = await kv.get(pending, "json");
+  const anchor = saved ?? {
+    message: versions(initial, "message"), stage: versions(initial, "ac_etapa_conversa")
+  };
+  let current = initial;
+  let stopped = false;
+  let written = false;
+  const evidence = new Set();
+  for (let attempt = 0; ; attempt++) {
+    for (const value of versions(current, "message", anchor.message)) evidence.add(value);
+    const stages = versions(current, "ac_etapa_conversa", anchor.stage);
+    const message = reconcileMessage(current.message, evidence);
+    const restore = stages.includes("opt_out") && current.props.ac_etapa_conversa !== "opt_out";
+    stopped ||= current.optedOut || current.waOptedOut || restore || message.includes("[opt_out_wa_email:");
+    const properties = await build(current, message, stopped, written);
+    if (restore) properties.ac_etapa_conversa = "opt_out";
+    if (message !== current.message) properties.message ??= message;
+    if (!Object.keys(properties).length) {
+      if (saved) await kv.delete(pending);
+      return current;
+    }
+    if (attempt === 3) {
+      await kv.put(pending, JSON.stringify(anchor));
+      throw new Error("Conciliação pendente");
+    }
+    try {
+      await hub(path, { properties }, "PATCH");
+      written = true;
+    } catch (error) {
+      if (error.status !== 429 && !(error.status >= 500)) throw error;
+    }
+    try {
+      current = await read();
+      versions(current, "message", anchor.message);
+      versions(current, "ac_etapa_conversa", anchor.stage);
+    } catch (error) {
+      await kv.put(pending, JSON.stringify(anchor));
+      throw error;
+    }
+  }
+}
+
 async function record(env, number, summary, key, text) {
   const kv = env.MASTERCORE_WA_KV;
-  const { hub, path, contact, read, message, email, optedOut, waOptedOut } =
-    await readContact(env, number, summary.contact_id);
+  const initial = await readContact(env, number, summary.contact_id);
+  const { hub, path, contact, read } = initial;
   const id = summary.event_id;
   const marker = summary.opt_out ? "[opt_out_wa_email:" + summary.at + ":" + id + "]" : "";
   const line = "[wa:" + summary.brand + ":" + id + "] ";
   const json = JSON.stringify(summary);
-  const additions = [];
-  if (marker && !message.split("\n").some(row => row.startsWith("[opt_out_wa_email:") && row.endsWith(":" + id + "]")))
-    additions.push(marker);
-  if (!message.split("\n").some(row => row.startsWith(line))) additions.push(line + json);
-  if (additions.length) {
-    const properties = { message: (message ? message + "\n" : "") + additions.join("\n") };
+  async function build(current, message, stopped) {
+    const additions = [];
+    if (marker && !message.split("\n").some(row => row.startsWith("[opt_out_wa_email:") && row.endsWith(":" + id + "]")))
+      additions.push(marker);
+    if (!message.split("\n").some(row => row.startsWith(line))) additions.push(line + json);
+    const properties = {};
+    if (additions.length) properties.message = (message ? message + "\n" : "") + additions.join("\n");
     if (summary.brand === "agentcore") {
       if (summary.opt_out) {
-        properties.ac_optout_whatsapp = "true";
-        properties.ac_etapa_conversa = "opt_out";
-      } else if (!waOptedOut && !message.includes("[opt_out_wa_email:") && !await kv.get("stop:" + number)) {
+        if (additions.length || String(current.props.ac_optout_whatsapp) !== "true") properties.ac_optout_whatsapp = "true";
+        if (current.props.ac_etapa_conversa !== "opt_out") properties.ac_etapa_conversa = "opt_out";
+      } else if (additions.length && !stopped && !await kv.get("stop:" + number)) {
         if (summary.reason === "template_enviado") properties.ac_etapa_conversa = "template_enviado";
         else Object.assign(properties, turnProperties(summary, text));
       }
     }
-    await hub(path, { properties }, "PATCH");
+    return properties;
   }
 
+  let verified;
+  try {
+    verified = await updateContact(kv, key, initial, build);
+  } catch (error) {
+    await ensureNote();
+    throw error;
+  }
+  const { email, optedOut } = verified;
   if (summary.opt_out) {
     if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error("Sem e-mail");
     if (!optedOut) {
@@ -248,17 +335,23 @@ async function record(env, number, summary, key, text) {
       if (!(await read()).optedOut) throw new Error("Opt-out pendente");
     }
   }
-  // Se a resposta do POST se perdeu, procure a nota antes de repetir a escrita.
-  const attempt = key + ":note:" + contact;
-  if (await kv.get(attempt)) {
-    if (await hasNote(hub, path, line)) return;
-  } else {
-    await kv.put(attempt, "1");
+  await ensureNote();
+
+  async function ensureNote() {
+    // Se a resposta do POST se perdeu, procure a nota antes de repetir a escrita.
+    const attempt = key + ":note:" + contact;
+    if (await kv.get(attempt)) {
+      if (await kv.get(attempt + ":done")) return;
+      if (await hasNote(hub, path, line)) return;
+    } else {
+      await kv.put(attempt, "1");
+    }
+    await hub("/crm/v3/objects/notes", {
+      properties: { hs_timestamp: summary.at, hs_note_body: line + json },
+      associations: [{ to: { id: contact }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }]
+    });
+    if (!verified) await kv.put(attempt + ":done", "1");
   }
-  await hub("/crm/v3/objects/notes", {
-    properties: { hs_timestamp: summary.at, hs_note_body: line + json },
-    associations: [{ to: { id: contact }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }]
-  });
 }
 
 async function hasNote(hub, path, line) {
