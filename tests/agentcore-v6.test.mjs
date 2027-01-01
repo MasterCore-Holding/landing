@@ -248,7 +248,11 @@ test('Símbolo e âmbar da AgentCore seguem a marca usada na MasterCore e as cen
   const symbol = 'M2 41 20 7h8L10 41zm14 0L30 15l16 26H35l-6-11-6 11z';
   assert.ok(read('index.html').includes(symbol) && page.includes(symbol));
   const amber = read('assets/mastercore-v3/site.css').match(/--agent:\s*(#[a-f0-9]{6})/i)[1];
-  assert.ok(page.includes('--amber:'+amber));
+  assert.ok(read('agentcore/base.css').includes('--amber:'+amber));
+  for (const html of [page,read('agentcore/atendimento/index.html')]) {
+    assert.ok(html.includes(symbol));
+    assert.ok(html.includes('<link rel="stylesheet" href="/agentcore/base.css">'));
+  }
   for (const name of ['empresa.webp', 'luz.webp', 'peca-1.webp', 'peca-3.webp', 'peca-video.webp', 'compartilhar.jpg']) {
     assert.ok(page.includes('cenas/'+name));
     assert.ok(existsSync(new URL('agentcore/cenas/'+name, root)));
@@ -287,7 +291,11 @@ test('As sete salas são independentes, cada uma com duas decisões e duas entre
   assert.match(page,/source\.focus/);
   assert.match(page,/tour\.addEventListener\('cancel'/);
   assert.match(page,/Simulação · Dados fictícios/);
-  assert.doesNotMatch(page,/setInterval\(|setTimeout\(/);
+  const flow = page.split('function request(card, button) {')[1].split('function decide(')[0];
+  assert.equal(matches(flow,/(setTimeout)\(/g).length,3);
+  assert.doesNotMatch(page.replace(flow,''),/setInterval\(|setTimeout\(/);
+  assert.doesNotMatch(flow,/setInterval\(/);
+  assert.match(page,/function returnCard\(\) \{\s*clearTimeout\(timer\)/);
 });
 
 test('A estimativa mostra só a carga atual e não tem transporte de dados', () => {
@@ -582,4 +590,66 @@ test('AgentCore ignora origem interna e registra apenas o domínio externo na pr
   memory.set('ac_inbound_attribution','ref=legado');
   visit('');
   assert.equal(memory.get('mc_inbound_attribution'),'ref=legado');
+});
+
+test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () => {
+  const script = code(page);
+  const flow = script.slice(script.indexOf('const scripts ='),script.indexOf('function decide('));
+  for (const room of matches(page,/data-room="([^"]+)"/g)) {
+    for (const choice of ['0','1']) {
+      for (const approve of [false,true]) {
+        const lines = [], tasks = [], results = [];
+        const approval = {hidden:true,scrollIntoView(){}};
+        const log = {append:line=>lines.push(line),focus(){},scrollIntoView(){}};
+        const card = {dataset:{room},querySelector:()=>({focus(){}})};
+        const request = runInNewContext(flow+'\nrequest',{
+          find:()=>({querySelector:s=>s==='.choices'?approval:log}),
+          document:{createElement:()=>({})},
+          setTimeout:fn=>tasks.push(fn),
+          decide:(target,index)=>results.push([target,index])
+        });
+        request(card,{dataset:{choice},textContent:'Ação'});
+        assert.equal(lines.at(-1).textContent,'Digitando…');
+        tasks.shift()();
+        assert.doesNotMatch(lines.at(-1).textContent,/Digitando/);
+        tasks.shift()();
+        assert.match(lines.at(-1).textContent,/^✓/);
+        assert.equal(approval.hidden,true);
+        tasks.shift()();
+        assert.match(lines.at(-1).textContent,/aprovação/);
+        assert.equal(approval.hidden,false);
+        assert.equal(results.length,0);
+        const click = {target:{tagName:'BUTTON',hasAttribute:()=>approve}};
+        approval.onclick(click);
+        approval.onclick(click);
+        assert.deepEqual(results,approve?[[card,choice]]:[]);
+        if(!approve) assert.match(lines.at(-1).textContent,/Recusado/);
+      }
+    }
+  }
+});
+
+test('WhatsApp local por setor exige horário e confirmação e oferece atendimento humano', () => {
+  const script = code(read('agentcore/atendimento/index.html'));
+  new Script(script);
+  assert.doesNotMatch(script,/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|WebSocket/);
+  const {sectors,respond} = runInNewContext(script.split('const get =')[0]+'\n({sectors,respond})');
+  assert.equal(sectors.length,4);
+  for (const sector of sectors) {
+    const ask = (message,slot)=>respond(sector,message,slot);
+    assert.equal(ask('Qual o preço da consulta?').reply,sector.info);
+    assert.ok(!ask('Confirmar').end);
+    const options = ask('Quais os horários disponíveis?').options;
+    for (const label of options.slice(0,2)) {
+      const slot = ask(label);
+      assert.equal(slot.pending,label);
+      assert.ok(!slot.end);
+      assert.ok(!ask('Cancelar',label).pending);
+      const confirmed = ask('Confirmar',label);
+      assert.ok(confirmed.end && confirmed.reply.includes(label) && confirmed.reply.includes(sector.service));
+      const handoff = ask('Quero falar com uma pessoa',label);
+      assert.ok(handoff.end && handoff.reply.includes(label));
+      assert.match(handoff.reply,/transferido/);
+    }
+  }
 });
