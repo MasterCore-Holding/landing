@@ -1,4 +1,17 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const publicFiles=['agentcore/base.css'];
+for(const dir of ['radarcore','radar-qualificacao']){
+  for(const file of fs.readdirSync(path.join(root,dir),{recursive:true})){
+    if(/\.(?:html?|css|[cm]?js|svg|json|txt)$/i.test(file)) publicFiles.push(path.join(dir,file));
+  }
+}
+for(const page of ['radarcore/index.html','radarcore/real/index.html','radar-qualificacao/index.html']) assert.ok(publicFiles.includes(page),page);
+for(const file of publicFiles){
+  assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/dais|48h|veredito/i,file);
+}
+console.log('PASS: linguagem pública do RadarCore e da qualificação.');
 const html=fs.readFileSync(process.env.RADARCORE_HTML||__dirname+'/../../radarcore/real/index.html','utf8');
 const code=Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi), m=>m[1])
  .find(s=>!s.includes('dataLayer') && s.includes('function onCred('));

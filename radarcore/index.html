@@ -40,31 +40,32 @@
         <label><input type="radio" name="modo" checked>Tech</label>
         <label><input type="radio" name="modo" id="externo">Vektor</label>
       </div>
-      <div class="dial">
-    <svg class="scope" viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor">
-      <defs>
-        <path id="ticks" d="M200 10v12 M200 378v12 M10 200h12 M378 200h12"/>
-        <g id="sector"><use href="#ticks"/><use href="#ticks" transform="rotate(6 200 200)"/><use href="#ticks" transform="rotate(12 200 200)"/></g>
-      </defs>
-      <g opacity=".42">
-        <circle cx="200" cy="200" r="184" stroke-dasharray="1 5"/>
-        <circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="76"/>
-        <path d="M0 200h400M200 0v400M70 70l260 260M70 330 330 70" stroke-dasharray="3 5"/>
-        <use href="#sector"/><use href="#sector" transform="rotate(18 200 200)"/>
-        <use href="#sector" transform="rotate(36 200 200)"/><use href="#sector" transform="rotate(54 200 200)"/>
-        <use href="#sector" transform="rotate(72 200 200)"/>
-      </g>
-      <g class="inside">
-        <path d="M260 152h62l28-28M134 246H78l-25 25"/>
-        <circle cx="260" cy="152" r="9"/><circle cx="134" cy="246" r="9"/>
-        <circle cx="260" cy="152" r="3" fill="currentColor"/><circle cx="134" cy="246" r="3" fill="currentColor"/>
-      </g>
-      <g class="outside">
-        <circle cx="88" cy="110" r="8"/><circle cx="350" cy="240" r="8"/><circle cx="166" cy="338" r="8"/>
-        <path d="M88 110 350 240 166 338Z" stroke-dasharray="3 6"/>
-      </g>
-      <circle cx="200" cy="200" r="5" fill="currentColor"/>
-    </svg>
+      <div class="scene" aria-hidden="true">
+        <div class="stack">
+          <div class="glass base"></div>
+          <div class="glass core"></div>
+          <div class="glass lens"></div>
+          <div class="glass dial">
+            <svg class="scope" viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor">
+              <defs>
+                <path id="ticks" d="M200 10v12 M200 378v12 M10 200h12 M378 200h12"/>
+                <g id="sector"><use href="#ticks"/><use href="#ticks" transform="rotate(6 200 200)"/><use href="#ticks" transform="rotate(12 200 200)"/></g>
+              </defs>
+              <g opacity=".42">
+                <circle cx="200" cy="200" r="184" stroke-dasharray="1 5"/>
+                <circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="76"/>
+                <path d="M0 200h400M200 0v400M70 70l260 260M70 330 330 70" stroke-dasharray="3 5"/>
+                <use href="#sector"/><use href="#sector" transform="rotate(18 200 200)"/>
+                <use href="#sector" transform="rotate(36 200 200)"/><use href="#sector" transform="rotate(54 200 200)"/>
+                <use href="#sector" transform="rotate(72 200 200)"/>
+              </g>
+              <circle cx="200" cy="200" r="5" fill="currentColor"/>
+            </svg>
+            <i class="beam"></i>
+            <i class="echo inside"></i><i class="echo inside"></i>
+            <i class="echo outside"></i><i class="echo outside"></i><i class="echo outside"></i>
+          </div>
+        </div>
       </div>
       <a class="signal inside" href="#tech"><small>Tech · Corte de ganho</small><strong>≥ 20%</strong> sem regressão ↘</a>
       <a class="signal outside" href="#vektor"><small>Vektor · 3 frentes</small><strong>≥ 70</strong> no VektorScore ↘</a>
@@ -93,8 +94,19 @@
     <aside>
       <small>Frente 3 · Kill Gate de 30s</small>
       <p>Exigimos pelo menos 14 dias úteis até o prazo final, retorno que compense o esforço e elegibilidade com o CNPJ e o estágio de hoje.</p>
-      <p>Excluímos exigências de ICT, universidade, consórcio ou sede inviável. Zero participação da DAIS.</p>
+      <p>Excluímos exigências de ICT, universidade, consórcio ou sede inviável.</p>
     </aside>
+  </section>
+  <section id="pepticore">
+    <small>Em operação / PeptiCore</small>
+    <h2>Da pesquisa à <em>curadoria educacional</em></h2>
+    <p>Na PeptiCore, o RadarCore monitora continuamente a literatura científica internacional sobre peptídeos e as atualizações de órgãos reguladores como a ANVISA.</p>
+    <aside>
+      <small>O que muda na prática</small>
+      <p>Um novo estudo ou uma mudança regulatória sinaliza quais conteúdos precisam de revisão. A curadoria usa evidências verificadas e distingue resultados de pesquisa de autorizações regulatórias.</p>
+      <p>O conteúdo é exclusivamente educativo, sem venda, indicação de doses ou promessa de resultado clínico.</p>
+    </aside>
+    <p>O RadarCore também atende AgentCore, EngineCore e as novas ventures do studio.</p>
   </section>
   <section id="entrega">
     <div>
