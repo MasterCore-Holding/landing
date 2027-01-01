@@ -1,0 +1,25 @@
+name = "agentcore-whatsapp-agent"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[[kv_namespaces]]
+binding = "MASTERCORE_WA_KV"
+id = "<namespace-exclusivo-waba-mastercore>"
+
+[vars]
+WA_LIVE_SENDING_ENABLED = "off"
+AGENTCORE_WA_ENABLED = "off"
+ENGINECORE_WA_ENABLED = "off"
+MASTERCORE_WA_ENABLED = "off"
+AGENTCORE_META_TEMPLATE_NAME = "agentcore_diagnostico_followup_v1"
+AGENTCORE_META_TEMPLATE_LANG = "pt_BR"
+AGENTCORE_BOOKING_URL = ""
+LLM_MODEL = ""
+JARVIS_WEBHOOK_URL = ""
+ESCALATION_EMAIL_TO = "contato@mastercore.app"
+
+# Secrets exclusivos deste Worker, sem valores no arquivo:
+# YCLOUD_API_KEY_MASTERCORE, YCLOUD_WEBHOOK_SECRET_MASTERCORE, YCLOUD_FROM_NUMBER_MASTERCORE (E.164)
+# LLM_API_KEY, HUBSPOT_TOKEN_MASTERCORE, BREVO_API_KEY_MASTERCORE
+# JARVIS_WEBHOOK_SECRET, WA_INTERNAL_TRIGGER_SECRET
+# TEST_ALLOWLIST = "" (secret CSV E.164, fora de [vars])
