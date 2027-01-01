@@ -89,6 +89,24 @@
       }
     },
     {
+      "@type": "BreadcrumbList",
+      "@id": "https://mastercore.app/agentcore/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "MasterCore",
+          "item": "https://mastercore.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "AgentCore",
+          "item": "https://mastercore.app/agentcore/"
+        }
+      ]
+    },
+    {
       "@type": "FAQPage",
       "@id": "https://mastercore.app/agentcore/#faq",
       "url": "https://mastercore.app/agentcore/#faq",
@@ -749,6 +767,22 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 .stage .decision h4{display:none}
 .stage .resolution{margin-top:1rem}
 </style>
+<script>
+  const liveDiagnosticOrigin = 'https://mastercore.app';
+  const liveDiagnosticVisit = location.origin === liveDiagnosticOrigin;
+  const testVisit = [...new URLSearchParams(location.search)].some(([key, value]) =>
+    key === 'ref' && /^(?:qa-|ac10-)/i.test(value));
+
+  function gtag() { if (liveDiagnosticVisit && !testVisit) (window.dataLayer ||= []).push(arguments); }
+  if (liveDiagnosticVisit && !testVisit) {
+    const analytics = document.createElement('script');
+    analytics.async = true;
+    analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q';
+    document.head.append(analytics);
+    gtag('js',new Date());
+    gtag('config','G-V3GXE7T33Q');
+  }
+</script>
 </head>
 <body>
 <a class="skip" href="#principal">Pular para o conteúdo</a>

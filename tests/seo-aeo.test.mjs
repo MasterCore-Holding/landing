@@ -226,3 +226,69 @@ test('Onda 1 tem entradas contextuais, CTAs e destinos HTTP 200 para Googlebot',
     assert.match(await response.text(), /<title>.+<\/title>/i, target);
   }
 });
+
+const agency = origin + '/agentcore/';
+for (const [path, label] of [['', null], ['voz/', 'AgentCore Voz'], ['diagnostico/', 'Diagnóstico']]) {
+  const route = 'agentcore/' + path;
+  const url = agency + path;
+  const head = page(route).split('</head>')[0];
+  const title = head.match(/<title>(.*?)<\/title>/)[1];
+  const description = meta(head, 'description');
+
+  test('Robots, Open Graph e Twitter em /' + route, () => {
+    const image = agency + 'cenas/compartilhar.jpg';
+    const expected = {
+      robots: 'index, follow',
+      'og:type': 'website', 'og:locale': 'pt_BR', 'og:url': url,
+      'og:site_name': path === 'voz/' ? 'AgentCore · MasterCore' : 'AgentCore',
+      'og:title': title, 'og:description': description, 'og:image': image,
+      'og:image:width': '1200', 'og:image:height': '630',
+      'twitter:card': 'summary_large_image', 'twitter:title': title,
+      'twitter:description': description, 'twitter:image': image,
+    };
+    for (const [key, value] of Object.entries(expected)) assert.equal(meta(head, key), value, key);
+  });
+
+  test('WebPage, organização e breadcrumbs em /' + route, () => {
+    const schema = JSON.parse(head.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.equal(schema['@context'], 'https://schema.org');
+    const node = type => {
+      const found = schema['@graph'].filter(item => item['@type'] === type);
+      assert.equal(found.length, 1, type);
+      return found[0];
+    };
+    const web = node('WebPage');
+    assert.equal(web.url, url);
+    assert.equal(web.name, title);
+    assert.equal(web.description, description);
+    assert.equal(web.inLanguage, 'pt-BR');
+    if (path) {
+      assert.equal(web['@id'], url + '#webpage');
+      assert.deepEqual(web.publisher, { '@id': agency + '#agencia' });
+      assert.deepEqual(web.isPartOf, { '@type': 'WebSite', name: 'MasterCore', url: origin + '/' });
+      assert.equal(web.datePublished, '2027-01-01');
+    }
+    if (path || 'dateModified' in web) assert.equal(web.dateModified, '2027-01-01');
+    if (path === 'voz/') {
+      assert.equal(node('Service')['@id'], url + '#servico');
+      assert.deepEqual(web.about, { '@id': node('Service')['@id'] });
+      assert.deepEqual(node('Organization').sameAs, officialProfiles.AgentCore);
+      assert.equal(node('Organization')['@id'], web.publisher['@id']);
+    }
+    const trail = node('BreadcrumbList');
+    if (!path) assert.equal(trail['@id'], url + '#breadcrumb');
+    const steps = [['MasterCore', origin + '/'], ['AgentCore', agency]];
+    if (label) steps.push([label, url]);
+    assert.deepEqual(trail.itemListElement, steps.map(([name, item], i) =>
+      ({ '@type': 'ListItem', position: i + 1, name, item })));
+  });
+}
+
+test('Sitemap atualiza as três páginas da AgentCore', () => {
+  const entries = read('sitemap.xml').match(/<url>.*?<\/url>/gs);
+  for (const path of ['', 'voz/', 'diagnostico/']) {
+    const found = entries.filter(entry => entry.includes('<loc>' + agency + path + '</loc>'));
+    assert.equal(found.length, 1, path);
+    assert.deepEqual(found[0].match(/<lastmod>.*?<\/lastmod>/g), ['<lastmod>2027-01-01</lastmod>']);
+  }
+});
