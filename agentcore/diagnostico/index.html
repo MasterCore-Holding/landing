@@ -411,16 +411,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
   let acknowledgedContact = '';
   // Only consent timestamps, random IDs and salted fingerprints live in the tab. Never cache form fields.
   const tabMemory = new Map();
-  function remember(key, create) {
+  function rememberValue(key, value) {
+    const name = 'ac-diagnostic-v1:' + key;
+    tabMemory.set(name, value);
+    try { sessionStorage.setItem(name, value); } catch { /* in-memory fallback */ }
+  }
+  function remembered(key) {
     const name = 'ac-diagnostic-v1:' + key;
     if (tabMemory.has(name)) return tabMemory.get(name);
     let value;
     try { value = sessionStorage.getItem(name); } catch { /* storage disabled */ }
-    if (!value) {
-      value = create();
-      try { sessionStorage.setItem(name, value); } catch { /* in-memory fallback */ }
-    }
-    tabMemory.set(name, value);
+    if (value) tabMemory.set(name, value);
+    return value;
+  }
+  function remember(key, create) {
+    const previous = remembered(key);
+    if (previous) return previous;
+    const value = create();
+    rememberValue(key, value);
     return value;
   }
 
@@ -441,6 +449,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
     const aceite_lgpd_em = remember('aceite:' + journey_id, () => new Date().toISOString());
     const data = { ...payload, test_mode, journey_id, aceite_lgpd_em, receipt_version: 1 };
     const event_id = await keyFor(JSON.stringify(data));
+    // Reuse the journey key. An event ID means awaiting delivery, "1" means counted.
+    const conversionKey = 'conversion:' + journey_id;
+    const eligible = !test_mode && payload.status === 'completo';
+    const previous = eligible && remembered(conversionKey);
+    if (eligible && previous !== '1' && previous !== event_id)
+      rememberValue(conversionKey, event_id);
     const response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'error',
@@ -455,13 +469,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
       proof.status === payload.status;
     if (response.status === 200 && matches && proof.ok === true && proof.state === 'confirmed' &&
         typeof proof.receipt_id === 'string' && proof.receipt_id.trim()) {
-      if (!test_mode && proof.conversion === true && payload.status === 'completo') {
-        let first = false;
-        remember('conversion:' + journey_id, () => { first = true; return '1'; });
-        if (first) {
-          try { gtag('event', 'generate_lead', { origem: 'agentcore-diagnostico' }); }
-          catch { /* An analytics failure must not trigger a new submission. */ }
-        }
+      const recovery = previous === event_id && proof.conversion_recovery === event_id;
+      if (eligible && remembered(conversionKey) === event_id && (proof.conversion === true || recovery)) {
+        rememberValue(conversionKey, '1');
+        try { gtag('event', 'generate_lead', { origem: 'agentcore-diagnostico' }); }
+        catch { /* An analytics failure must not trigger a new submission. */ }
       }
       return 'confirmed';
     }

@@ -66,19 +66,29 @@ const backoff = () => new Promise(resolve => setTimeout(resolve, 200));
 const notes = "/crm/v3/objects/notes";
 const pending = { reconciliation_required: true };
 
-async function ensureNote(token, id, p, marker) {
+async function fingerprint(p) {
   // Sort every object, preserving array order and nested answers in the revision.
   const canonical = JSON.stringify(p, (_, value) =>
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
-  const revision = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Only retry against the exact contact snapshot that preceded the Note.
+function snapshot(record) {
+  return fingerprint([record.id, record.updatedAt, record.properties]);
+}
+
+async function ensureNote(token, id, p, marker, revision, baseline) {
   const key = typeof p.event_id === "string" && eventKey.test(p.event_id)
     ? p.event_id : marker || revision;
   const tag = `[captacao:${key}]`;
   const journey = p.receipt_version === 1 ? `[jornada:${p.journey_id}]` : "";
   const body = [tag, p.origem, p.status, journey, `[revisao:${revision}]`, marker].filter(Boolean).join(" ");
+  const expected = baseline ? body + " [base:" + baseline + "]" : body;
   let replayed = false;
+  let sameSnapshot = true;
   // Read direct associations instead of relying on the CRM search index.
   let after = "";
   do {
@@ -98,21 +108,26 @@ async function ensureNote(token, id, p, marker) {
         if (typeof value !== "string") return false;
         if (!value.includes(tag)) continue;
         // An old or conflicting receipt on ANY page makes the event ambiguous.
-        if (value !== body) return false;
+        if (replayed) return false;
+        if (value !== expected) {
+          if (!baseline || !value.startsWith(body + " ") ||
+              !/^\[base:(?:created|[a-f0-9]{64})\]$/.test(value.slice(body.length + 1))) return false;
+          sameSnapshot = false;
+        }
         replayed = true;
       }
     }
     after = paging?.next ? "&after=" + encodeURIComponent(paging.next.after) : "";
   } while (after);
 
-  if (replayed) return { replayed: true };
+  if (replayed) return { replayed: true, sameSnapshot };
 
   // Never replay a POST with an ambiguous outcome.
   const response = await hubspot(token, notes, "POST", {
-    properties: { hs_timestamp: new Date().toISOString(), hs_note_body: body },
+    properties: { hs_timestamp: new Date().toISOString(), hs_note_body: expected },
     associations: [{ to: { id }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }],
   });
-  return response.status === 201 && objectId(await response.json(), "") && { replayed: false };
+  return response.status === 201 && objectId(await response.json(), "") && { replayed: false, sameSnapshot };
 }
 
 function optedOut(fields) {
@@ -154,7 +169,10 @@ function mergeMessage(current, evidence) {
 async function saveContact(token, email, p) {
   const marker = p.origem === "agentcore-diagnostico" && p.aceite_lgpd_em
     ? `[lgpd_aceite_agentcore_wa_email:${p.aceite_lgpd_em}]` : "";
-  const fields = "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa&propertiesWithHistory=message";
+  const revision = await fingerprint(p);
+  const applied = p.receipt_version === 1 && p.status === "completo" ? `[completo:${revision}]` : "";
+  const fields = "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa" +
+    (applied ? ",firstname,lastname,phone,company" : "") + "&propertiesWithHistory=message";
   const lookup = () => hubspot(token, contacts + "/" + encodeURIComponent(email) + "?idProperty=email&properties=" + fields);
   let found = await lookup();
   const properties = { email };
@@ -165,14 +183,19 @@ async function saveContact(token, email, p) {
   if (clean(p.whatsapp)) properties.phone = clean(p.whatsapp);
   if (clean(p.empresa)) properties.company = clean(p.empresa);
 
+  const matches = fields => Object.entries(properties).every(([key, value]) => fields?.[key] === value);
   if (found.status === 404) {
+    const message = [marker, applied].filter(Boolean).join("\n");
     const creation = await hubspot(token, contacts, "POST", {
-      properties: marker ? { ...properties, message: marker } : properties,
+      properties: message ? { ...properties, message } : properties,
     });
     if (creation.status === 201) {
-      const id = objectId(await creation.json(), email);
+      const created = await creation.json();
+      const id = objectId(created, email);
       if (!id) return;
-      const note = await ensureNote(token, id, p, marker);
+      if (applied && (!matches(created.properties) || created.properties.message !== message ||
+          optedOut(created.properties))) return pending;
+      const note = await ensureNote(token, id, p, marker, revision, applied ? "created" : "").catch(() => false);
       return note && !note.replayed ? { receipt_id: id, created: true } : pending;
     }
     // Another submission may have created this email between lookup and POST.
@@ -183,9 +206,22 @@ async function saveContact(token, email, p) {
   let record = await found.json();
   const id = objectId(record, email);
   if (!id) return;
-  const note = await ensureNote(token, id, p, marker);
+  const baseline = applied ? await snapshot(record) : "";
+  const note = await ensureNote(token, id, p, marker, revision, baseline).catch(() => false);
   if (!note) return pending;
 
+  // Association pagination can take time. Re-check the profile before repairing a replay.
+  if (applied && note.replayed) {
+    if (!record.properties || optedOut(record.properties)) return pending;
+    try {
+      const fresh = await lookup();
+      if (fresh.status !== 200) return pending;
+      record = await fresh.json();
+      if (objectId(record, email) !== id) return pending;
+    } catch {
+      return pending;
+    }
+  }
   const evidence = new Set();
   let stopped = false;
   let profile = p.status === "completo";
@@ -197,19 +233,26 @@ async function saveContact(token, email, p) {
     stopped ||= optedOut(fields);
     if (marker) {
       // Without a baseline a later read cannot distinguish a lost PARAR from a clean append.
-      const baseline = record.propertiesWithHistory?.message;
-      if (!Array.isArray(baseline) || (current && !baseline.some(v => v.value === current))) return pending;
+      const history = record.propertiesWithHistory?.message;
+      if (!Array.isArray(history) || (current && !history.some(v => v.value === current))) return pending;
       evidence.add(current);
     }
-    // A receipt proves capture, never that this is still the latest profile.
-    if (note.replayed) {
+    if (attempt === 0 && note.replayed && (!applied || current.includes(applied))) {
       if (stopped || (marker && !current.includes(marker))) return pending;
-      return { receipt_id: id, created: false, replayed: true };
+      // A later applied revision supersedes this one. Never restore it or grant analytics again.
+      const latest = applied && !current.slice(current.indexOf(applied) + applied.length).includes("[completo:");
+      if (latest && !matches(fields)) return pending;
+      return { receipt_id: id, created: false, replayed: true, recover: latest };
     }
+    if (applied && profile && !stopped && (!note.sameSnapshot || await snapshot(record) !== baseline))
+      return pending;
+    if (attempt === 0 && note.replayed && stopped) return pending;
     const message = mergeMessage(current, evidence);
     const changes = profile && !stopped ? { ...properties } : {};
     if (message !== current) changes.message = message;
     if (marker && !message.includes(marker)) changes.message = message ? message + "\n" + marker : marker;
+    if (applied && profile && !stopped)
+      changes.message = [changes.message ?? current, applied].filter(Boolean).join("\n");
     if (!Object.keys(changes).length) return stopped ? pending : { receipt_id: id, created: false };
 
     let response;
@@ -219,10 +262,10 @@ async function saveContact(token, email, p) {
       // Timeout may have committed. Re-read before any retry.
     }
     if (response?.status === 200) {
-      if (objectId(await response.json(), email) !== id) return;
+      if (objectId(await response.json().catch(() => null), email) !== id) return applied ? pending : undefined;
       profile = false;
     } else {
-      if (response && !transient(response.status) && response.status !== 409) return;
+      if (response && !transient(response.status) && response.status !== 409) return applied ? pending : undefined;
       await response?.body?.cancel();
       await backoff();
     }
@@ -247,6 +290,10 @@ async function saveContact(token, email, p) {
     record = next;
     const actual = next.properties.message ?? "";
     if (typeof actual !== "string") return pending;
+    if (applied && !stopped) {
+      if (actual.includes(applied) && matches(next.properties)) profile = false;
+      else if (!profile) return pending;
+    }
     if ((!marker || actual.includes(marker)) && mergeMessage(actual, evidence) === actual && !profile)
       return stopped ? pending : { receipt_id: id, created: false };
   }
@@ -397,6 +444,7 @@ export default {
       ctx.waitUntil(notify(env.BREVO_API_KEY, origem, proof).catch(() => {}));
     }
     return json(200, { ok: true, state: "confirmed", ...proof,
-      ...(v1 ? { journey_id, event_id, conversion: status === "completo" && !saved.replayed } : {}) }, origin);
+      ...(v1 ? { journey_id, event_id, conversion: status === "completo" && !saved.replayed,
+        ...(saved.recover ? { conversion_recovery: event_id } : {}) } : {}) }, origin);
   },
 };

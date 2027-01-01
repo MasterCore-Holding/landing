@@ -1,4 +1,5 @@
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,7 @@ const stopped = original + "\n" + stop;
 const flags = { hs_email_optout: "true", ac_optout_whatsapp: "true", ac_etapa_conversa: "opt_out" };
 
 function fixture(t, mode, initial = {}) {
+  const faults = {}, processed = [];
   const properties = { email: lead.email, ...initial };
   const history = [], notes = [], operations = [], patches = [], unexpected = [];
   function write(value) {
@@ -37,7 +39,10 @@ function fixture(t, mode, initial = {}) {
       const url = new URL(request.url);
       const path = url.pathname;
       const body = request.method === "GET" ? null : await request.json();
-      if ((!mode || mode === 500) && !Object.keys(initial).length && url.origin === "https://processor.invalid") return Response.json({});
+      if ((!mode || mode === 500) && !Object.keys(initial).length && url.origin === "https://processor.invalid") {
+        processed.push(body.status);
+        return Response.json({});
+      }
       if (url.origin !== "https://api.hubapi.com") {
         unexpected.push(url.origin);
         return new Response(null, {status: 403});
@@ -49,11 +54,13 @@ function fixture(t, mode, initial = {}) {
         return Response.json({status:"COMPLETE",results:notes});
       if (path === "/crm/v3/objects/notes" && request.method === "POST") {
         notes.push({id:String(500 + notes.length), ...body});
+        if (faults.lostNote) return new Response(null, {status:502});
         return Response.json(notes.at(-1), {status:201});
       }
       if (request.method === "GET" && path.endsWith("/contacts/fixture%40example.invalid")) {
         operations.push("GET");
-        if (url.searchParams.get("properties") !== "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa" ||
+        if (!["",",firstname,lastname,phone,company"].some(extra => url.searchParams.get("properties") ===
+            "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa" + extra) ||
             url.searchParams.get("propertiesWithHistory") !== "message") unexpected.push(url.search);
         return Response.json({id:"123", properties,
           propertiesWithHistory:mode === "blind" || (mode === "gap" && patches.length) ? undefined : {message:history}});
@@ -61,6 +68,12 @@ function fixture(t, mode, initial = {}) {
       if (request.method === "PATCH" && path.endsWith("/contacts/123")) {
         operations.push("PATCH");
         patches.push(body.properties);
+        if (faults.stopDuringRepair) {
+          faults.stopDuringRepair = false;
+          parar();
+        }
+        if (faults.limit) return new Response(null, {status:429});
+        if (faults.ignore) return Response.json({id:"123", properties});
         if (patches.length === 1 && mode) {
           if (typeof mode === "number") {
             if (mode !== 500) setTimeout(parar, 15);
@@ -87,7 +100,7 @@ function fixture(t, mode, initial = {}) {
     });
     return [res.status, await res.json()];
   }
-  return {send, properties, operations, notes, patches};
+  return {send, properties, operations, notes, patches, faults, processed, write};
 }
 
 const pending = [409, {ok:false, state:"pending", reconciliation_required:true}];
@@ -176,4 +189,86 @@ test("repetição tardia não restaura perfil anterior nem repete conversão", a
   assert.equal(notes.length, 2);
   assert.equal(status, 200);
   assert.equal(body.conversion, false);
+});
+
+const finalStage = {...complete, event_id:"11111111-1111-4111-8111-111111111111"};
+for (const fault of ["lostNote", "limit", "ignore"]) {
+  test("Nota completa sem aplicação por " + fault + " só confirma após recuperar o perfil", async t => {
+    const {send, faults, notes, properties, patches, processed} = fixture(t);
+    assert.equal((await send())[0], 200);
+    faults[fault] = true;
+    assert.deepEqual(await send(finalStage), pending);
+    assert.equal(patches.length, 1 + ({lostNote:0, limit:3, ignore:1})[fault]);
+    assert.equal(properties.company, undefined);
+    assert.equal(notes.length, 2);
+    faults[fault] = false;
+    assert.equal((await send(finalStage))[0], 200);
+    assert.equal(properties.company, complete.empresa);
+    assert.equal((await send(finalStage))[1].conversion, false);
+    assert.equal(notes.length, 2);
+    assert.deepEqual(processed, ["parcial", "completo"]);
+  });
+}
+
+for (const change of [{company:"Atual"}, flags, {message:stopped}]) {
+  test("Nota pendente não sobrescreve " + Object.keys(change)[0], async t => {
+    const {send, faults, properties, notes, patches, write} = fixture(t);
+    assert.equal((await send())[0], 200);
+    faults.lostNote = true;
+    assert.deepEqual(await send(finalStage), pending);
+    faults.lostNote = false;
+    if (change.message) write(change.message);
+    else Object.assign(properties, change);
+    const before = structuredClone({properties, notes, patches});
+    assert.deepEqual(await send(finalStage), pending);
+    assert.deepEqual({properties, notes, patches}, before);
+  });
+}
+
+test("resposta final perdida e reload conciliam uma única conversão no submitStage real", async t => {
+  const {send, notes, processed, patches} = fixture(t);
+  const html = readFileSync(new URL("../../../agentcore/diagnostico/index.html", import.meta.url), "utf8");
+  const code = html.slice(html.indexOf("const tabMemory"), html.indexOf("function stepSignal"));
+  const storage = new Map(), events = [], proofs = [];
+  const submit = status => runInNewContext(code + "\nsubmitStage", {
+    crypto, TextEncoder, AbortSignal, testVisit:false, diagnosticEndpoint:() => "https://worker.invalid/",
+    sessionStorage:{getItem:k => storage.get(k), setItem:(k,v) => storage.set(k,v)},
+    gtag:(...args) => events.push(args),
+    async fetch(_, init) {
+      const [status, body] = await send(JSON.parse(init.body));
+      proofs.push(body);
+      if (proofs.length === 2) throw Error("resposta perdida");
+      return globalThis.Response.json(body, {status});
+    },
+  })({email:lead.email, origem:lead.origem, empresa:"Fixture", aceite:true, lgpd:true, status}, "fixture");
+  assert.equal(await submit("parcial"), "confirmed");
+  await assert.rejects(submit("completo"), /resposta perdida/);
+  assert.equal(proofs[1].conversion, true);
+  assert.equal(events.length, 0);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await submit("completo"), "confirmed");
+    assert.equal(proofs.at(-1).conversion, false);
+    assert.equal(proofs.at(-1).conversion_recovery, proofs[1].event_id);
+    assert.deepEqual(events.map(args => args[1]), ["generate_lead"]);
+  }
+  assert.equal(notes.length, 2);
+  assert.equal(patches.length, 2);
+  assert.deepEqual(processed, ["parcial","completo"]);
+});
+
+test("PARAR entre GET e PATCH do replay é restaurado antes do 409", async t => {
+  const {send, faults, properties, notes, patches, processed} = fixture(t);
+  assert.equal((await send())[0], 200);
+  faults.lostNote = true;
+  assert.deepEqual(await send(finalStage), pending);
+  faults.lostNote = false;
+  faults.stopDuringRepair = true;
+  assert.deepEqual(await send(finalStage), pending);
+  assert.ok(properties.message.includes(stop));
+  assert.ok(properties.message.includes(acceptance));
+  assert.deepEqual(Object.keys(patches.at(-1)), ["message"]);
+  for (const key in flags) assert.equal(properties[key], flags[key]);
+  assert.deepEqual(await send(finalStage), pending);
+  assert.equal(notes.length, 2);
+  assert.deepEqual(processed, ["parcial"]);
 });

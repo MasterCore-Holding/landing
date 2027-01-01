@@ -352,5 +352,8 @@ test("AgentCore appends consent once on creation or existing contact, without re
   assert.equal((await send("completo")).status, 200);
   assert.equal((await send("parcial")).status, 200);
   assert.equal(writes.length, 3);
-  assert.equal(record.properties.message, "Histórico sintético  \n" + marker);
+  const lines = record.properties.message.split("\n");
+  assert.deepEqual(lines.slice(0,2), ["Histórico sintético  ", marker]);
+  assert.equal(lines.length, 3);
+  assert.match(lines[2], /^\[completo:[a-f0-9]{64}\]$/);
 });
