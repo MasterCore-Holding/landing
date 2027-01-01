@@ -183,3 +183,39 @@ select {background:#091320;color:inherit;padding:.7rem;border:1px solid var(--li
   .scene .sculpture {transform:none;transition:none}
   .cards li,.signal,.btn {transition:none;transform:none!important}
 }
+
+/* Qualificação B2B */
+@media(prefers-reduced-motion:no-preference) {
+  html:has(#qualificacao:target) {scroll-behavior:smooth}
+}
+#qualificacao {display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:5%}
+#qualificacao h2 {text-wrap:balance}
+#qualificacao p {font-size:1.15rem}
+#qualificacao form {
+  min-width:0;padding:clamp(1.2rem,3vw,3rem);border-radius:1.5rem;
+  border:1px solid var(--line);border-top-color:#9af3a961;
+  background:linear-gradient(135deg,#9af3a90f,transparent 60%),#091320;
+  box-shadow:0 20px 65px #0005
+}
+#qualificacao fieldset {
+  min-width:0;border:0;padding:0;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem
+}
+#qualificacao .wide {grid-column:1/-1}
+#qualificacao :is(input:not([type=checkbox]),textarea) {
+  display:block;width:100%;font:inherit;color:inherit;
+  padding:.8rem;margin-top:.4rem;border-radius:.75rem;
+  border:1px solid #e2e9f64d;background:#02050da6;resize:vertical
+}
+#qualificacao .consent {display:flex;gap:.75rem;color:#c4d2e3;font-size:.94rem}
+#qualificacao input[type=checkbox] {flex:none;width:1.2rem;height:1.2rem;accent-color:var(--mint)}
+#qualificacao a,#qualificacao [role=status] {color:var(--mint)}
+#qualificacao [role=status]:not(:empty) {margin-top:1rem}
+#qualificacao button:disabled {opacity:.65;cursor:wait}
+@media(max-width:960px) {
+  #qualificacao {grid-template-columns:100%;gap:2rem}
+}
+@media(max-width:600px) {
+  #qualificacao fieldset {grid-template-columns:100%}
+  #qualificacao button {width:100%}
+}

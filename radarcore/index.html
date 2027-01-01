@@ -23,10 +23,10 @@
   <a class="brand" href="/radarcore/">
     <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" color="#9AF3A9"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M42 20a19 19 0 1 1-14-14M35 24a11 11 0 1 1-11-11M24 24 41 7"/><circle cx="24" cy="24" r="2.3" fill="currentColor"/></g></svg>RadarCore
   </a>
-  <nav aria-label="Principal"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+  <nav aria-label="Principal"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="#qualificacao">Radar dedicado</a><a href="/">MasterCore</a></nav>
   <a class="btn compact" href="/radarcore/real/">Placar interno ↗</a>
   <details class="menu"><summary aria-label="Menu"><svg aria-hidden="true" class="open-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="close-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
-    <nav aria-label="Menu no celular"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+    <nav aria-label="Menu no celular"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="#qualificacao">Radar dedicado</a><a href="/">MasterCore</a></nav>
   </details>
 </div></header>
 <main class="wrap">
@@ -106,6 +106,30 @@
       <aside><small>Impacto real · Simulação</small><p>Na semana seguinte, a média se manteve em 30 min. Em 12 lotes, a equipe poupou 2 horas.</p></aside>
     </article>
   </section>
+  <section id="qualificacao" aria-labelledby="titulo-qualificacao">
+    <div>
+      <small>RadarCore / Empresas</small>
+      <h2 id="titulo-qualificacao">Um radar dedicado <em>à sua empresa</em></h2>
+      <p>Que mudança no mercado você precisa detectar cedo? Conte à MasterCore o que acompanhar e qual decisão depende desse sinal.</p>
+    </div>
+    <form method="post" aria-labelledby="titulo-qualificacao">
+      <fieldset disabled>
+        <label>Nome<input name="nome" autocomplete="name" maxlength="120" required></label>
+        <label>E-mail corporativo<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        <label>Empresa<input name="empresa" autocomplete="organization" maxlength="160" required></label>
+        <label>WhatsApp com DDD<input type="tel" name="whatsapp" autocomplete="tel" maxlength="24" placeholder="(00) 00000-0000" required></label>
+        <label class="wide">O que deseja monitorar e com qual objetivo?
+          <textarea name="objetivo" rows="4" maxlength="1500" placeholder="Ex. Identificar novos editais de inovação para planejar candidaturas." required></textarea>
+        </label>
+        <label class="wide consent"><input type="checkbox" name="aceite_lgpd" required>
+          <span>Autorizo a MasterCore a usar meus dados para avaliar este pedido e entrar em contato por e-mail ou WhatsApp, conforme a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+        </label>
+        <button class="btn wide" type="submit">Solicitar contato</button>
+      </fieldset>
+      <p role="status" tabindex="-1"></p>
+      <noscript>Ative o JavaScript para enviar o pedido.</noscript>
+    </form>
+  </section>
 </main>
 <footer><div class="wrap">
   <div class="foot">
@@ -128,6 +152,18 @@
       menu.querySelector('summary').focus();
     }
   });
+</script>
+<script src="/radarcore/qualificacao.js"></script>
+<script>
+  async function confirmarRegistro(response) {
+    if (response.status !== 200) throw new Error('HTTP ' + response.status);
+    const proof = await response.json();
+    if (proof?.ok !== true || proof.state !== 'confirmed' ||
+        typeof proof.receipt_id !== 'string' || !proof.receipt_id.trim()) throw new Error('Sem recibo');
+    gtag('event', 'generate_lead', { origem: 'radar-qualificacao' });
+    return proof;
+  }
+  iniciarQualificacao(document.querySelector('#qualificacao form'), confirmarRegistro);
 </script>
 </body>
 </html>
