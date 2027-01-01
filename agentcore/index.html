@@ -711,7 +711,27 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 }
 .interactive .branchmeasure{display:none}
 #library .branchmeasure{font-size:1rem;margin-top:1rem}
-#thread>b{color:var(--copper);font-size:.92rem}
+.stage .done{display:none}
+.stage .simulation{min-width:0}
+.thread-head,[data-call]{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.thread-head{color:var(--copper);font-size:.92rem}
+[data-reset-tour]{min-height:44px;text-decoration:underline;text-underline-offset:.22em;color:#492f19}
+[data-call]{background:var(--coal);color:var(--amber);padding:.8rem;border-radius:.9rem;font-size:.9rem}
+[data-call] time{font:1rem Mono,monospace;color:white}
+.wave{display:flex;align-items:center;gap:3px}
+.wave i{background:currentColor;border-radius:3px;width:3px;height:1.4rem;transform:scaleY(.25)}
+.live .wave i:nth-child(even){transform:scaleY(.8)}
+@media(prefers-reduced-motion:no-preference){
+ .live .wave i{animation:voice-wave .85s ease-in-out infinite alternate}
+ .live .wave i:nth-child(even){animation-delay:-.5s}
+ .live .wave i:nth-child(3n){animation-delay:-.25s}
+ @keyframes voice-wave{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+}
+#thread .transcript{max-height:clamp(12rem,38dvh,25rem);overflow:auto;overscroll-behavior:contain;padding:.2rem}
+#thread .pending{color:#6b5846;font-style:italic}
+#thread .choices button{overflow-wrap:anywhere}
+#thread [data-replies] button{flex:auto}
+.stage .resolution{scroll-margin-top:5rem}
 #thread .step{color:var(--copper);background:none;border:none;font-weight:700;padding-left:0}
 #thread .choices button:first-child{background:var(--amber);color:var(--coal)}
 .stage .decision h4{display:none}
@@ -885,7 +905,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 <div class="simulation">
  <div class="output"><div class="calendar"><small>Agenda · Amanhã</small><p>10h · Horário disponível</p></div></div>
  <div class="decision"><h4>O horário das 10h está livre. Posso remarcar e confirmar pelo WhatsApp ou transfiro a ligação?</h4><div class="choices"><button type="button" data-choice="0">Remarcar visita</button><button type="button" data-choice="1">Transferir para humano</button></div></div>
- <div class="resolution" tabindex="-1" aria-live="polite"><div data-outcome="0"><p class="branchname">Remarcar visita</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><strong>Amanhã · 10h</strong></div><h4>Visita remarcada</h4><p>O agente registrou automaticamente a nova data no CRM e enviou a confirmação pelo WhatsApp.</p><dl class="change"><div><dt>Antes</dt><dd>Visita perdida</dd></div><div><dt>Agora</dt><dd>CRM atualizado e confirmação no WhatsApp</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Visitas realizadas após a remarcação.</p></div><div data-outcome="1"><p class="branchname">Transferir para humano</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M17 6l4 4-4 4m4-4h-7"/></svg><strong>Atendimento humano</strong></div><h4>Ligação transferida</h4><p>O agente registrou o pedido no CRM e passou a ligação para a equipe, sem alterar a agenda nem enviar mensagem.</p><dl class="change"><div><dt>Antes</dt><dd>Pedido de remarcação</dd></div><div><dt>Agora</dt><dd>Atendente com o histórico da ligação</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Tempo até o atendente assumir a ligação.</p></div></div>
+ <div class="resolution" tabindex="-1" aria-live="polite"><div data-outcome="0"><p class="branchname">Remarcar visita</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><strong>Amanhã · 10h</strong></div><h4>Visita remarcada</h4><p>O agente registrou automaticamente a nova data no CRM e enviou o resumo pelo WhatsApp: “Sua visita foi remarcada para amanhã às 10h. Até lá!”</p><dl class="change"><div><dt>Antes</dt><dd>Visita perdida</dd></div><div><dt>Agora</dt><dd>CRM atualizado e confirmação no WhatsApp</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Visitas realizadas após a remarcação.</p></div><div data-outcome="1"><p class="branchname">Transferir para humano</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M17 6l4 4-4 4m4-4h-7"/></svg><strong>Atendimento humano</strong></div><h4>Ligação transferida</h4><p>O agente registrou no CRM o pedido de remarcação e a vaga das 10h. Transferiu a ligação com esse resumo, sem alterar a agenda nem enviar mensagem.</p><dl class="change"><div><dt>Antes</dt><dd>Pedido de remarcação</dd></div><div><dt>Agora</dt><dd>Atendente com o histórico da ligação</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Tempo até o atendente assumir a ligação.</p></div></div>
  <div class="next"><button type="button" class="btn small" data-assess>Avaliar essa rotina</button><a class="btn small" data-dx="voz" href="https://mastercore.app/agentcore/diagnostico/?ref=agentcore_voz&amp;processo=atendimento">Continuar no diagnóstico</a><button type="button" data-restart><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg>Refazer</button></div>
 </div>
 </article></div>
@@ -893,9 +913,14 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 <dialog id="tour" aria-label="Empresa virtual">
 <div class="toolrow"><div><select aria-label="Trocar departamento" id="trocar"><option value="marketing">Marketing</option><option value="desenvolvimento">Desenvolvimento</option><option value="vendas">Vendas</option><option value="financeiro">Financeiro</option><option value="atendimento">Atendimento</option><option value="operacoes">Operações</option><option value="ti">TI</option><option value="voz">Voz</option></select><small>Simulação · Dados fictícios</small></div><button type="button" aria-label="Fechar demonstração" data-exit><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
 <div class="stage"></div>
-<div id="thread"><b>AgentCore · Assistente virtual</b>
-<div class="transcript" role="log" aria-live="polite" aria-label="Conversa com o agente" tabindex="-1"></div>
-<div class="choices" hidden><button type="button" data-approve>Aprovar</button><button type="button">Recusar</button></div>
+<div id="thread">
+<div class="thread-head"><b>AgentCore · Assistente virtual</b><button type="button" data-reset-tour>Reiniciar</button></div>
+<div data-call hidden><strong>Chamada em andamento</strong>
+<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<time role="timer" aria-label="Duração da chamada">00:00</time></div>
+<div class="transcript" role="log" aria-live="polite" aria-label="Transcrição da conversa com o agente" tabindex="0"></div>
+<div class="choices" data-replies hidden></div>
+<div class="choices" data-approval hidden><button type="button" data-approve>Aprovar</button><button type="button">Recusar</button></div>
 </div>
 </dialog>
 <section class="proof chapter" id="grupo" aria-labelledby="uso"><div class="wrap">
@@ -1472,33 +1497,173 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
         ['Essa mudança exige autorização de TI.', 'Solicitação preparada sem alterar permissões', 'enviar o pedido ao responsável']
       ]
     };
+    const introductions = {
+      marketing: {
+        opening: 'Olá, quero lançar nossa luminária no Instagram.',
+        question: 'O que você quer destacar na campanha?',
+        paths: [
+          ['Leitura à noite', 'Posso mostrar a luminária ao lado de um livro. Para onde levo quem clicar?', 'Para a página da luminária'],
+          ['Conforto no quarto', 'Vou usar uma cena de leitura antes de dormir. Posso incluir o link da loja?', 'Sim, use o link do produto']
+        ],
+        check: 'Foto selecionada e página do produto localizada no catálogo.'
+      },
+      desenvolvimento: {
+        opening: 'Olá, preciso de uma página para marcar horários.',
+        question: 'Que tipo de reserva você recebe?',
+        paths: [
+          ['Visitas à loja', 'Qual é a duração de uma visita?', 'Meia hora por visita'],
+          ['Demonstrações online', 'Quanto tempo devo reservar para cada demonstração?', 'Uma hora por demonstração']
+        ],
+        check: 'Agenda de teste conectada e horários ocupados removidos.'
+      },
+      vendas: {
+        opening: 'Olá, quero retomar uma proposta de luminárias para um hotel.',
+        question: 'Quem recebeu a proposta?',
+        paths: [
+          ['A equipe de compras', 'Achei a conversa com Compras no CRM. Quando podemos apresentar a proposta?', 'Terça à tarde'],
+          ['A gerência do hotel', 'Encontrei a gerente no CRM. Posso sugerir uma reunião na terça à tarde?', 'Sim, nesse horário']
+        ],
+        check: 'Proposta localizada no CRM. O hotel respondeu ao convite.'
+      },
+      financeiro: {
+        opening: 'Olá, preciso conferir uma fatura vencida.',
+        question: 'Onde está o registro da cobrança?',
+        paths: [
+          ['No sistema financeiro', 'Localizei uma fatura de ontem. Posso conferir o extrato e lembrar o cliente se estiver em aberto?', 'Sim, confira antes de lembrar'],
+          ['Na planilha de vencimentos', 'Encontrei uma pendência. Posso enviar um lembrete se não houver crédito no extrato?', 'Sim, só se ainda estiver aberta']
+        ],
+        check: 'Extrato consultado. Sem crédito na primeira conferência.'
+      },
+      atendimento: {
+        opening: 'Olá, gostaria de saber onde está minha encomenda.',
+        question: 'Você fez a compra pelo site ou pelo aplicativo?',
+        paths: [
+          ['Pelo site', 'Na sua conta verificada, encontrei dois pedidos. Qual deles você quer acompanhar?', 'O mais recente'],
+          ['Pelo aplicativo', 'Encontrei uma compra de ontem na sua conta verificada. É essa?', 'Sim, a de ontem']
+        ],
+        check: 'Pedido localizado e previsão atualizada pela transportadora.'
+      },
+      operacoes: {
+        opening: 'Olá, chegou uma entrega no depósito. Pode conferir a nota?',
+        question: 'Como você recebeu a nota fiscal?',
+        paths: [
+          ['Por e-mail', 'Encontrei a nota das luminárias na caixa de entrada. É a entrega de hoje?', 'Sim, a entrega de hoje'],
+          ['Junto com a entrega', 'O documento digitalizado indica uma remessa de luminárias. Confere?', 'Sim, são as luminárias']
+        ],
+        check: 'Fornecedor, itens e quantidades comparados com o pedido de compra.'
+      },
+      ti: {
+        opening: 'Olá, não consigo entrar no sistema da loja.',
+        question: 'O que aparece na tela de acesso?',
+        paths: [
+          ['Conta bloqueada', 'Você já confirmou sua identidade pelo canal corporativo?', 'Sim, pelo aplicativo da empresa'],
+          ['Falha ao entrar', 'Vejo tentativas recentes. Você consegue validar o acesso pelo canal corporativo?', 'Sim, validação concluída']
+        ],
+        check: 'Identidade confirmada no canal corporativo. Perfil consultado sem alterar permissões.'
+      },
+      voz: {
+        opening: 'Olá, perdi minha visita de hoje. Consigo remarcar?',
+        question: 'Para qual período você prefere remarcar?',
+        paths: [
+          ['Amanhã de manhã', 'Vou abrir a agenda de amanhã. Posso enviar a confirmação pelo WhatsApp?', 'Sim, pode confirmar por lá'],
+          ['O primeiro horário livre', 'Vou buscar a primeira vaga. Quer receber o resumo pelo WhatsApp?', 'Sim, depois de confirmar']
+        ],
+        check: 'Visita localizada no CRM. Próxima vaga na agenda: amanhã às 10h.'
+      }
+    };
     const thread = find('#thread');
     const log = thread.querySelector('[role="log"]');
-    const approval = thread.querySelector('.choices');
-    let timer;
+    const approval = thread.querySelector('[data-approval]');
+    const replies = thread.querySelector('[data-replies]');
+    const call = thread.querySelector('[data-call]');
+    let timer, clock;
+
+    function stopCall(status) {
+      if (clock === undefined) return;
+      clearInterval(clock);
+      clock = undefined;
+      call.classList.remove('live');
+      call.querySelector('strong').textContent = status;
+    }
+    function startCall() {
+      const started = Date.now();
+      const duration = call.querySelector('time');
+      function tick() {
+        const seconds = Math.floor((Date.now()-started)/1000);
+        duration.textContent = [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+      }
+      call.classList.add('live');
+      call.querySelector('strong').textContent = 'Chamada em andamento';
+      tick();
+      clock = setInterval(tick, 1000);
+    }
     function bubble(message, style='') {
       const line = document.createElement('p');
       line.className = style;
       line.textContent = message;
       log.append(line);
+      log.scrollTop = log.scrollHeight;
       return line;
     }
+    function respond(card, message, next) {
+      const pending = bubble(card.dataset.room==='voz' ? 'Falando…' : 'Digitando…', 'pending');
+      timer = setTimeout(() => {
+        pending.remove();
+        bubble(message, message.startsWith('✓') ? 'step' : '');
+        next();
+      }, 550);
+    }
     function begin(card) {
+      const room = card.dataset.room;
+      const intro = introductions[room];
+      const decision = card.querySelector('.decision');
       card.querySelector('.simulation').prepend(thread);
       log.replaceChildren();
-      approval.hidden = true;
-      bubble(card.querySelector('.decision h4').textContent);
+      approval.hidden = replies.hidden = decision.hidden = true;
+      call.hidden = room!=='voz';
+      if (!call.hidden) startCall();
+      function prompt(options, answer) {
+        replies.replaceChildren();
+        for (const option of options) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = option;
+          button.onclick = () => {
+            replies.hidden = true;
+            log.focus({preventScroll:true});
+            bubble(option, 'user');
+            answer(option);
+          };
+          replies.append(button);
+        }
+        replies.hidden = false;
+        replies.scrollIntoView({block:'nearest'});
+      }
+      function showDecision() {
+        bubble(decision.querySelector('h4').textContent);
+        decision.hidden = false;
+        decision.scrollIntoView({block:'nearest'});
+      }
+      function checkContext() {
+        respond(card, '✓ ' + intro.check, showDecision);
+      }
+      function followUp(option) {
+        const [,question,confirmation] = intro.paths.find(path=>path[0]===option);
+        respond(card, question, () => prompt([confirmation], checkContext));
+      }
+      bubble(intro.opening, 'user');
+      respond(card, 'Olá! Sou o assistente virtual da AgentCore. ' + intro.question, () => {
+        prompt(intro.paths.map(path=>path[0]), followUp);
+      });
     }
     function request(card, button) {
       const choice = button.dataset.choice;
       const [reply, step, action] = scripts[card.dataset.room][choice];
       card.querySelector('.decision').hidden = true;
       bubble(button.textContent, 'user');
-      const typing = bubble('Digitando…');
       log.focus({preventScroll:true});
       log.scrollIntoView({block:'nearest'});
-      function advance() {
-        typing.textContent = reply;
+      respond(card, reply, () => {
         timer = setTimeout(() => {
           bubble('✓ ' + step, 'step');
           timer = setTimeout(() => {
@@ -1507,14 +1672,14 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
             approval.scrollIntoView({block:'nearest'});
           }, 550);
         }, 650);
-      }
-      timer = setTimeout(advance, 600);
+      });
       approval.onclick = event => {
         if (approval.hidden || event.target.tagName !== 'BUTTON') return;
         approval.hidden = true;
         if (event.target.hasAttribute('data-approve')) {
           decide(card, choice);
         } else {
+          stopCall('Chamada encerrada');
           bubble('Recusado. A ação foi cancelada e nada mudou.', 'step');
           card.querySelector('.next').hidden = false;
           card.querySelector('[data-assess]').hidden = true;
@@ -1536,8 +1701,10 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       card.querySelector('.output').hidden = true;
       card.querySelector('[data-assess]').hidden = false;
       if (!reveal) begin(card);
-      else bubble('Aprovado', 'user');
-      if (reveal) {
+      else {
+        bubble('Aprovado', 'user');
+        stopCall(choice==='1' ? 'Chamada transferida' : 'Chamada encerrada');
+        bubble('✓ ' + resolution.querySelector('[data-outcome="'+choice+'"] h4').textContent, 'step');
         resolution.focus({preventScroll:true});
         tour.scrollTop=0;
         if(card.querySelector('.next').getBoundingClientRect().bottom>tour.getBoundingClientRect().bottom) {
@@ -1547,6 +1714,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     }
     function returnCard() {
       clearTimeout(timer);
+      stopCall('Chamada encerrada');
       if (active) library.append(active);
       active = null;
     }
@@ -1612,6 +1780,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
         enter(link.dataset.enter,link);
       });
     }
+    find('[data-reset-tour]').addEventListener('click',()=>enter(switcher.value));
     switcher.addEventListener('change',()=>enter(switcher.value));
     find('[data-exit]').addEventListener('click',()=>leave());
     tour.addEventListener('cancel',e=>{e.preventDefault();leave();});

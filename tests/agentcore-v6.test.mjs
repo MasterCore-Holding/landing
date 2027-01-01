@@ -293,9 +293,14 @@ test('As oito salas são independentes, cada uma com duas decisões e duas entre
   assert.match(page,/source\.focus/);
   assert.match(page,/tour\.addEventListener\('cancel'/);
   assert.match(page,/Simulação · Dados fictícios/);
-  const flow = page.split('function request(card, button) {')[1].split('function decide(')[0];
+  const clock = page.split('function startCall() {')[1].split('function bubble(')[0];
+  assert.equal(matches(clock,/(setInterval)\(/g).length,1);
+  assert.match(page,/clearInterval\(clock\)/);
+  assert.match(page,/data-reset-tour>Reiniciar/);
+  assert.match(page,/prefers-reduced-motion:no-preference[^{]*\{\s*\.live \.wave/);
+  const flow = page.split('function respond(card, message, next) {')[1].split('function decide(')[0];
   assert.equal(matches(flow,/(setTimeout)\(/g).length,3);
-  assert.doesNotMatch(page.replace(flow,''),/setInterval\(|setTimeout\(/);
+  assert.doesNotMatch(page.replace(flow,'').replace(clock,''),/setInterval\(|setTimeout\(/);
   assert.doesNotMatch(flow,/setInterval\(/);
   assert.match(page,/function returnCard\(\) \{\s*clearTimeout\(timer\)/);
 });
@@ -596,36 +601,100 @@ test('AgentCore ignora origem interna e registra apenas o domínio externo na pr
 
 test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () => {
   const script = code(page);
-  const flow = script.slice(script.indexOf('const scripts ='),script.indexOf('function decide('));
-  for (const room of matches(page,/data-room="([^"]+)"/g)) {
+  const flow = script.slice(script.indexOf('const scripts ='),script.indexOf('function enter('));
+  const rooms = matches(page,/data-room="([^"]+)"/g);
+  assert.equal(rooms.length,8);
+  for (const room of rooms) {
+    const story = page.split('<article id="sala-'+room+'"')[1].split('</article>')[0];
+    const headings = matches(story, /data-outcome="\d"[\s\S]*?<h4>(.*?)<\/h4>/g);
+    const question = story.match(/class="decision"><h4>(.*?)<\/h4>/)[1];
     for (const choice of ['0','1']) {
       for (const approve of [false,true]) {
-        const lines = [], tasks = [], results = [];
-        const approval = {hidden:true,scrollIntoView(){}};
-        const log = {append:line=>lines.push(line),focus(){},scrollIntoView(){}};
-        const card = {dataset:{room},querySelector:()=>({focus(){}})};
-        const request = runInNewContext(flow+'\nrequest',{
-          find:()=>({querySelector:s=>s==='.choices'?approval:log}),
-          document:{createElement:()=>({})},
-          setTimeout:fn=>tasks.push(fn),
-          decide:(target,index)=>results.push([target,index])
+        const tasks = [];
+        const node = () => ({
+          dataset:{}, children:[], classList:{add(){},remove(){}},
+          append(child){ this.children.push(child); child.remove=()=>this.children.splice(this.children.indexOf(child),1); },
+          replaceChildren(){ this.children.length=0; },
+          getBoundingClientRect(){ return {bottom:0}; },
+          focus(){}, scrollIntoView(){}, prepend(){}
         });
-        request(card,{dataset:{choice},textContent:'Ação'});
-        assert.equal(lines.at(-1).textContent,'Digitando…');
+        const log=node(), approval=node(), replies=node(), call=node(), status=node(), duration=node();
+        const lines=log.children;
+        call.querySelector=s=>s==='strong'?status:duration;
+        const thread={querySelector:s=>({
+          '[role="log"]':log, '[data-approval]':approval, '[data-replies]':replies, '[data-call]':call
+        })[s]};
+        const decision=node(), resolution=node(), next=node();
+        decision.querySelector=()=>({textContent:question});
+        resolution.querySelector=s=>({textContent:headings[s.match(/"(\d)"/)[1]]});
+        const outcomes=['0','1'].map(outcome=>({dataset:{outcome}}));
+        const card = {
+          dataset:{room},querySelectorAll:()=>outcomes,
+          querySelector:s=>({'.decision':decision,'.resolution':resolution,'.next':next})[s]||node()
+        };
+        let tick, now=0;
+        const demo = runInNewContext(flow+'\n({decide,request,returnCard})',{
+          find:()=>thread, document:{createElement:node}, catalog, tour:node(), active:null,
+          Date:{now:()=>now}, setTimeout:fn=>tasks.push(fn), clearTimeout:()=>tasks.splice(0),
+          setInterval(fn,delay){assert.equal(delay,1000); tick=fn; return 1;},
+          clearInterval(id){assert.equal(id,1); tick=undefined;}
+        });
+        demo.decide(card);
+        assert.match(lines[0].textContent,/^Olá,/);
+        assert.equal(lines[0].className,'user');
+        assert.equal(decision.hidden,true);
+        assert.equal(call.hidden,room!=='voz');
+        if(room==='voz'){
+          assert.equal(duration.textContent,'00:00');
+          now=63000;
+          tick();
+          assert.equal(duration.textContent,'01:03');
+        } else assert.equal(tick,undefined);
+        const pending = room==='voz'?'Falando…':'Digitando…';
+        for (const turn of [0,1]) {
+          assert.equal(lines.at(-1).textContent,pending);
+          tasks.shift()();
+          assert.match(lines.at(-1).textContent,turn===0?/assistente virtual da AgentCore.*\?$/:/\?$/);
+          assert.equal(replies.hidden,false);
+          assert.equal(replies.children.length,turn===0?2:1);
+          replies.children[turn===0?Number(choice):0].onclick();
+          assert.equal(replies.hidden,true);
+          assert.equal(decision.hidden,true);
+        }
         tasks.shift()();
-        assert.doesNotMatch(lines.at(-1).textContent,/Digitando/);
+        assert.match(lines.at(-2).textContent,/^✓/);
+        assert.equal(lines.at(-1).textContent,question);
+        assert.equal(decision.hidden,false);
+        demo.request(card,{dataset:{choice},textContent:'Ação'});
+        assert.equal(lines.at(-1).textContent,pending);
+        tasks.shift()();
+        assert.doesNotMatch(lines.at(-1).textContent,/Digitando|Falando/);
         tasks.shift()();
         assert.match(lines.at(-1).textContent,/^✓/);
         assert.equal(approval.hidden,true);
         tasks.shift()();
         assert.match(lines.at(-1).textContent,/aprovação/);
         assert.equal(approval.hidden,false);
-        assert.equal(results.length,0);
+        assert.equal(resolution.hidden,true);
         const click = {target:{tagName:'BUTTON',hasAttribute:()=>approve}};
         approval.onclick(click);
         approval.onclick(click);
-        assert.deepEqual(results,approve?[[card,choice]]:[]);
-        if(!approve) assert.match(lines.at(-1).textContent,/Recusado/);
+        assert.equal(resolution.hidden,!approve);
+        assert.equal(next.hidden,false);
+        assert.equal(tick,undefined);
+        assert.equal(tasks.length,0);
+        assert.deepEqual(outcomes.filter(o=>!o.hidden).map(o=>o.dataset.outcome),approve?[choice]:[]);
+        if(approve) {
+          assert.equal(lines.at(-1).textContent,'✓ '+headings[choice]);
+          assert.equal(lines.filter(line=>line.textContent==='Aprovado').length,1);
+        } else assert.match(lines.at(-1).textContent,/Recusado/);
+        if(room==='voz') assert.equal(status.textContent,approve && choice==='1'?'Chamada transferida':'Chamada encerrada');
+        demo.decide(card);
+        assert.equal(lines.length,2);
+        assert.equal(resolution.hidden,true);
+        demo.returnCard();
+        assert.equal(tasks.length,0);
+        assert.equal(tick,undefined);
       }
     }
   }
