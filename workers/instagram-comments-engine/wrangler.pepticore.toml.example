@@ -1,0 +1,38 @@
+name = "pepticore-ig-comments"
+main = "src/worker.mjs"
+compatibility_date = "2026-05-01"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = false
+
+[triggers]
+crons = [] # após autorização: ["*/15 * * * *"]
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "IG_PEPTICORE_KV"
+id = ""
+
+[[durable_objects.bindings]]
+name = "BRAND_QUEUE"
+class_name = "BrandQueue"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BrandQueue"]
+
+[vars]
+DEPLOYMENT_SCOPE = "pepticore"
+IG_ENGINE_ENABLED = "off"
+AUTO_PUBLISH_ENABLED = "off"
+COMMENT_TO_DM_ENABLED = "off"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+
+IG_PEPTICORE_ACCOUNT_ID = ""
+IG_PEPTICORE_CONTEXT = "PEPTICORE"
+IG_PEPTICORE_LINK = ""
+IG_PEPTICORE_KEYWORD = "PEPTICORE"
