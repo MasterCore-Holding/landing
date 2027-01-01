@@ -326,4 +326,5 @@
     }
     return draw;
   };
+  window.mcSequence.sculpture = sculpture;
 })();

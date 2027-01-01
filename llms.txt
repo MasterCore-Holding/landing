@@ -13,6 +13,7 @@
 
 A PeptiCore oferece conteúdo educacional sobre peptídeos. A EngineCore opera campanhas de marketing digital. A AgentCore opera processos empresariais.
 
+- [RadarCore](https://mastercore.app/radarcore/): sistema de inteligência contínua da MasterCore com dois motores — Tech (validação de novas tecnologias de IA com ganho mínimo de 20%) e Vektor (monitoramento de mercado, ciência e regulação, incluindo acompanhamento educativo de ciência de peptídeos e atos públicos da ANVISA para a PeptiCore).
 - [DAIS](https://mastercore.app/dais/): parceria de pesquisa em agentes autônomos.
 - [DAIS Sentinela](https://mastercore.app/dais/sentinela/)
 - [LongevCore](https://mastercore.app/longevcore/): iniciativa planejada de longevidade.

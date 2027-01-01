@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /radar
-Disallow: /radarcore
+Allow: /radarcore/
+Disallow: /radarcore/real
 Disallow: /cockpit
 Disallow: /custos
 Disallow: /longevcore

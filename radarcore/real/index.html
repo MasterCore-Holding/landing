@@ -6,28 +6,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <title>Placar de impacto | RadarCore</title>
+<link rel="stylesheet" href="/agentcore/base.css">
 <link rel="stylesheet" href="/radarcore/radar.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-<header><a class="brand" href="/radarcore/">
+<header><div class="wrap nav">
+  <a class="brand" href="/radarcore/">
     <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" color="#9AF3A9"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M42 20a19 19 0 1 1-14-14M35 24a11 11 0 1 1-11-11M24 24 41 7"/><circle cx="24" cy="24" r="2.3" fill="currentColor"/></g></svg>RadarCore
   </a>
-  <button id="logout" onclick="sair()" style="display:none">Sair da conta</button>
-</header>
-<main>
+  <nav aria-label="Principal"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+  <a class="btn compact" href="/radarcore/">Ver RadarCore</a><button class="btn compact" id="logout" onclick="sair()" style="display:none">Sair da conta</button>
+  <details class="menu"><summary aria-label="Menu"><svg aria-hidden="true" class="open-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="close-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+    <nav aria-label="Menu no celular"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+  </details>
+</div></header>
+<main class="wrap">
   <section id="gate">
-    <small>Acesso interno</small>
-    <h1>Placar de impacto</h1>
+    <small>RadarCore · Acesso interno</small>
+    <h1>Placar de <em>impacto</em></h1>
     <p>Entre com uma conta Google autorizada pela MasterCore para consultar os resultados do Tech e do Vektor.</p>
     <div id="gbtn"></div>
     <p id="e" role="status"></p>
-    <a href="/radarcore/">← Conhecer o RadarCore</a>
   </section>
   <div id="panel" style="display:none">
     <div class="bar"><small>Uso interno</small><span id="who"></span></div>
-    <h1>Valor entregue</h1>
+    <h1>Valor <em>entregue</em></h1>
     <div id="freshness"></div>
     <div class="bar">
       <p id="meta"></p>
@@ -59,17 +65,38 @@
           <li><b>Editais e desafios de inovação</b>Monitoramos programas nacionais e internacionais como Hello Tomorrow, MIT Solve, InovAtiva e South Summit. Incluímos desafios de longevidade e healthtech para a PeptiCore, Open Innovation corporativo e créditos de IA e cloud.</li>
         </ol>
         <details>
-          <summary>Frente 3 · Critérios de seleção em 30 segundos (Kill Gate)</summary>
-          <p>O edital precisa aceitar o estágio e o CNPJ atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
-          <p>Descartamos exigências de ICT, universidade, consórcio ou sede inviável. A seleção é totalmente independente da DAIS.</p>
+          <summary>Frente 3 · Critérios de seleção em 30 segundos</summary>
+          <p>O edital precisa aceitar o estágio e o registro empresarial atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
+          <p>Descartamos exigências de vínculo acadêmico, parceria institucional obrigatória ou sede inviável.</p>
         </details>
       </details>
-      <p>VektorScore ≥ 70 · Até 3 por semana no grupo. Registros antigos sem pontuação aparecem separados.</p>
+      <p>Pontuação ≥ 70 · Até 3 por semana no grupo. Registros antigos sem pontuação aparecem separados.</p>
       <div id="tb" aria-live="polite"></div>
     </section>
   </div>
 </main>
-<footer><a href="/">MasterCore</a><a href="/privacidade/">Privacidade</a></footer>
+<footer><div class="wrap">
+  <div class="foot">
+    <div><a class="brand" href="/radarcore/">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" color="#9AF3A9"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M42 20a19 19 0 1 1-14-14M35 24a11 11 0 1 1-11-11M24 24 41 7"/><circle cx="24" cy="24" r="2.3" fill="currentColor"/></g></svg>RadarCore
+  </a></div>
+    <nav aria-label="RadarCore"><b>RadarCore</b><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a></nav>
+    <nav aria-label="Grupo"><b>Grupo</b><a href="/">MasterCore</a><a href="/agentcore/">AgentCore</a><a href="/radarcore/real/">Placar interno ↗</a></nav>
+  </div>
+  <div class="bottom"><span>© MasterCore</span><a href="/privacidade/">Privacidade</a><a href="#">Voltar ao topo ↑</a></div>
+</div></footer>
+<script>
+  const menu = document.querySelector('.menu');
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.menu summary')) menu.open = false;
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+</script>
 <script>
 var HUB='https://master-core-hub.base44.app/api/apps/6ac33e5bd58233f964488e87/functions/radarGate';
 var SES='mc_radar_session', CRED='mc_radar_cred';
@@ -118,8 +145,12 @@ function inCompany(it){
   const name=normalize(companyOf(it));
   return selected==='Frota/Interno' ? ['frota','interno','frotainterno'].includes(name) : name===normalize(selected);
 }
+// Preserva a precedência dos três formatos recebidos pelo painel.
+const scoreField='vektor_score';
+const camelField=scoreField.replace(/_([a-z])/g,(_,letter)=>letter.toUpperCase());
+const pascalField=camelField[0].toUpperCase()+camelField.slice(1);
 function score(it){
-  const value=it.vektorScore ?? it.VektorScore ?? it.vektor_score ?? it.score;
+  const value=it[camelField] ?? it[pascalField] ?? it[scoreField] ?? it.score;
   if(typeof value!=='number' && !(typeof value==='string' && value.trim()))return null;
   return Number(value)>=0 && Number(value)<=100 ? Number(value) : null;
 }
@@ -163,7 +194,7 @@ function render(){
   const qualified=rows.filter(it=>score(it)>=70).sort((a,b)=>score(b)-score(a));
   const legacy=rows.filter(it=>score(it)===null);
   document.getElementById('tb').innerHTML=(qualified.map(rowRegistry).join('') || 'Nenhuma oportunidade com pontuação suficiente neste filtro.')+
-    (legacy.length ? '<h3>Sem VektorScore confirmado</h3>'+legacy.map(rowRegistry).join('') : '');
+    (legacy.length ? '<h3>Sem pontuação confirmada</h3>'+legacy.map(rowRegistry).join('') : '');
 }
 
 async function showRadar(email,cred,seq){
