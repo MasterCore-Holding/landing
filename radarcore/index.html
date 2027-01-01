@@ -13,22 +13,34 @@
   <meta name="description" content="O Tech testa tecnologias na operação da MasterCore. O Vektor busca novas ventures, oportunidades de receita e desafios de inovação no Brasil e no exterior.">
   <meta name="theme-color" content="#02050D">
   <title>RadarCore | Tech e Vektor para o grupo MasterCore</title>
-  <link rel="stylesheet" href="/radarcore/radar.css">
+  <link rel="stylesheet" href="/agentcore/base.css">
+<link rel="stylesheet" href="/radarcore/radar.css">
 </head>
 <body>
-<header><a class="brand" href="/radarcore/">
+<header><div class="wrap nav">
+  <a class="brand" href="/radarcore/">
     <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" color="#9AF3A9"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M42 20a19 19 0 1 1-14-14M35 24a11 11 0 1 1-11-11M24 24 41 7"/><circle cx="24" cy="24" r="2.3" fill="currentColor"/></g></svg>RadarCore
   </a>
-  <a class="button" href="/radarcore/real/">Placar interno <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 11 11 1M2 1h9v9" stroke="currentColor" fill="none"/></svg></a>
-</header>
-<main>
+  <nav aria-label="Principal"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+  <a class="btn compact" href="/radarcore/real/">Placar interno ↗</a>
+  <details class="menu"><summary aria-label="Menu"><svg aria-hidden="true" class="open-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="close-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+    <nav aria-label="Menu no celular"><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a><a href="/">MasterCore</a></nav>
+  </details>
+</div></header>
+<main class="wrap">
   <section class="hero">
     <div>
       <small>Inteligência do grupo MasterCore</small>
       <h1>Tecnologia em prova.<br><em>Mercado no radar.</em></h1>
-      <p>O Tech olha para dentro e mede ganhos na operação. O Vektor olha para fora em três frentes: novos negócios, receita e inovação.</p>
-      <a href="#entrega">Ver um recibo de impacto ↓</a>
+      <p>O Tech mede o que melhora a operação. O Vektor encontra novos negócios, caminhos de receita e desafios de inovação.</p>
+      <a class="btn" href="#entrega">Ver recibo de impacto <span aria-hidden="true">↓</span></a>
     </div>
+    <div class="instrument">
+      <div class="switch" role="group" aria-label="Modo do radar">
+        <label><input type="radio" name="modo" checked>Tech</label>
+        <label><input type="radio" name="modo" id="externo">Vektor</label>
+      </div>
+      <div class="dial">
     <svg class="scope" viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor">
       <defs>
         <path id="ticks" d="M200 10v12 M200 378v12 M10 200h12 M378 200h12"/>
@@ -42,48 +54,86 @@
         <use href="#sector" transform="rotate(36 200 200)"/><use href="#sector" transform="rotate(54 200 200)"/>
         <use href="#sector" transform="rotate(72 200 200)"/>
       </g>
-      <path fill="currentColor" fill-opacity=".09" d="M200 200 256 25A184 184 0 0 1 330 70Z" stroke="none"/>
-      <path d="M200 200 330 70M102 286H48l-25 25M300 174h62l28-28"/>
-      <g fill="currentColor"><circle cx="200" cy="200" r="5"/><circle cx="102" cy="286" r="4"/><circle cx="300" cy="174" r="4"/></g>
-      <circle cx="300" cy="174" r="11"/><circle cx="102" cy="286" r="11"/>
-      <g fill="currentColor" stroke="none" font-family="monospace" font-size="13"><text x="310" y="164">01 TECH</text><text x="23" y="330">02 VEKTOR</text></g>
+      <g class="inside">
+        <path d="M260 152h62l28-28M134 246H78l-25 25"/>
+        <circle cx="260" cy="152" r="9"/><circle cx="134" cy="246" r="9"/>
+        <circle cx="260" cy="152" r="3" fill="currentColor"/><circle cx="134" cy="246" r="3" fill="currentColor"/>
+      </g>
+      <g class="outside">
+        <circle cx="88" cy="110" r="8"/><circle cx="350" cy="240" r="8"/><circle cx="166" cy="338" r="8"/>
+        <path d="M88 110 350 240 166 338Z" stroke-dasharray="3 6"/>
+      </g>
+      <circle cx="200" cy="200" r="5" fill="currentColor"/>
     </svg>
+      </div>
+      <a class="signal inside" href="#tech"><small>Tech · Corte de ganho</small><strong>≥ 20%</strong> sem regressão ↘</a>
+      <a class="signal outside" href="#vektor"><small>Vektor · 3 frentes</small><strong>≥ 70</strong> no VektorScore ↘</a>
+    </div>
   </section>
-  <div class="motors">
-    <section>
-      <small>01 / Olha para dentro</small>
-      <h2>Tech</h2>
-      <p>A prova real tem quatro estágios. Só incorporamos uma tecnologia com ganho ≥ 20% e sem regressão.</p>
-      <ol>
-        <li><b>Em triagem</b>Definimos uma meta mensurável e quem responde pelo teste.</li>
-        <li><b>Em prova · sandbox 7d</b>Testamos em ambiente isolado por até sete dias.</li>
-        <li><b>Incorporado</b>O recibo Antes × Depois registra o ganho e o que foi substituído.</li>
-        <li><b>Impacto real</b>Acompanhamos se o ganho se mantém na operação.</li>
-      </ol>
-    </section>
-    <section>
-      <small>02 / Olha para fora · 3 frentes</small>
-      <h2>Vektor</h2>
-      <ol>
-        <li><b>Novas ventures e verticais do studio</b>Buscamos nichos no Brasil e no exterior onde clientes já pagam para resolver uma dor, a concorrência é lenta ou cara e a solução pode ser replicada com uma frota de agentes.</li>
-        <li><b>Atalhos assimétricos de receita</b>Procuramos parceiros de distribuição com base pronta, grandes demandas B2B, pedidos de proposta (RFPs) e brechas que mudanças no mercado abrem para MasterCore, PeptiCore, EngineCore e AgentCore.</li>
-        <li><b>Editais e desafios de inovação</b>Monitoramos programas nacionais e internacionais como Hello Tomorrow, MIT Solve, InovAtiva e South Summit. Incluímos desafios de longevidade e healthtech para a PeptiCore, Open Innovation corporativo e créditos de IA e cloud.</li>
-      </ol>
-      <details>
-        <summary>Frente 3 · Critérios de seleção em 30 segundos (Kill Gate)</summary>
-        <p>O edital precisa aceitar o estágio e o CNPJ atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
-        <p>Descartamos exigências de ICT, universidade, consórcio ou sede inviável. A seleção é totalmente independente da DAIS.</p>
-      </details>
-      <p class="rule">VektorScore ≥ 70 de 100 · Máximo de 3 oportunidades por semana no total das três frentes.</p>
-    </section>
-  </div>
+  <section id="tech">
+    <small>01 / Olha para dentro</small>
+    <h2>Tech <em>em quatro estágios</em></h2>
+    <p>Uma tecnologia só entra na operação com prova real de ganho ≥ 20% sem regressão.</p>
+    <ol class="cards">
+      <li><h3>Em triagem</h3>Escolhemos a tarefa, o indicador e quem responde pela prova.</li>
+      <li><h3>Em prova sandbox 7d</h3>Comparamos os dois métodos nos mesmos casos por sete dias em ambiente isolado.</li>
+      <li><h3>Incorporado</h3>Se passar no corte, trocamos o método e emitimos o <a href="#entrega">Recibo Antes × Depois</a>.</li>
+      <li><h3>Impacto real</h3>Medimos de novo na operação para confirmar que o ganho se mantém.</li>
+    </ol>
+  </section>
+  <section id="vektor">
+    <small>02 / Olha para fora · 3 frentes</small>
+    <h2>Vektor <em>no mercado</em></h2>
+    <p><strong>VektorScore ≥ 70</strong> de 100. Selecionamos até três oportunidades por semana, somando as três frentes.</p>
+    <ol class="cards">
+      <li><h3>Novas ventures e verticais do studio</h3>Onde já há clientes pagando por uma solução lenta ou cara? Buscamos nichos em que agentes possam repetir a entrega em escala.</li>
+      <li><h3>Atalhos assimétricos de receita</h3>Procuramos canais de distribuição, grandes pedidos B2B e pedidos de proposta (RFPs) para MasterCore, PeptiCore, EngineCore e AgentCore.</li>
+      <li><h3>Editais limpos e desafios de inovação</h3>No Brasil e no exterior, acompanhamos Hello Tomorrow, MIT Solve, InovAtiva e South Summit, além de longevidade e healthtech para a PeptiCore, Open Innovation corporativo e créditos de IA e cloud.</li>
+    </ol>
+    <aside>
+      <small>Frente 3 · Kill Gate de 30s</small>
+      <p>Exigimos pelo menos 14 dias úteis até o prazo final, retorno que compense o esforço e elegibilidade com o CNPJ e o estágio de hoje.</p>
+      <p>Excluímos exigências de ICT, universidade, consórcio ou sede inviável. Zero participação da DAIS.</p>
+    </aside>
+  </section>
   <section id="entrega">
-    <small>Tech / Exemplo sintético</small>
-    <h2>Recibo Antes × Depois</h2>
-    <p>Tempo para revisar um lote de documentos, com a mesma precisão.</p>
-    <div class="metrics"><div>Antes<b>40 min</b></div><div>Depois<b>30 min</b></div><div>Tempo poupado<b>25%</b></div></div>
+    <div>
+      <small>Tech / Exemplo sintético</small>
+      <h2>Recibo<br><em>Antes × Depois</em></h2>
+      <p>A equipe de operações substituiu a conferência manual por uma revisão assistida. Cada lote de 100 documentos levou 10 minutos a menos.</p>
+    </div>
+    <article>
+      <div class="bar"><small>RC–001 / Revisão de lotes</small><span>Incorporado</span></div>
+      <h3>25% menos tempo</h3>
+      <p>Tempo médio por lote · 10 lotes idênticos nos dois métodos durante 7 dias de sandbox.</p>
+      <div class="measure">Antes <b>40 min</b></div>
+      <div class="measure">Depois <b>30 min</b></div>
+      <p>Precisão de 99% nos dois métodos. O ganho superou o corte de 20% sem regressão.</p>
+      <aside><small>Impacto real · Simulação</small><p>Na semana seguinte, a média se manteve em 30 min. Em 12 lotes, a equipe poupou 2 horas.</p></aside>
+    </article>
   </section>
 </main>
-<footer><a href="/">MasterCore</a><a href="/privacidade/">Privacidade</a></footer>
+<footer><div class="wrap">
+  <div class="foot">
+    <div><a class="brand" href="/radarcore/">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" color="#9AF3A9"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M42 20a19 19 0 1 1-14-14M35 24a11 11 0 1 1-11-11M24 24 41 7"/><circle cx="24" cy="24" r="2.3" fill="currentColor"/></g></svg>RadarCore
+  </a></div>
+    <nav aria-label="RadarCore"><b>RadarCore</b><a href="/radarcore/#tech">Tech</a><a href="/radarcore/#vektor">Vektor</a><a href="/radarcore/#entrega">Recibo de impacto</a></nav>
+    <nav aria-label="Grupo"><b>Grupo</b><a href="/">MasterCore</a><a href="/agentcore/">AgentCore</a><a href="/radarcore/real/">Placar interno ↗</a></nav>
+  </div>
+  <div class="bottom"><span>© MasterCore</span><a href="/privacidade/">Privacidade</a><a href="#">Voltar ao topo ↑</a></div>
+</div></footer>
+<script>
+  const menu = document.querySelector('.menu');
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.menu summary')) menu.open = false;
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+</script>
 </body>
 </html>
