@@ -7,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const id = 'G-V3GXE7T33Q';
 
+const voiceGuides = new Set([
+  'agente-de-voz-ia-vs-ura-telefone',
+  'ligacao-em-30-segundos-para-leads',
+  'confirmacao-de-agenda-e-resgate-de-faltas-por-voz',
+  'integrar-agente-de-voz-ia-pabx-whatsapp-crm',
+  'qualificacao-de-leads-whatsapp-crm-ia',
+].map(slug => join('agentcore', 'conteudo', slug, 'index.html')));
+
 for (const file of readdirSync(root, { recursive: true })) {
   if (!/\.html?$/i.test(file)) continue;
   const directory = file.split(sep)[0];
@@ -16,7 +24,7 @@ for (const file of readdirSync(root, { recursive: true })) {
     const html = readFileSync(join(root, file), 'utf8');
     const diagnostic = file === join('agentcore', 'diagnostico', 'index.html');
     const voice = file === join('agentcore', 'voz', 'index.html');
-    if ((directory === 'agentcore' && !diagnostic && !voice) || file === 'agentcore.html' || directory === 'oauth') {
+    if ((directory === 'agentcore' && !diagnostic && !voice && !voiceGuides.has(file)) || file === 'agentcore.html' || directory === 'oauth') {
       assert.doesNotMatch(html, /googletagmanager|G-V3GXE7T33Q|gtag/i);
       return;
     }

@@ -80,7 +80,9 @@ test('Links internos e fragmentos existentes na versão local', () => {
   }
   assert.ok(links.includes('mailto:agentcore@mastercore.app'));
   assert.ok(links.includes('mailto:contato@mastercore.app'));
-  assert.equal(links.filter(x=>x.includes('/conteudo/')).length,10);
+  const guides = links.filter(x=>x.includes('/conteudo/'));
+  assert.equal(guides.length,15);
+  assert.equal(new Set(guides).size,15);
   for(const id of ['demo','ofertas','whatsapp','atendimento','reativacao-clientes','comparativo','faq','contato'])assert.ok(ids.includes(id),id);
   for(const [slug,process] of [['cobranca-de-vencidos-com-ia','cobranca'],['automacao-escritorio-contabil-ia','contabil']]){
     assert.ok(read('agentcore/conteudo/'+slug+'/index.html').includes('/agentcore/diagnostico/?processo='+process));
