@@ -15,6 +15,8 @@
   <title>RadarCore | Tech e Vektor para o grupo MasterCore</title>
   <link rel="stylesheet" href="/agentcore/base.css">
 <link rel="stylesheet" href="/radarcore/radar.css">
+  <script defer src="/assets/mastercore-v3/sequence.js?v=radar1"></script>
+  <script defer src="/radarcore/hero.js"></script>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -41,31 +43,7 @@
         <label><input type="radio" name="modo" id="externo">Vektor</label>
       </div>
       <div class="scene" aria-hidden="true">
-        <div class="stack">
-          <div class="glass base"></div>
-          <div class="glass core"></div>
-          <div class="glass lens"></div>
-          <div class="glass dial">
-            <svg class="scope" viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor">
-              <defs>
-                <path id="ticks" d="M200 10v12 M200 378v12 M10 200h12 M378 200h12"/>
-                <g id="sector"><use href="#ticks"/><use href="#ticks" transform="rotate(6 200 200)"/><use href="#ticks" transform="rotate(12 200 200)"/></g>
-              </defs>
-              <g opacity=".42">
-                <circle cx="200" cy="200" r="184" stroke-dasharray="1 5"/>
-                <circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="76"/>
-                <path d="M0 200h400M200 0v400M70 70l260 260M70 330 330 70" stroke-dasharray="3 5"/>
-                <use href="#sector"/><use href="#sector" transform="rotate(18 200 200)"/>
-                <use href="#sector" transform="rotate(36 200 200)"/><use href="#sector" transform="rotate(54 200 200)"/>
-                <use href="#sector" transform="rotate(72 200 200)"/>
-              </g>
-              <circle cx="200" cy="200" r="5" fill="currentColor"/>
-            </svg>
-            <i class="beam"></i>
-            <i class="echo inside"></i><i class="echo inside"></i>
-            <i class="echo outside"></i><i class="echo outside"></i><i class="echo outside"></i>
-          </div>
-        </div>
+        <div class="sculpture"></div>
       </div>
       <a class="signal inside" href="#tech"><small>Tech · Corte de ganho</small><strong>≥ 20%</strong> sem regressão ↘</a>
       <a class="signal outside" href="#vektor"><small>Vektor · 3 frentes</small><strong>≥ 70</strong> no VektorScore ↘</a>
