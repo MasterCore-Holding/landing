@@ -39,8 +39,28 @@ const token=exp=>'head.'+Buffer.from(JSON.stringify({exp})).toString('base64url'
 const valid=token(Math.floor(Date.now()/1000)+1800);
 const data={meta:{atualizado:'2026-10-22T16:45:00Z'},mesa:{frentes:[]},feed:{},vektor:{registros:[],execucao:{evidencia:'Cobertura parcial de teste'}},kpis:[]};
 
+const landing = fs.readFileSync(path.join(root, 'radarcore/index.html'), 'utf8');
+function verifyImpactAndRadar() {
+  const css = fs.readFileSync(path.join(root, 'radarcore/radar.css'), 'utf8');
+  const impact = landing.match(/<section id="impacto">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(impact, 'Seção #impacto ausente');
+  assert.ok(impact.includes('<p>Nenhuma tecnologia entra na operação por promessa. Comparamos o fluxo atual com agentes de IA orquestrados nas mesmas tarefas reais — a troca só vira padrão quando o ganho passa de 20% sem perder qualidade.</p>'));
+  assert.ok(impact.includes('<h3>De 45 min para 9 min com agentes de IA</h3>'));
+  assert.ok(impact.includes('<div class="measure">Processo manual sem agentes <b>45 min</b></div>'));
+  assert.ok(impact.includes('<div class="measure">Fluxo orquestrado por agentes <b>9 min</b></div>'));
+  assert.ok(impact.includes('<p>Exemplo ilustrativo de pesquisa, triagem e resposta executadas por agentes com supervisão humana. Critério do RadarCore: 7 dias de teste lado a lado e ganho mínimo de 20%.</p>'));
+  assert.match(css, /\.measure\s*\+\s*\.measure\s*\{[^}]*var\(--mint\)[^}]*bottom\s*\/\s*20%\s/);
+  assert.ok(landing.includes('href="/radarcore/radar.css?v=2"'));
+  assert.ok(landing.includes('src="/radarcore/hero.js?v=2"'));
+  assert.match(css, /\.sculpture\s+\.scan\s*\{[^}]*display:\s*block/);
+  assert.doesNotMatch(css, /:has\(\s*canvas\s*\)[^{}]*\.scan\b/);
+  assert.match(landing, /class="scan">(?:\s*<i><\/i>){4}\s*<\/div>/);
+  assert.match(css, /\.scan::before\s*\{[^}]*animation:\s*sweep\b/);
+  assert.match(css, /\.scan i::after\s*\{[^}]*animation:\s*ping\b/);
+  console.log('PASS: impacto, barras, cache e varredura independente do canvas.');
+}
+
 async function verifyQualification() {
-  const landing = fs.readFileSync(path.join(root, 'radarcore/index.html'), 'utf8');
   const legacy = fs.readFileSync(path.join(root, 'radar-qualificacao/index.html'), 'utf8');
   const canonical = 'https://mastercore.app/radarcore/';
   assert.ok(landing.includes('<link rel="canonical" href="' + canonical + '">'));
@@ -137,6 +157,7 @@ async function verifyQualification() {
 }
 
 (async()=>{
+ verifyImpactAndRadar();
  await verifyQualification();
  let h=harness();assert.equal(h.ctx.credentialExpiry('bad'),0);
  assert.equal(h.ctx.score({score:41,vektor_score:62,VektorScore:73,vektorScore:84}),84);
