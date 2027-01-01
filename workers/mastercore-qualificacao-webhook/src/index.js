@@ -67,16 +67,18 @@ const notes = "/crm/v3/objects/notes";
 const pending = { reconciliation_required: true };
 
 async function ensureNote(token, id, p, marker) {
-  // Legacy forms have no event_id. Scope their fingerprint to this contact.
-  const fingerprint = async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify(p, Object.keys(p).sort()));
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-  };
+  // Sort every object, preserving array order and nested answers in the revision.
+  const canonical = JSON.stringify(p, (_, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  const revision = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
   const key = typeof p.event_id === "string" && eventKey.test(p.event_id)
-    ? p.event_id : marker || await fingerprint();
+    ? p.event_id : marker || revision;
   const tag = `[captacao:${key}]`;
-  const body = [tag, p.origem, p.status, marker].filter(Boolean).join(" ");
+  const journey = p.receipt_version === 1 ? `[jornada:${p.journey_id}]` : "";
+  const body = [tag, p.origem, p.status, journey, `[revisao:${revision}]`, marker].filter(Boolean).join(" ");
+  let replayed = false;
   // Read direct associations instead of relying on the CRM search index.
   let after = "";
   do {
@@ -94,18 +96,23 @@ async function ensureNote(token, id, p, marker) {
       for (const note of data.results) {
         const value = note.properties?.hs_note_body;
         if (typeof value !== "string") return false;
-        if (value.includes(tag)) return !marker || value.includes(marker);
+        if (!value.includes(tag)) continue;
+        // An old or conflicting receipt on ANY page makes the event ambiguous.
+        if (value !== body) return false;
+        replayed = true;
       }
     }
     after = paging?.next ? "&after=" + encodeURIComponent(paging.next.after) : "";
   } while (after);
+
+  if (replayed) return { replayed: true };
 
   // Never replay a POST with an ambiguous outcome.
   const response = await hubspot(token, notes, "POST", {
     properties: { hs_timestamp: new Date().toISOString(), hs_note_body: body },
     associations: [{ to: { id }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }] }],
   });
-  return response.status === 201 && !!objectId(await response.json(), "");
+  return response.status === 201 && objectId(await response.json(), "") && { replayed: false };
 }
 
 function optedOut(fields) {
@@ -165,7 +172,8 @@ async function saveContact(token, email, p) {
     if (creation.status === 201) {
       const id = objectId(await creation.json(), email);
       if (!id) return;
-      return await ensureNote(token, id, p, marker) ? { receipt_id: id, created: true } : pending;
+      const note = await ensureNote(token, id, p, marker);
+      return note && !note.replayed ? { receipt_id: id, created: true } : pending;
     }
     // Another submission may have created this email between lookup and POST.
     if (creation.status !== 409) return;
@@ -175,7 +183,8 @@ async function saveContact(token, email, p) {
   let record = await found.json();
   const id = objectId(record, email);
   if (!id) return;
-  if (!await ensureNote(token, id, p, marker)) return pending;
+  const note = await ensureNote(token, id, p, marker);
+  if (!note) return pending;
 
   const evidence = new Set();
   let stopped = false;
@@ -191,6 +200,11 @@ async function saveContact(token, email, p) {
       const baseline = record.propertiesWithHistory?.message;
       if (!Array.isArray(baseline) || (current && !baseline.some(v => v.value === current))) return pending;
       evidence.add(current);
+    }
+    // A receipt proves capture, never that this is still the latest profile.
+    if (note.replayed) {
+      if (stopped || (marker && !current.includes(marker))) return pending;
+      return { receipt_id: id, created: false, replayed: true };
     }
     const message = mergeMessage(current, evidence);
     const changes = profile && !stopped ? { ...properties } : {};
@@ -370,7 +384,7 @@ export default {
     const brand = origem === "EngineCore" ? "EngineCore" :
       origem === "agentcore-diagnostico" ? "AgentCore" : "MasterCore";
     const proof = { receipt_id: saved.receipt_id, brand, status };
-    if (env.UPSTREAM_URL && env.JARVIS_WEBHOOK_SECRET) {
+    if (!saved.replayed && env.UPSTREAM_URL && env.JARVIS_WEBHOOK_SECRET) {
       ctx.waitUntil(post(env.UPSTREAM_URL, {
         Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
         ...(v1 ? { "Idempotency-Key": event_id } : {}),
@@ -383,6 +397,6 @@ export default {
       ctx.waitUntil(notify(env.BREVO_API_KEY, origem, proof).catch(() => {}));
     }
     return json(200, { ok: true, state: "confirmed", ...proof,
-      ...(v1 ? { journey_id, event_id, conversion: status === "completo" } : {}) }, origin);
+      ...(v1 ? { journey_id, event_id, conversion: status === "completo" && !saved.replayed } : {}) }, origin);
   },
 };

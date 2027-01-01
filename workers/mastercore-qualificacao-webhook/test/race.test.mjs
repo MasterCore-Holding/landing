@@ -68,6 +68,7 @@ function fixture(t, mode, initial = {}) {
           }
           parar();
         }
+        Object.assign(properties, body.properties);
         if (body.properties.message) write(body.properties.message);
         if (mode === "persistent") write(stopped);
         return Response.json({id:"123", properties});
@@ -141,4 +142,38 @@ test("repetição mantém uma Nota e um aceite, data inválida não grava", asyn
   assert.equal(notes.length, 1);
   assert.equal(patches.length, 1);
   assert.equal(properties.message, original + "\n" + acceptance);
+});
+
+const complete = {status:"completo", empresa:"Anterior", respostas:{volume:10}};
+for (const [scenario, first, change] of [
+  ["etapa", {}, {status:"completo"}],
+  ["jornada", complete, {journey_id:crypto.randomUUID()}],
+  ["revisão do perfil", complete, {empresa:"Outra"}],
+  ["revisão aninhada", complete, {respostas:{volume:20}}],
+  ["Nota antiga", complete, {}],
+  ["Notas contraditórias", complete, {}],
+]) {
+  test("colisão de " + scenario + " exige reconciliação antes do PATCH", async t => {
+    const {send, notes, patches, properties} = fixture(t);
+    assert.equal((await send(first))[0], 200);
+    const old = {id:"900", properties:{hs_note_body:
+      `[captacao:${lead.event_id}] ${lead.origem} completo ${acceptance}`}};
+    if (scenario === "Nota antiga") notes[0] = old;
+    if (scenario === "Notas contraditórias") notes.push(old);
+    const before = structuredClone({notes, patches, properties});
+    assert.deepEqual(await send({...first, ...change}), pending);
+    assert.deepEqual({notes, patches, properties}, before);
+  });
+}
+
+test("repetição tardia não restaura perfil anterior nem repete conversão", async t => {
+  const {send, notes, patches, properties} = fixture(t);
+  assert.equal((await send(complete))[1].conversion, true);
+  assert.equal((await send({...complete, event_id:crypto.randomUUID(), empresa:"Atual"}))[1].conversion, true);
+  const [status, body] = await send(complete);
+  assert.equal(properties.company, "Atual");
+  assert.equal(patches.length, 2);
+  assert.equal(notes.length, 2);
+  assert.equal(status, 200);
+  assert.equal(body.conversion, false);
 });
