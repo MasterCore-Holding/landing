@@ -20,6 +20,7 @@ function iniciarQualificacao(form, confirmarRegistro) {
       return;
     }
     const objetivo = value('objetivo');
+    const frentes = Array.from(form.querySelectorAll('[name="frentes"]:checked'), input => input.value);
     const payload = {
       status: 'completo',
       origem: 'radar-qualificacao',
@@ -27,7 +28,7 @@ function iniciarQualificacao(form, confirmarRegistro) {
       utm_medium: params.get('utm_medium') || 'landing_radarcore',
       utm_campaign: params.get('utm_campaign') || 'radar_b2b',
       nome: value('nome'), email: value('email'), empresa: value('empresa'), whatsapp, objetivo,
-      observacao: 'RADARCORE-B2B | ' + objetivo,
+      observacao: 'RADARCORE-B2B | ' + objetivo + (frentes.length ? ' | Frentes: ' + frentes.join(', ') : ''),
       aceite_lgpd: true, aceite_lgpd_em: new Date().toISOString(), lgpd: true, aceite: true
     };
     if (!payload.nome || !payload.empresa || !objetivo) {

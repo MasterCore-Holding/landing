@@ -65,12 +65,12 @@
           <li><b>Editais e desafios de inovação</b>Monitoramos programas nacionais e internacionais como Hello Tomorrow, MIT Solve, InovAtiva e South Summit. Incluímos desafios de longevidade e healthtech para a PeptiCore, Open Innovation corporativo e créditos de IA e cloud.</li>
         </ol>
         <details>
-          <summary>Frente 3 · Critérios de seleção em 30 segundos (Kill Gate)</summary>
-          <p>O edital precisa aceitar o estágio e o CNPJ atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
-          <p>Descartamos exigências de ICT, universidade, consórcio ou sede inviável.</p>
+          <summary>Frente 3 · Critérios de seleção em 30 segundos</summary>
+          <p>O edital precisa aceitar o estágio e o registro empresarial atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
+          <p>Descartamos exigências de vínculo acadêmico, parceria institucional obrigatória ou sede inviável.</p>
         </details>
       </details>
-      <p>VektorScore ≥ 70 · Até 3 por semana no grupo. Registros antigos sem pontuação aparecem separados.</p>
+      <p>Pontuação ≥ 70 · Até 3 por semana no grupo. Registros antigos sem pontuação aparecem separados.</p>
       <div id="tb" aria-live="polite"></div>
     </section>
   </div>
@@ -145,8 +145,12 @@ function inCompany(it){
   const name=normalize(companyOf(it));
   return selected==='Frota/Interno' ? ['frota','interno','frotainterno'].includes(name) : name===normalize(selected);
 }
+// Preserva a precedência dos três formatos recebidos pelo painel.
+const scoreField='vektor_score';
+const camelField=scoreField.replace(/_([a-z])/g,(_,letter)=>letter.toUpperCase());
+const pascalField=camelField[0].toUpperCase()+camelField.slice(1);
 function score(it){
-  const value=it.vektorScore ?? it.VektorScore ?? it.vektor_score ?? it.score;
+  const value=it[camelField] ?? it[pascalField] ?? it[scoreField] ?? it.score;
   if(typeof value!=='number' && !(typeof value==='string' && value.trim()))return null;
   return Number(value)>=0 && Number(value)<=100 ? Number(value) : null;
 }
@@ -190,7 +194,7 @@ function render(){
   const qualified=rows.filter(it=>score(it)>=70).sort((a,b)=>score(b)-score(a));
   const legacy=rows.filter(it=>score(it)===null);
   document.getElementById('tb').innerHTML=(qualified.map(rowRegistry).join('') || 'Nenhuma oportunidade com pontuação suficiente neste filtro.')+
-    (legacy.length ? '<h3>Sem VektorScore confirmado</h3>'+legacy.map(rowRegistry).join('') : '');
+    (legacy.length ? '<h3>Sem pontuação confirmada</h3>'+legacy.map(rowRegistry).join('') : '');
 }
 
 async function showRadar(email,cred,seq){
