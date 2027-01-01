@@ -7,9 +7,7 @@
 <meta name="description" content="Como organizar a coleta de extratos e notas por cliente e competência, tratar arquivos errados e encaminhar dúvidas ao contador. Teste em um fechamento.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://mastercore.app/agentcore/conteudo/automacao-escritorio-contabil-ia/">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-mastercore-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-mastercore-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/favicon-mastercore-180.png">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgY29sb3I9IiNmZmI3NjUiPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgc3Ryb2tlPSJub25lIiBkPSJNMiA0MSAyMCA3aDhMMTAgNDF6bTE0IDBMMzAgMTVsMTYgMjZIMzVsLTYtMTEtNiAxMXoiLz48L3N2Zz4=" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="AgentCore · MasterCore">
@@ -125,44 +123,18 @@
     }
   ]
 }</script>
-<style>
-* { margin:0; padding:0; box-sizing:border-box; }
-:root { --accent:#0ea5e9; --accent-hover:#38bdf8; --accent-contrast:#041c32; --accent-text:#38bdf8;
-  --bg:#0a192f; --surface:#10233f; --surface-elevated:#162f52; --text:#f8fafc; --text-muted:#94a3b8;
-  --border:#1e3a5f; --border-accent:rgba(14,165,233,.35); }
-html { scroll-behavior:smooth; }
-body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; line-height:1.6; }
-a { color:var(--accent-text); }
-.wrap { max-width:960px; margin:0 auto; padding:0 24px; }
-header { padding:22px 0; border-bottom:1px solid var(--border); }
-header .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.brand { font-weight:800; letter-spacing:-.02em; font-size:1.1rem; color:var(--text); text-decoration:none; white-space:nowrap; }
-.brand span { color:var(--accent-text); }
-.btn { display:inline-block; background:var(--accent); color:var(--accent-contrast); font-weight:700; font-size:1rem; padding:.9rem 2rem; border-radius:8px; text-decoration:none; transition:all .2s ease; border:1px solid var(--accent); cursor:pointer; text-align:center; }
-.btn:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
-h1 { font-size:clamp(30px,6vw,52px); line-height:1.12; font-weight:800; letter-spacing:-.02em; margin-bottom:18px; }
-h2 { font-size:clamp(24px,4vw,34px); margin-bottom:12px; line-height:1.2; }
-h3 { font-size:1.15rem; margin-bottom:8px; line-height:1.3; }
-footer { border-top:1px solid var(--border); padding:24px 0; font-size:.85rem; color:var(--text-muted); text-align:center; }
-footer a { color:var(--text-muted); }
-@media (max-width:420px) { .wrap,.pol { padding-left:16px; padding-right:16px; } .brand { font-size:1rem; } header { padding:16px 0; } .btn.sm { padding:.45rem .85rem; font-size:.85rem; } .btn { padding:.85rem 1.4rem; } .box,.mailopt { padding:1.25rem; } }
-.article { max-width:800px; padding-top:clamp(32px,6vw,64px); padding-bottom:48px; }
-.article h2 { margin-top:2rem; }
-.article h3 { margin-top:1.5rem; }
-.article p, .article ul, .article ol, .article table, .article blockquote { margin-bottom:1rem; }
-.article ul, .article ol { padding-left:1.5rem; }
-.article li + li { margin-top:.4rem; }
-.article table { width:100%; border-collapse:collapse; table-layout:fixed; }
-.article th, .article td { padding:clamp(6px,2vw,12px); border:1px solid var(--border); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-.article th { background:var(--surface); }
-.article blockquote { padding:.75rem 1rem; border-left:3px solid var(--accent); background:var(--surface); }
-.article blockquote p { margin:0; }
-.article .btn { margin:.25rem 0; padding:.65rem 1rem; }
-</style>
+<link rel="stylesheet" href="/agentcore/guias.css">
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="/agentcore/">Master<span>Core</span> · AgentCore</a></div></header>
-<main class="wrap article">
+<a class="skip" href="#artigo">Pular para o artigo</a>
+<header id="inicio"><div class="wrap nav">
+<a class="brand" href="/agentcore/" aria-label="AgentCore, início"><svg aria-hidden="true" class="mark" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2 41 20 7h8L10 41zm14 0L30 15l16 26H35l-6-11-6 11z"/></svg>AgentCore</a>
+<nav aria-label="Principal"><a href="/agentcore/#demo">Departamentos</a><a href="/agentcore/#grupo">Na MasterCore</a><a href="/agentcore/#piloto">Como funciona</a><a href="/agentcore/#faq">Dúvidas</a></nav>
+<a class="btn compact" data-dx="menu" href="https://mastercore.app/agentcore/diagnostico/?ref=agentcore_menu">Diagnóstico</a>
+<details class="menu"><summary aria-label="Menu"><svg aria-hidden="true" class="open-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="close-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+<nav aria-label="Menu no celular"><a href="/agentcore/#demo">Departamentos</a><a href="/agentcore/#grupo">Na MasterCore</a><a href="/agentcore/#piloto">Como funciona</a><a href="/agentcore/#faq">Dúvidas</a><a href="/agentcore/#diagnosticar">Simular minha rotina</a><a href="/agentcore/#contato">Diagnóstico</a></nav></details></div></header>
+<main id="artigo" class="wrap article">
+<a class="kicker" href="#guias">Guias da AgentCore</a>
 <article>
 <h1>Automação para escritório contábil com IA</h1>
 <blockquote><p>Automação para escritório contábil com IA começa pela coleta de documentos: o escritório define o que cada cliente entrega, por qual canal e até quando; o agente pede só o que falta, confere tipo, período e duplicidade dos arquivos recebidos e deixa para revisão o que estiver ilegível ou fora da competência. Dúvidas tributárias seguem para o contador responsável.</p></blockquote>
@@ -242,6 +214,43 @@ footer a { color:var(--text-muted); }
 <p>Não. A compatibilidade com os sistemas do escritório é confirmada antes do piloto.</p>
 </article>
 </main>
-<footer><div class="wrap">AgentCore é uma empresa do Grupo MasterCore · <a href="mailto:contato@mastercore.app">contato@mastercore.app</a></div></footer>
+<footer><div class="wrap"><div class="foot">
+<div><a class="brand" href="/agentcore/" aria-label="AgentCore, início"><svg aria-hidden="true" class="mark" viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2 41 20 7h8L10 41zm14 0L30 15l16 26H35l-6-11-6 11z"/></svg>AgentCore</a>
+<nav class="footer-social" aria-label="Redes sociais da AgentCore" style="display:flex;flex-wrap:wrap;gap:4px">
+  <a href="https://www.instagram.com/agentcore.app/" aria-label="Instagram da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/></g><circle cx="18" cy="6" r="1.3"/></svg>
+  </a>
+  <a href="https://www.threads.com/@agentcore.app" aria-label="Threads da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20.5 8C19.6 4 16.7 2 12 2 5.8 2 3 5.8 3 12s2.8 10 9 10c5.3 0 8.5-2.7 8.5-6 0-3.5-3.6-5-7.5-5-3 0-4.6 1.3-4.6 3.2 0 1.7 1.4 2.8 3.3 2.8 2.8 0 4.1-2.1 4.1-5.6 0-3-1.4-4.8-4-4.8-1.6 0-2.8.6-3.6 1.7"/></svg>
+  </a>
+  <a href="https://www.facebook.com/1552542907937881" aria-label="Facebook da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><path d="M23 12a11 11 0 1 0-12.8 10.85v-7.7H7.4V12h2.8V9.6c0-2.76 1.65-4.3 4.16-4.3 1.2 0 2.46.22 2.46.22v2.7h-1.39c-1.37 0-1.8.85-1.8 1.72V12h3.06l-.49 3.15h-2.57v7.73A11 11 0 0 0 23 12Z"/></svg>
+  </a>
+  <a href="https://www.tiktok.com/@agentcore.app" aria-label="TikTok da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><path d="M13 1h3.6A5.5 5.5 0 0 0 22 6.4V10a9 9 0 0 1-5.4-1.8v8a7 7 0 1 1-8-6.93V13A3.4 3.4 0 1 0 13 16.2Z"/></svg>
+  </a>
+  <a href="https://www.youtube.com/channel/UC9qkO0D5jjg-rsXte0RVr5g" aria-label="YouTube da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><path fill-rule="evenodd" d="M12 4C2 4 1 4.4 1 12s1 8 11 8 11-.4 11-8S22 4 12 4ZM10 8.5v7l6-3.5Z"/></svg>
+  </a>
+  <a href="https://x.com/agentcore_app" aria-label="X da AgentCore" target="_blank" rel="noopener noreferrer">
+    <svg aria-hidden="true" width="34" height="34" viewBox="-5 -5 34 34" fill="currentColor" style="display:block"><path fill-rule="evenodd" d="M2 2h6.4l5.1 6.8L19.4 2h2.2l-7.1 8.1L23 22h-6.4l-5.5-7.6L4.4 22H2.2l7.9-9L2 2Zm3.2 1.6 12.2 16.8h2.4L7.6 3.6Z"/></svg>
+  </a>
+</nav>
+<a class="parent" href="https://mastercore.app/">Uma iniciativa da MasterCore</a></div>
+<div><b>Contato</b><a href="mailto:agentcore@mastercore.app">agentcore@mastercore.app</a>
+<a href="mailto:contato@mastercore.app">contato@mastercore.app</a></div>
+<nav id="guias" aria-label="Guias da AgentCore"><b>Guias da AgentCore</b>
+<a href="https://mastercore.app/agentcore/conteudo/retomada-de-propostas-e-orcamentos/">Retomada de propostas e orçamentos</a>
+<a href="https://mastercore.app/agentcore/conteudo/conferencia-de-nota-fiscal-e-pedidos/">Conferência de nota fiscal e pedido de compra</a>
+<a href="https://mastercore.app/agentcore/conteudo/chamados-de-acesso-ti-com-ia/">Chamados de acesso e senha em TI</a>
+<a href="https://mastercore.app/agentcore/conteudo/rastreio-de-pedidos-e-entregas/">Rastreio de pedidos e entregas</a>
+<a href="https://mastercore.app/agentcore/conteudo/cobranca-de-vencidos-com-ia/">Cobrança de faturas vencidas</a>
+<a href="https://mastercore.app/agentcore/conteudo/atendimento-automatizado-whatsapp/">Atendimento no WhatsApp</a>
+<a href="https://mastercore.app/agentcore/conteudo/automacao-escritorio-contabil-ia/">Rotinas de um escritório contábil</a>
+<a href="https://mastercore.app/agentcore/conteudo/mensagens-recuperar-clientes-inativos/">Como retomar conversas com clientes</a>
+<a href="https://mastercore.app/agentcore/conteudo/agente-de-ia-vs-chatbot-whatsapp/">Agente de IA ou chatbot no WhatsApp?</a>
+<a href="https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/">Implantar com a equipe ou contratar?</a>
+</nav></div>
+<div class="bottom"><span>AgentCore · Grupo MasterCore</span><a href="https://mastercore.app/agentcore/privacidade/">Privacidade</a><a href="#inicio">Voltar ao início</a></div></div></footer>
 </body>
 </html>
