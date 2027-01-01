@@ -52,21 +52,64 @@ section>p,.hero p,#entrega>div p {font-size:clamp(1.1rem,1.4vw,1.4rem);max-width
 .switch label:has(:focus-visible) {outline:2px solid white;outline-offset:3px}
 .scene {
   position:relative;aspect-ratio:1;perspective:65rem;
+  overflow:clip;overflow-clip-margin:4vw;
   background:radial-gradient(ellipse 48% 44% at 50% 46%,#9af3a921,transparent),
     radial-gradient(ellipse 35% 6% at 50% 83%,#9af3a92b,transparent);
 }
+.float {position:absolute;inset:0;transform-style:preserve-3d}
+.scan {display:none}
 .sculpture {
   position:absolute;inset:0;mix-blend-mode:screen;
   transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg)) rotateZ(var(--mode,0deg));
   transition:transform .35s ease-out,filter .4s;
 }
 /* Mesmo quadrante do atlas enquanto o canvas não estiver disponível. */
-.sculpture:empty {background:url(/assets/mastercore-v3/acervo.webp) right bottom / 200% 200% no-repeat}
+.sculpture:not(:has(canvas)) {background:url(/assets/mastercore-v3/acervo.webp) right bottom / 200% 200% no-repeat}
 .sculpture canvas {display:block;width:100%;height:100%}
 .instrument:has(#externo:checked) .sculpture {
   --mode:7deg;filter:drop-shadow(0 0 16px #9af3a95c) brightness(1.12)
 }
 @media(prefers-reduced-motion:no-preference) {
+  /* Camada externa para somar a flutuação à inclinação manual e ao modo. */
+  .float {animation:drift 8s ease-in-out infinite alternate}
+  @keyframes drift {
+    from {transform:translateY(.6%) rotateX(-2deg) rotateY(3deg)}
+    to {transform:translateY(-1.6%) rotateX(3deg) rotateY(-3deg)}
+  }
+  /* Centro (296, 256) no quadrante de 627 px. A matriz projeta os dois
+     eixos da grade sobre o vidro antes de inclinar a escultura inteira. */
+  .sculpture:has(canvas) .scan {
+    display:block;position:absolute;left:13.2%;top:6.8%;width:68%;aspect-ratio:1;
+    transform:matrix(1.05,-.15,-.15,.91,0,0);border-radius:50%;
+    --period:5s;
+    /* Atenua a faixa luminosa já impressa no atlas. */
+    background:conic-gradient(transparent 15deg,#071b0fb8 31deg,#0b2515f5 46deg,transparent 48deg);
+    mask-image:radial-gradient(closest-side,transparent 8%,black 13% 97%,transparent);
+  }
+  .scan::before {
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(transparent 303deg,#9af3a925 333deg,#9af3a989 357deg,var(--mint) 359deg,white);
+    animation:sweep var(--period) linear infinite
+  }
+  @keyframes sweep {to {transform:rotate(1turn)}}
+  /* Cada eco acende quando a frente da varredura cruza seu azimute. */
+  .scan i {
+    position:absolute;left:49%;top:49%;width:2%;aspect-ratio:1;border-radius:50%;
+    transform:rotate(calc(var(--turn) * 1turn)) translateY(var(--range));
+    background:var(--mint);box-shadow:0 0 9px 2px var(--mint)
+  }
+  .scan i:nth-child(1) {--turn:.0617;--range:-1380%}
+  .scan i:nth-child(2) {--turn:.3259;--range:-1698%}
+  .scan i:nth-child(3) {--turn:.5723;--range:-1516%}
+  .scan i:nth-child(4) {--turn:.8121;--range:-1346%}
+  .scan i::after {
+    content:"";position:absolute;inset:-50%;border:2px solid var(--mint);border-radius:50%;
+    animation:ping var(--period) ease-out calc((var(--turn) - 1) * var(--period)) infinite
+  }
+  @keyframes ping {
+    0% {opacity:1;transform:scale(.6)}
+    26%,100% {opacity:0;transform:scale(2.7)}
+  }
   .scene {cursor:grab;touch-action:pan-y pinch-zoom}
   .scene:active {cursor:grabbing}
   .scene:hover .sculpture,.scene:active .sculpture {transition-duration:.14s,.4s}
