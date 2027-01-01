@@ -20,10 +20,77 @@
 <meta name="twitter:image" content="https://mastercore.app/agentcore/cenas/compartilhar.jpg">
 <meta name="twitter:title" content="AgentCore Voz | Voz + WhatsApp + CRM">
 <meta name="twitter:description" content="Conheça o piloto supervisionado do AgentCore Voz para integrar telefone, WhatsApp e CRM sem trocar de número. Lista prioritária com demonstração assistida.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://mastercore.app/agentcore/#agencia",
+      "name": "AgentCore",
+      "url": "https://mastercore.app/agentcore/"
+    },
+    {
+      "@type": "Service",
+      "@id": "https://mastercore.app/agentcore/voz/#servico",
+      "name": "AgentCore Voz",
+      "url": "https://mastercore.app/agentcore/voz/",
+      "areaServed": "BR",
+      "serviceType": "Atendimento por voz integrado ao WhatsApp e ao CRM",
+      "description": "Piloto supervisionado de atendimento por voz no telefone ou PABX atual, com qualificação de leads, cobrança amigável, reativação de orçamentos e gestão da agenda.",
+      "provider": {
+        "@id": "https://mastercore.app/agentcore/#agencia"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://mastercore.app/agentcore/voz/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Preciso trocar de número ou de PABX?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. O AgentCore Voz se conecta ao telefone ou PABX atual. A AgentCore não é operadora de telefonia nem vende PABX. Validamos a compatibilidade no diagnóstico."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "A ligação em 30 segundos é garantida?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "É uma meta do piloto para novos pedidos de contato. O tempo depende da integração com o formulário ou anúncio e da disponibilidade da telefonia."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quando um atendente humano assume?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A transferência é imediata quando a pessoa pede ou a conversa sai do roteiro aprovado pela equipe."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Como participar do piloto supervisionado?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Agende uma conversa ou inicie o diagnóstico para avaliar sua rotina e solicitar uma demonstração assistida na lista prioritária."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgY29sb3I9IiNmZmI3NjUiPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgc3Ryb2tlPSJub25lIiBkPSJNMiA0MSAyMCA3aDhMMTAgNDF6bTE0IDBMMzAgMTVsMTYgMjZIMzVsLTYtMTEtNiAxMXoiLz48L3N2Zz4=" type="image/svg+xml">
 <meta name="theme-color" content="#100f0e">
 <link rel="stylesheet" href="/agentcore/base.css">
+<link rel="stylesheet" href="/agentcore/voz/player.css">
 <style>
+#faq details{padding-block:1.25rem;border-bottom:1px solid #fff3}
+#faq summary{font-size:1.2rem;font-weight:700}
+#faq details p{margin-top:.8rem}
 main{padding-top:var(--bar)}
 section{padding-block:clamp(3rem,6vw,6rem)}
 section+section{border-top:1px solid #fff3}
@@ -47,6 +114,16 @@ strong{color:var(--milk)}
  #limites{display:grid;grid-template-columns:1fr 1.2fr;gap:3rem}
  #modulos ul{grid-template-columns:repeat(4,1fr)}
 }
+#chamada{display:grid;gap:2rem;align-items:start}
+#chamada h2+p{margin-top:1rem}
+#player [data-call]{position:sticky;top:.5rem;z-index:1}
+#player{background:#231f1b;border:1px solid #fff3;border-radius:1.3rem;padding:clamp(.9rem,2vw,2rem);min-width:0}
+#player .transcript{max-height:20rem;overflow:auto;margin-block:.8rem}
+#player .choices{display:flex;flex-wrap:wrap;gap:.65rem}
+#player button{min-height:44px}
+#player .choices button{background:var(--amber);color:var(--coal);padding:.7rem 1.1rem;border-radius:2rem;font-weight:700}
+#player [data-reset]{color:var(--amber);text-decoration:underline;text-underline-offset:.25em;margin-top:.6rem}
+@media(min-width:961px){#chamada{grid-template-columns:1fr 1.25fr}}
 </style>
 </head>
 <body>
@@ -65,6 +142,29 @@ strong{color:var(--milk)}
 <div class="buttons">
 <a class="btn" href="/agentcore/agendar/">Agendar conversa</a>
 <a href="/agentcore/diagnostico/">Iniciar diagnóstico</a>
+</div>
+</section>
+<section id="chamada" aria-labelledby="ouvir">
+<div><h2 id="ouvir">Ouça uma <em>ligação</em></h2>
+<p>Você pediu contato pelo site. Escolha as respostas e acompanhe a conversa até a reserva ou a transferência para a equipe.</p>
+<p>Simulação com dados fictícios. Nenhuma mensagem será enviada ou reunião será marcada.</p></div>
+<div id="player">
+<div data-call>
+<b data-status>Chamada simulada</b>
+<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<time role="timer" aria-label="Duração da chamada">00:00</time>
+<button type="button" data-sound aria-label="Som da chamada" aria-pressed="true">Som</button>
+<audio preload="none" data-src="/agentcore/audio/voz-01-saudacao.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-02-qualificacao.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-03-acao-crm.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-04-fechamento.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-05-transferencia.mp3"></audio>
+</div>
+<label data-ring hidden><input type="checkbox"> Toque ao iniciar a chamada</label>
+<p data-audio-note role="status"></p>
+<div class="transcript" role="log" aria-live="polite" aria-label="Transcrição da chamada" tabindex="0"></div>
+<div class="choices" data-replies></div>
+<button type="button" data-reset>Reiniciar chamada</button>
 </div>
 </section>
 <section id="modulos" aria-labelledby="rotinas">
@@ -91,6 +191,13 @@ strong{color:var(--milk)}
 <li><strong>Limites profissionais.</strong> O agente não faz promessas nem orienta condutas clínicas ou jurídicas.</li>
 <li><strong>Gravação e LGPD.</strong> Antes de gravar, avisamos explicitamente quem está na linha e explicamos a finalidade. O tratamento dos dados deve seguir a LGPD.</li>
 </ul>
+</section>
+<section id="faq" aria-labelledby="duvidas">
+<h2 id="duvidas">Dúvidas sobre o <em>piloto</em></h2>
+<details><summary>Preciso trocar de número ou de PABX?</summary><p>Não. O AgentCore Voz se conecta ao telefone ou PABX atual. A AgentCore não é operadora de telefonia nem vende PABX. Validamos a compatibilidade no diagnóstico.</p></details>
+<details><summary>A ligação em 30 segundos é garantida?</summary><p>É uma meta do piloto para novos pedidos de contato. O tempo depende da integração com o formulário ou anúncio e da disponibilidade da telefonia.</p></details>
+<details><summary>Quando um atendente humano assume?</summary><p>A transferência é imediata quando a pessoa pede ou a conversa sai do roteiro aprovado pela equipe.</p></details>
+<details><summary>Como participar do piloto supervisionado?</summary><p>Agende uma conversa ou inicie o diagnóstico para avaliar sua rotina e solicitar uma demonstração assistida na lista prioritária.</p></details>
 </section>
 </main>
 <footer><div class="wrap"><div class="foot">
@@ -131,5 +238,12 @@ strong{color:var(--milk)}
 <a href="https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/">Implantar com a equipe ou contratar?</a>
 </nav></div>
 <div class="bottom"><span>AgentCore · Grupo MasterCore</span><a href="https://mastercore.app/agentcore/privacidade/">Privacidade</a><a href="#inicio">Voltar ao início</a></div></div></footer>
+<script type="module">
+import { createPlayer } from '/agentcore/voz/player.js';
+const root = document.querySelector('#player');
+const player = createPlayer(root);
+root.querySelector('[data-reset]').onclick = player.reset;
+player.reset();
+</script>
 </body>
 </html>

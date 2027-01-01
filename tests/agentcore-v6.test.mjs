@@ -9,6 +9,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const base = 'https://mastercore.app/agentcore/';
 const page = read('agentcore/index.html');
 const form = read('agentcore/diagnostico/index.html');
+const player = read('agentcore/voz/player.js');
 const policy = read('agentcore/privacidade/index.html');
 const code = html => html.split('</head>').at(-1).match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const matches = (s, re) => Array.from(s.matchAll(re), a => a[1]);
@@ -293,14 +294,14 @@ test('As oito salas são independentes, cada uma com duas decisões e duas entre
   assert.match(page,/source\.focus/);
   assert.match(page,/tour\.addEventListener\('cancel'/);
   assert.match(page,/Simulação · Dados fictícios/);
-  const clock = page.split('function startCall() {')[1].split('function bubble(')[0];
+  const clock = player.split('function startCall() {')[1].split('function unavailable(')[0];
   assert.equal(matches(clock,/(setInterval)\(/g).length,1);
-  assert.match(page,/clearInterval\(clock\)/);
+  assert.match(player,/clearInterval\(clock\)/);
   assert.match(page,/data-reset-tour>Reiniciar/);
-  assert.match(page,/prefers-reduced-motion:no-preference[^{]*\{\s*\.live \.wave/);
+  assert.match(read('agentcore/voz/player.css'),/prefers-reduced-motion:no-preference[^{]*\{\s*\.playing \.wave/);
   const flow = page.split('function respond(card, message, next) {')[1].split('function decide(')[0];
   assert.equal(matches(flow,/(setTimeout)\(/g).length,3);
-  assert.doesNotMatch(page.replace(flow,'').replace(clock,''),/setInterval\(|setTimeout\(/);
+  assert.doesNotMatch(page.replace(flow,'')+player.replace(clock,''),/setInterval\(|setTimeout\(/);
   assert.doesNotMatch(flow,/setInterval\(/);
   assert.match(page,/function returnCard\(\) \{\s*clearTimeout\(timer\)/);
 });
@@ -620,9 +621,12 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
         });
         const log=node(), approval=node(), replies=node(), call=node(), status=node(), duration=node();
         const lines=log.children;
-        call.querySelector=s=>s==='strong'?status:duration;
-        const thread={querySelector:s=>({
-          '[role="log"]':log, '[data-approval]':approval, '[data-replies]':replies, '[data-call]':call
+        const sound=node(), note=node(), loads=[];
+        sound.setAttribute=(key,value)=>sound[key]=value;
+        const clips=Array.from({length:5},(_,i)=>({dataset:{src:String(i)},pause(){}}));
+        const thread={querySelectorAll:()=>clips,querySelector:s=>({
+          '[role="log"]':log, '[data-approval]':approval, '[data-replies]':replies, '[data-call]':call,
+          '[data-ring]':{querySelector:()=>({checked:false})},'[data-status]':status,'time':duration,'[data-sound]':sound,'[data-audio-note]':note
         })[s]};
         const decision=node(), resolution=node(), next=node();
         decision.querySelector=()=>({textContent:question});
@@ -633,37 +637,58 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
           querySelector:s=>({'.decision':decision,'.resolution':resolution,'.next':next})[s]||node()
         };
         let tick, now=0;
-        const demo = runInNewContext(flow+'\n({decide,request,returnCard})',{
-          find:()=>thread, document:{createElement:node}, catalog, tour:node(), active:null,
+        const demo = runInNewContext(player.replace('export function','function')+flow+
+          '\nconnectVoice({createPlayer}); ({decide,request,returnCard})',{
+          window:{addEventListener(){}}, Worker:class {postMessage(path){loads.push(path);}},
+          find:()=>thread, document:{createElement:node}, catalog, tour:node(), active:card, library:node(),
           Date:{now:()=>now}, setTimeout:fn=>tasks.push(fn), clearTimeout:()=>tasks.splice(0),
           setInterval(fn,delay){assert.equal(delay,1000); tick=fn; return 1;},
           clearInterval(id){assert.equal(id,1); tick=undefined;}
         });
         demo.decide(card);
-        assert.match(lines[0].textContent,/^Olá,/);
-        assert.equal(lines[0].className,'user');
+        const pending = room==='voz'?'Falando…':'Digitando…';
         assert.equal(decision.hidden,true);
         assert.equal(call.hidden,room!=='voz');
         if(room==='voz'){
+          assert.equal(lines.length,0);
+          sound.onclick();
+          assert.equal(sound['aria-pressed'],'false');
+          sound.onclick();
+          assert.equal(sound['aria-pressed'],'true');
+          assert.equal(tick,undefined);
+          assert.deepEqual(loads,[]);
+          assert.equal(replies.children[0].textContent,'Iniciar chamada');
+          replies.children[0].onclick();
           assert.equal(duration.textContent,'00:00');
           now=63000;
           tick();
           assert.equal(duration.textContent,'01:03');
-        } else assert.equal(tick,undefined);
-        const pending = room==='voz'?'Falando…':'Digitando…';
-        for (const turn of [0,1]) {
-          assert.equal(lines.at(-1).textContent,pending);
+          assert.match(lines.at(-1).textContent,/Olá! Aqui é a assistente de voz.*cobrança amigável\?/);
+          assert.equal(replies.children.length,3);
+          replies.children[Number(choice)].onclick();
+          assert.match(lines.at(-1).textContent,/WhatsApp.*PABX atual.*dois canais\?/);
+          assert.equal(replies.children.length,3);
+          replies.children[2].onclick();
+          assert.match(lines.at(-1).textContent,/registrei tudo no CRM.*quinze minutos.*dez horas.*WhatsApp/);
+          assert.deepEqual(loads,['0','1','2']);
+        } else {
+          assert.equal(tick,undefined);
+          assert.match(lines[0].textContent,/^Olá,/);
+          assert.equal(lines[0].className,'user');
+          for (const turn of [0,1]) {
+            assert.equal(lines.at(-1).textContent,pending);
+            tasks.shift()();
+            assert.match(lines.at(-1).textContent,turn===0?/assistente virtual da AgentCore.*\?$/:/\?$/);
+            assert.equal(replies.hidden,false);
+            assert.equal(replies.children.length,turn===0?2:1);
+            replies.children[turn===0?Number(choice):0].onclick();
+            assert.equal(replies.hidden,true);
+            assert.equal(decision.hidden,true);
+          }
           tasks.shift()();
-          assert.match(lines.at(-1).textContent,turn===0?/assistente virtual da AgentCore.*\?$/:/\?$/);
-          assert.equal(replies.hidden,false);
-          assert.equal(replies.children.length,turn===0?2:1);
-          replies.children[turn===0?Number(choice):0].onclick();
-          assert.equal(replies.hidden,true);
-          assert.equal(decision.hidden,true);
+          assert.match(lines.at(-2).textContent,/^✓/);
+          assert.equal(lines.at(-1).textContent,question);
         }
-        tasks.shift()();
-        assert.match(lines.at(-2).textContent,/^✓/);
-        assert.equal(lines.at(-1).textContent,question);
         assert.equal(decision.hidden,false);
         demo.request(card,{dataset:{choice},textContent:'Ação'});
         assert.equal(lines.at(-1).textContent,pending);
@@ -688,9 +713,13 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
           assert.equal(lines.at(-1).textContent,'✓ '+headings[choice]);
           assert.equal(lines.filter(line=>line.textContent==='Aprovado').length,1);
         } else assert.match(lines.at(-1).textContent,/Recusado/);
-        if(room==='voz') assert.equal(status.textContent,approve && choice==='1'?'Chamada transferida':'Chamada encerrada');
+        if(room==='voz') {
+          assert.equal(status.textContent,approve && choice==='1'?'Chamada transferida':'Chamada encerrada');
+          assert.deepEqual(loads,approve?['0','1','2',choice==='1'?'4':'3']:['0','1','2']);
+          if(approve) assert.match(lines.at(-2).textContent,choice==='1'?/especialista humano/:/Horário reservado/);
+        } else assert.deepEqual(loads,[]);
         demo.decide(card);
-        assert.equal(lines.length,2);
+        assert.equal(lines.length,room==='voz'?0:2);
         assert.equal(resolution.hidden,true);
         demo.returnCard();
         assert.equal(tasks.length,0);
@@ -830,4 +859,57 @@ test('Voz ocupa a esquerda do quarto andar em frente a Marketing e usa o tour co
   assert.match(voice, /data-outcome="1".*Ligação transferida.*sem alterar a agenda nem enviar mensagem/);
   for (const route of ['voz','agendar']) assert.ok(voice.includes('href="/agentcore/'+route+'/"'));
   assert.doesNotMatch(page, /(?:R|US)\$/i);
+});
+
+test('A oferta principal traz os quatro módulos, implantação, limites e três ações', () => {
+  const block = page.match(/<section [^>]*id="voz"[^>]*>[\s\S]*?<\/section>/)[0];
+  assert.match(block,/Não somos operadora de telefonia nem vendemos PABX/);
+  const titles = html => matches(html, /<li><h3>(.*?)<\/h3>/g);
+  assert.deepEqual(titles(block), titles(read('agentcore/voz/index.html')));
+  assert.equal(titles(block).length,7);
+  assert.match(block,/meta do piloto.*30 segundos/);
+  assert.match(block,/Recepção 24\/7.*PABX atual/);
+  assert.match(block,/Transferência imediata.*humano.*fora do roteiro.*não faz promessas.*clínicas ou jurídicas/);
+  assert.match(block,/Antes de gravar.*gravação.*LGPD/);
+  assert.deepEqual(matches(block,/href="([^"]+)"/g).sort(),
+    ['/agentcore/agendar/','/agentcore/diagnostico/','/agentcore/voz/']);
+});
+
+test('Service e FAQPage da oferta identificam a AgentCore e refletem o texto visível', () => {
+  for (const html of [page, read('agentcore/voz/index.html')]) {
+    assert.match(html,/<title>[^<]*AgentCore[^<]*<\/title>/);
+    assert.match(html,/<meta name="description" content="[^"]*piloto supervisionado/i);
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema['@context'],'https://schema.org');
+    const nodes = schema['@graph'];
+    const service = nodes.find(n=>n['@type']==='Service' && n.name==='AgentCore Voz');
+    assert.equal(service.url,base+'voz/');
+    assert.equal(service.provider['@id'],base+'#agencia');
+    assert.match(service.description,/Piloto supervisionado/);
+    assert.doesNotMatch(JSON.stringify(schema),/"(?:price|offers|aggregateRating|review)"|(?:R|US)\$|\d+%/i);
+    const faq = nodes.find(n=>n['@type']==='FAQPage');
+    const visible = matches(html,/<details>([\s\S]*?)<\/details>/g);
+    assert.ok(visible.length>0);
+    assert.deepEqual(faq.mainEntity,visible.map(item=>({
+      '@type':'Question', name:text(item.match(/<summary>(.*?)<\/summary>/)[1]),
+      acceptedAnswer:{'@type':'Answer',text:text(item.match(/<p>(.*?)<\/p>/)[1])}
+    })));
+  }
+});
+
+test('Os dois players usam as mesmas cinco falas locais sem autoplay', () => {
+  const paths = ['01-saudacao','02-qualificacao','03-acao-crm','04-fechamento','05-transferencia']
+    .map(name=>'/agentcore/audio/voz-'+name+'.mp3');
+  for (const html of [page,read('agentcore/voz/index.html')]) {
+    assert.deepEqual(matches(html,/<audio preload="none" data-src="([^"]+)"/g),paths);
+    assert.doesNotMatch(html,/<audio[^>]*autoplay/);
+    assert.match(html,/data-sound aria-label="Som da chamada" aria-pressed="true"/);
+    assert.match(html,/role="log" aria-live="polite"/);
+    assert.ok(html.includes('/agentcore/voz/player.js'));
+  }
+  assert.doesNotMatch(player,/getUserMedia|speechSynthesis|https?:\/\//);
+  assert.match(player,/clip.onplaying/);
+  assert.match(player,/clip.onpause = clip.onended = clip.onwaiting/);
+  assert.match(player,/if \(muted\) pause\(\)/);
+  assert.match(code(page),/function returnCard\(\) \{\s*clearTimeout\(timer\);\s*voice\?\.stop\(\)/);
 });

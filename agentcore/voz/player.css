@@ -1,0 +1,17 @@
+[data-call]{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.5rem;background:var(--coal);color:var(--amber);padding:.65rem .9rem;border-radius:.9rem;font-size:.9rem}
+[data-call] time{font:1rem Mono,monospace;color:white}
+[data-sound]{grid-row:1/3;grid-column:3;min-height:44px;min-width:4.5rem;border:1px solid currentColor;border-radius:2rem}
+[data-sound][aria-pressed="false"]{color:var(--milk)}
+[data-status]{grid-column:1/3}
+[data-audio-note]{font-size:.9rem;margin-top:.5rem}
+[data-audio-note]:empty{display:none}
+.wave{display:flex;align-items:center;gap:3px}
+.wave i{background:currentColor;border-radius:3px;width:3px;height:1.4rem;transform:scaleY(.25)}
+@media(prefers-reduced-motion:no-preference){
+ .playing .wave i{animation:voice-wave .65s ease-in-out infinite alternate}
+ .playing .wave i:nth-child(even){animation-delay:-.5s}
+ .playing .wave i:nth-child(3n){animation-delay:-.25s}
+ @keyframes voice-wave{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+}
+[data-ring]{display:flex;align-items:center;gap:.6rem;min-height:44px;font-size:.94rem;cursor:pointer}
+[data-ring] input{accent-color:var(--amber);padding:0;margin:0;min-height:0;width:1.15rem;height:1.15rem}
