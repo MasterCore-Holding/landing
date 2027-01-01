@@ -193,8 +193,8 @@ async function saveContact(token, email, p) {
       const created = await creation.json();
       const id = objectId(created, email);
       if (!id) return;
-      if (applied && (!matches(created.properties) || created.properties.message !== message ||
-          optedOut(created.properties))) return pending;
+      if (optedOut(created.properties ?? {}) ||
+          (applied && (!matches(created.properties) || created.properties.message !== message))) return pending;
       const note = await ensureNote(token, id, p, marker, revision, applied ? "created" : "").catch(() => false);
       return note && !note.replayed ? { receipt_id: id, created: true } : pending;
     }
@@ -242,7 +242,16 @@ async function saveContact(token, email, p) {
       // A later applied revision supersedes this one. Never restore it or grant analytics again.
       const latest = applied && !current.slice(current.indexOf(applied) + applied.length).includes("[completo:");
       if (latest && !matches(fields)) return pending;
-      return { receipt_id: id, created: false, replayed: true, recover: latest };
+      // A partial must never follow a completed profile on recovery.
+      const superseded = applied ? !latest : current.includes("[completo:");
+      async function stillCurrent() {
+        const fresh = await lookup();
+        if (fresh.status !== 200) return false;
+        const next = await fresh.json();
+        return objectId(next, email) === id && !!next.properties && !optedOut(next.properties) &&
+          await snapshot(next) === await snapshot(record);
+      }
+      return { receipt_id: id, created: false, replayed: true, recover: latest, superseded, stillCurrent };
     }
     if (applied && profile && !stopped && (!note.sameSnapshot || await snapshot(record) !== baseline))
       return pending;
@@ -301,10 +310,37 @@ async function saveContact(token, email, p) {
 }
 
 async function post(url, headers, data) {
-  await fetch(url, {
+  const response = await fetch(url, {
     method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
     headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
   });
+  if (!response.ok) throw Error("POST failed");
+  return response.status;
+}
+
+// Live v1 receiver contract (no local delivery ledger):
+// GET the same UPSTREAM_URL with Bearer + Idempotency-Key, never cached.
+// Only 200 JSON {event_id, processed:boolean} is authoritative. False means
+// definitely absent, never in flight. POST must atomically deduplicate by that
+// key across isolates/retries and return 200/201/204 only after durable effect.
+// A queued request (202), conflict or unknown outcome remains pending.
+async function processEvent(url, headers, data, saved) {
+  if (saved.superseded) return "superseded";
+  if (saved.replayed) {
+    const response = await fetch(url, {
+      method: "GET", redirect: "manual", signal: AbortSignal.timeout(3000),
+      headers: { ...headers, "Cache-Control": "no-store" },
+    });
+    if (response.status !== 200) return "pending";
+    const result = await response.json();
+    if (result?.event_id !== data.event_id || typeof result.processed !== "boolean" ||
+        Object.keys(result).length !== 2) return "pending";
+    if (result.processed) return "confirmed";
+    // The processor lookup may have raced with PARAR or a newer revision.
+    if (!await saved.stillCurrent().catch(() => false)) return pending;
+  }
+  const status = await post(url, headers, data);
+  return [200, 201, 204].includes(status) ? "confirmed" : "pending";
 }
 
 async function notify(key, origem, { brand, status, receipt_id }) {
@@ -431,11 +467,18 @@ export default {
     const brand = origem === "EngineCore" ? "EngineCore" :
       origem === "agentcore-diagnostico" ? "AgentCore" : "MasterCore";
     const proof = { receipt_id: saved.receipt_id, brand, status };
-    if (!saved.replayed && env.UPSTREAM_URL && env.JARVIS_WEBHOOK_SECRET) {
-      ctx.waitUntil(post(env.UPSTREAM_URL, {
-        Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET,
-        ...(v1 ? { "Idempotency-Key": event_id } : {}),
-      }, { ...payload, ...proof }).catch(() => {}));
+    let processing = env.UPSTREAM_URL ? "pending" : "disabled";
+    if (env.UPSTREAM_URL && env.JARVIS_WEBHOOK_SECRET) {
+      const headers = { Authorization: "Bearer " + env.JARVIS_WEBHOOK_SECRET };
+      const data = { ...payload, ...proof };
+      if (v1) {
+        headers["Idempotency-Key"] = event_id;
+        processing = await processEvent(env.UPSTREAM_URL, headers, data, saved).catch(() => "pending");
+        if (processing === pending)
+          return json(409, { ok: false, state: "pending", reconciliation_required: true }, origin);
+      } else if (!saved.replayed) {
+        ctx.waitUntil(post(env.UPSTREAM_URL, headers, data).catch(() => {}));
+      }
     }
     if (saved.created && env.LEAD_NOTIFY_INTERNAL === "on" && env.BREVO_API_KEY &&
         !payload.test_mode && !/^qa-sintetico\+/.test(email) &&
@@ -444,7 +487,7 @@ export default {
       ctx.waitUntil(notify(env.BREVO_API_KEY, origem, proof).catch(() => {}));
     }
     return json(200, { ok: true, state: "confirmed", ...proof,
-      ...(v1 ? { journey_id, event_id, conversion: status === "completo" && !saved.replayed,
+      ...(v1 ? { journey_id, event_id, processing, conversion: status === "completo" && !saved.replayed,
         ...(saved.recover ? { conversion_recovery: event_id } : {}) } : {}) }, origin);
   },
 };

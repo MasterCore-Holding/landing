@@ -124,16 +124,16 @@ for (const change of [{email:"qa-sintetico+test@example.invalid"},{ref:"qa-demo"
   });
 }
 
-test("AgentCore v1 recebe prova correlacionada mesmo com falhas assíncronas",async t=>{
+test("AgentCore v1 recebe prova correlacionada mesmo com falhas no processador e aviso",async t=>{
   const fail=()=>{throw Error("offline");};
   const {send,calls,jobs}=setup(t,{[ai]:fail,[brevo]:fail});
   const ids={journey_id:crypto.randomUUID(),event_id:crypto.randomUUID()};
   const result=await send({...ids,origem:"agentcore-diagnostico",aceite:true,test_mode:false,receipt_version:1},
     {LEAD_NOTIFY_INTERNAL:"on"});
   assert.deepEqual(result,[200,{...ids,ok:true,state:"confirmed",receipt_id:"987",
-    status:"completo",brand:"AgentCore",conversion:true}]);
+    status:"completo",brand:"AgentCore",processing:"pending",conversion:true}]);
   assert.equal(calls[5].headers["Idempotency-Key"],ids.event_id);
-  assert.equal(jobs.length,2);
+  assert.equal(jobs.length,1);
 });
 
 for (const page of ["qualificacao","radar-qualificacao","dais","dais/sentinela","cybersecurity","stylecore","longevcore"]) {

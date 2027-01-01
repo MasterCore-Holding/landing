@@ -349,7 +349,9 @@ test("AgentCore appends consent once on creation or existing contact, without re
   record.propertiesWithHistory.message = [{value:record.properties.message, timestamp:"2026-12-28T00:00:00Z"}];
   assert.equal((await send("parcial")).status, 200);
   assert.deepEqual(writes[1], {message:"Histórico sintético  \n" + marker});
-  assert.equal((await send("completo")).status, 200);
+  const result = await send("completo");
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).processing, "disabled");
   assert.equal((await send("parcial")).status, 200);
   assert.equal(writes.length, 3);
   const lines = record.properties.message.split("\n");

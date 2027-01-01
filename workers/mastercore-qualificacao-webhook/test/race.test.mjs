@@ -31,16 +31,34 @@ function fixture(t, mode, initial = {}) {
     write(stopped);
     if (mode !== "text") Object.assign(properties, flags);
   }
-  const mf = new Miniflare({
+  const posts = [], queries = [], notices = [], done = new Set();
+  const options = {
     modules: true, script, compatibilityDate: "2025-06-01",
     bindings: { HUBSPOT_TOKEN_LEADS: "fixture", UPSTREAM_URL: "https://processor.invalid/",
-      JARVIS_WEBHOOK_SECRET: "fixture" },
+      JARVIS_WEBHOOK_SECRET: "fixture", LEAD_NOTIFY_INTERNAL:"on", BREVO_API_KEY:"fixture" },
     async outboundService(request) {
       const url = new URL(request.url);
       const path = url.pathname;
       const body = request.method === "GET" ? null : await request.json();
       if ((!mode || mode === 500) && !Object.keys(initial).length && url.origin === "https://processor.invalid") {
+        const key = request.headers.get("Idempotency-Key");
+        if (request.headers.get("Authorization") !== "Bearer fixture") unexpected.push("auth");
+        if (request.method === "GET") {
+          queries.push(key);
+          faults.duringQuery?.();
+          if (faults.unavailable) return new Response(null, {status:503});
+          return Response.json(faults.answer ?? {event_id:key, processed:done.has(key)});
+        }
+        if (key !== body.event_id) unexpected.push("key");
+        posts.push(key);
+        if (faults.reject) return new Response(null, {status:faults.reject});
+        done.add(key);
         processed.push(body.status);
+        if (faults.lostResponse) throw Error("synthetic timeout");
+        return Response.json({});
+      }
+      if (url.origin === "https://api.brevo.com") {
+        notices.push(body);
         return Response.json({});
       }
       if (url.origin !== "https://api.hubapi.com") {
@@ -57,8 +75,16 @@ function fixture(t, mode, initial = {}) {
         if (faults.lostNote) return new Response(null, {status:502});
         return Response.json(notes.at(-1), {status:201});
       }
+      if (request.method === "POST" && path === "/crm/v3/objects/contacts" && faults.create) {
+        faults.create = false;
+        Object.assign(properties, body.properties);
+        write(properties.message);
+        return Response.json({id:"123", properties}, {status:201});
+      }
       if (request.method === "GET" && path.endsWith("/contacts/fixture%40example.invalid")) {
         operations.push("GET");
+        if (faults.create) return new Response(null, {status:404});
+        if (faults.blind && patches.length >= 2) return new Response(null, {status:503});
         if (!["",",firstname,lastname,phone,company"].some(extra => url.searchParams.get("properties") ===
             "email,message,hs_email_optout,ac_optout_whatsapp,ac_etapa_conversa" + extra) ||
             url.searchParams.get("propertiesWithHistory") !== "message") unexpected.push(url.search);
@@ -89,7 +115,12 @@ function fixture(t, mode, initial = {}) {
       unexpected.push(path);
       return new Response(null, {status:400});
     },
-  });
+  };
+  let mf = new Miniflare(options);
+  async function restart() {
+    await mf.dispose();
+    mf = new Miniflare(options);
+  }
   t.after(async () => {
     await mf.dispose();
     assert.deepEqual(unexpected, []);
@@ -100,7 +131,7 @@ function fixture(t, mode, initial = {}) {
     });
     return [res.status, await res.json()];
   }
-  return {send, properties, operations, notes, patches, faults, processed, write};
+  return {send, restart, posts, queries, notices, properties, operations, notes, patches, faults, processed, write};
 }
 
 const pending = [409, {ok:false, state:"pending", reconciliation_required:true}];
@@ -227,20 +258,7 @@ for (const change of [{company:"Atual"}, flags, {message:stopped}]) {
 
 test("resposta final perdida e reload conciliam uma única conversão no submitStage real", async t => {
   const {send, notes, processed, patches} = fixture(t);
-  const html = readFileSync(new URL("../../../agentcore/diagnostico/index.html", import.meta.url), "utf8");
-  const code = html.slice(html.indexOf("const tabMemory"), html.indexOf("function stepSignal"));
-  const storage = new Map(), events = [], proofs = [];
-  const submit = status => runInNewContext(code + "\nsubmitStage", {
-    crypto, TextEncoder, AbortSignal, testVisit:false, diagnosticEndpoint:() => "https://worker.invalid/",
-    sessionStorage:{getItem:k => storage.get(k), setItem:(k,v) => storage.set(k,v)},
-    gtag:(...args) => events.push(args),
-    async fetch(_, init) {
-      const [status, body] = await send(JSON.parse(init.body));
-      proofs.push(body);
-      if (proofs.length === 2) throw Error("resposta perdida");
-      return globalThis.Response.json(body, {status});
-    },
-  })({email:lead.email, origem:lead.origem, empresa:"Fixture", aceite:true, lgpd:true, status}, "fixture");
+  const {submit, proofs, events} = journey(send, true);
   assert.equal(await submit("parcial"), "confirmed");
   await assert.rejects(submit("completo"), /resposta perdida/);
   assert.equal(proofs[1].conversion, true);
@@ -271,4 +289,100 @@ test("PARAR entre GET e PATCH do replay é restaurado antes do 409", async t => 
   assert.deepEqual(await send(finalStage), pending);
   assert.equal(notes.length, 2);
   assert.deepEqual(processed, ["parcial"]);
+});
+
+function journey(send, lose = false) {
+  const html = readFileSync(new URL("../../../agentcore/diagnostico/index.html", import.meta.url), "utf8");
+  const code = html.slice(html.indexOf("const tabMemory"), html.indexOf("function stepSignal"));
+  const storage = new Map(), events = [], proofs = [];
+  const submit = status => runInNewContext(code + "\nsubmitStage", {
+    crypto, TextEncoder, AbortSignal, testVisit:false, diagnosticEndpoint:() => "https://worker.invalid/",
+    sessionStorage:{getItem:k => storage.get(k), setItem:(k,v) => storage.set(k,v)},
+    gtag:(...args) => events.push(args),
+    async fetch(_, init) {
+      const [status, body] = await send(JSON.parse(init.body));
+      proofs.push(body);
+      if (lose && proofs.length === 2) throw Error("resposta perdida");
+      return globalThis.Response.json(body, {status});
+    },
+  })({email:lead.email, origem:lead.origem, empresa:"Fixture", aceite:true, lgpd:true, status}, "fixture");
+  return {submit, proofs, events};
+}
+
+for (const [scenario, fault] of [
+  ["A", {blind:true}], ["B", {reject:503}], ["C", {lostResponse:true}], ["redirect", {reject:302}],
+]) {
+  test("entrega " + scenario + " em outro isolate", async t => {
+    const {send, restart, faults, posts, queries, processed, notes, notices, patches, properties} = fixture(t);
+    const create = scenario === "B" || scenario === "C";
+    faults.create = create;
+    const {submit, proofs, events} = journey(send);
+    assert.equal(await submit("parcial"), "confirmed");
+    Object.assign(faults, fault);
+    if (fault.blind) await assert.rejects(submit("completo"), /409/);
+    else assert.equal(await submit("completo"), "confirmed");
+    await restart();
+    Object.assign(faults, {blind:false, reject:0, lostResponse:false});
+    for (let i = 0; i < 3; i++) assert.equal(await submit("completo"), "confirmed");
+    const id = proofs[2].event_id;
+    assert.equal(properties.company, "Fixture");
+    assert.equal(patches.length, create ? 1 : 2);
+    assert.equal(notes.length, 2);
+    assert.equal(notices.length, create ? 1 : 0);
+    assert.deepEqual(events.map(args => args[1]), ["generate_lead"]);
+    assert.deepEqual(processed, ["parcial","completo"]);
+    assert.deepEqual(posts.slice(1), fault.reject ? [id,id] : [id]);
+    assert.deepEqual(queries, [id,id,id]);
+    if (!fault.blind) assert.equal(proofs[1].processing, "pending");
+    for (const proof of proofs.slice(2)) {
+      assert.equal(proof.processing, "confirmed");
+      assert.equal(proof.conversion, false);
+      assert.equal(proof.conversion_recovery, id);
+    }
+  });
+}
+
+test("entrega sem prova de ausência fica pendente", async t => {
+  const {send, faults, posts, queries} = fixture(t);
+  faults.reject = 503;
+  await send(finalStage);
+  faults.reject = 0;
+  faults.unavailable = true;
+  for (const answer of [null, {}, {event_id:lead.event_id,processed:false},
+    {event_id:finalStage.event_id,processed:"false"}]) {
+    faults.answer = answer;
+    assert.equal((await send(finalStage))[1].processing, "pending");
+    faults.unavailable = false;
+  }
+  assert.equal(queries.length, 4);
+  assert.deepEqual(posts, [finalStage.event_id]);
+});
+
+test("entrega bloqueada por PARAR durante consulta", async t => {
+  const {send, faults, posts, write, properties} = fixture(t);
+  faults.reject = 503;
+  await send(finalStage);
+  faults.reject = 0;
+  faults.duringQuery = () => write(properties.message + "\n" + stop);
+  assert.deepEqual(await send(finalStage), pending);
+  for (const key of Object.keys(flags)) {
+    write(properties.message.split("\n" + stop)[0]);
+    properties[key] = flags[key];
+    assert.deepEqual(await send(finalStage), pending);
+    delete properties[key];
+  }
+  assert.equal(posts.length, 1);
+});
+
+test("entrega antiga não restaura versão superada", async t => {
+  const {send, faults, posts, properties} = fixture(t);
+  faults.reject = 503;
+  await send(finalStage);
+  faults.reject = 0;
+  await send({...complete, empresa:"Atual"});
+  const [, proof] = await send(finalStage);
+  assert.equal(proof.processing, "superseded");
+  assert.equal(proof.conversion_recovery, undefined);
+  assert.equal(properties.company, "Atual");
+  assert.deepEqual(posts, [finalStage.event_id, lead.event_id]);
 });
