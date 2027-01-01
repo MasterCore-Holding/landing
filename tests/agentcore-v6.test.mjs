@@ -116,6 +116,8 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
 
+const expectedProcess = key => ({financeiro:'cobranca', voz:'atendimento'})[key] ?? key;
+
 function simulate(search, sessionStorage, referrer='') {
   const events = [];
   const stub = () => ({
@@ -138,13 +140,13 @@ function simulate(search, sessionStorage, referrer='') {
 test('Links originais preservam atribuição sem diálogo. Visita e clique não disparam conversão nem coletam dados pessoais', () => {
   const {links,events} = simulate('?utm_campaign=pesquisa&utm_source=origem&email=privado&processo=contabil&origem=ac&token=abc');
   assert.deepEqual(events.map(x=>x.etapa),['visita']);
-  assert.equal(links.length,12);
+  assert.equal(links.length,13);
   for (const link of links) {
     const url=new URL(link.href);
     assert.equal(url.origin+url.pathname,base+'diagnostico/');
     assert.equal(url.searchParams.get('utm_campaign'),'pesquisa');
     const source = link.dataset.dx;
-    const chosen = ['menu','hero','final','direto'].includes(source) ? 'contabil' : source==='financeiro' ? 'cobranca' : source;
+    const chosen = ['menu','hero','final','direto'].includes(source) ? 'contabil' : expectedProcess(source);
     assert.equal(url.searchParams.get('processo'),chosen);
     assert.equal(url.searchParams.get('origem'),'ac');
     assert.equal(url.searchParams.get('ref'),'agentcore_'+link.dataset.dx);
@@ -152,7 +154,7 @@ test('Links originais preservam atribuição sem diálogo. Visita e clique não 
     assert.equal(url.searchParams.has('token'),false);
     link.listeners.click();
   }
-  assert.deepEqual(events.map(x=>x.etapa),['visita',...Array(12).fill('clique_diagnostico')]);
+  assert.deepEqual(events.map(x=>x.etapa),['visita',...Array(13).fill('clique_diagnostico')]);
   assert.doesNotMatch(JSON.stringify(events),/privado|pesquisa|abc/);
 });
 
@@ -265,8 +267,8 @@ test('Símbolo e âmbar da AgentCore seguem a marca usada na MasterCore e as cen
   assert.equal(share.readUInt16BE(start+7),1200);
 });
 
-test('As sete salas são independentes, cada uma com duas decisões e duas entregas no HTML', () => {
-  const stages = ['marketing','desenvolvimento','vendas','financeiro','atendimento','operacoes','ti'];
+test('As oito salas são independentes, cada uma com duas decisões e duas entregas no HTML', () => {
+  const stages = ['marketing','desenvolvimento','vendas','financeiro','atendimento','operacoes','ti','voz'];
   assert.deepEqual(matches(page, /<article id="sala-([^"]+)"/g),stages);
   assert.doesNotMatch(page, /<article[^>]*hidden/);
   for(const key of stages){
@@ -311,7 +313,7 @@ test('A estimativa mostra só a carga atual e não tem transporte de dados', () 
   assert.match(page,/id="direct"/);
 });
 
-test('A experiência interna apresenta fontes do grupo e as sete rotinas preservam o escopo', () => {
+test('A experiência interna apresenta fontes do grupo e as oito rotinas preservam o escopo', () => {
   const refs=page.split('id="grupo"')[1].split('</section>')[0];
   for(const name of ['EngineCore','PeptiCore','RadarCore','MasterCore','Que caixa é essa?'])assert.ok(refs.includes(name));
   for(const [file,hash] of [['index.html','como-funciona'],['index.html','sobre'],['radarcore/index.html','entrega']]){
@@ -326,7 +328,7 @@ test('Os atalhos mantêm a nova escolha ao receber uma campanha anterior',()=>{
     for (const l of links) {
       const target=new URL(l.href);
       const from=l.dataset.dx;
-      const expected=['menu','hero','final','direto'].includes(from)?k:from==='financeiro'?'cobranca':from;
+      const expected=['menu','hero','final','direto'].includes(from)?k:expectedProcess(from);
       assert.equal(target.searchParams.get('processo'),expected);
       assert.equal(target.searchParams.get('ref'),'portal');
       assert.equal(target.searchParams.get('utm_source'),'mc');
@@ -465,7 +467,7 @@ for(const a of areas)for(const choice of [0,1]){
     for(const t of tools)for(const g of gates)for(const n of [20,200,2000]){
       const plan=advise(a,choice,t,n,6,g);
       output.push(plan);
-      assert.equal(plan.process,a==='financeiro'?'cobranca':a);
+      assert.equal(plan.process,expectedProcess(a));
       assert.equal(plan.volume,n);
       assert.equal(plan.title,catalog[a].plans[choice][0]);
       for(const f of ['context','verdict','scope','limit','measure','integration','pilot','title','hours','rationale'])assert.ok(plan[f]?.length,f);
@@ -508,7 +510,7 @@ test('Diagnóstico e aviso trazem o símbolo da AgentCore e explicam o envio log
   assert.match(policy,/categoria da ferramenta/);
   assert.match(policy,/regra de aprovação/);
 });
-test('Os indicadores dos 14 desfechos conferem com o plano e também estão no HTML sem scripts',()=>{
+test('Os indicadores dos 16 desfechos conferem com o plano e também estão no HTML sem scripts',()=>{
   for (const key of areas) {
     const story=page.split('<article id="sala-'+key+'"')[1].split('</article>')[0];
     assert.ok(story.includes('data-indicator'));
@@ -685,21 +687,32 @@ test('AgentCore Voz tem seção própria depois do comparativo e antes das dúvi
   const block = page.match(/<section [^>]*id="voz"[^>]*>[\s\S]*?<\/section>/)[0];
   assert.ok(page.indexOf(block) > page.indexOf('id="comparativo"'));
   assert.ok(page.indexOf(block) < page.indexOf('id="faq"'));
-  assert.match(text(block), /AgentCore Voz.*telefone 24\/7.*piloto supervisionado.*lista prioritária.*demonstração assistida/i);
+  assert.match(text(block), /AgentCore Voz.*Voz \+ WhatsApp \+ CRM.*PABX.*24\/7.*sem trocar de número.*piloto supervisionado.*lista prioritária.*demonstração assistida/i);
   assert.match(block, /<a [^>]*href="\/agentcore\/voz\/"/);
   assert.doesNotMatch(block, /<dialog|data-room=|(?:R|US)\$/i);
 });
 
-test('AgentCore Voz apresenta escopo, segmentos, implantação gradual e limites do piloto', () => {
+test('AgentCore Voz apresenta escopo, módulos, implantação gradual e limites do piloto', () => {
   const html = read('agentcore/voz/index.html');
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
   const hero = text(main.split('</section>')[0]);
   assert.match(hero, /Piloto supervisionado · Lista prioritária com demonstração assistida/);
+  assert.match(hero, /Voz \+ WhatsApp \+ CRM.*PABX.*não precisa trocar de número.*não é operadora de telefonia nem fornece PABX/i);
   assert.match(hero, /AgentCore Voz.*telefônico 24\/7/i);
   assert.match(hero, /qualifica leads.*agenda e remarca horários.*faltar.*nova data.*automaticamente no CRM.*humano/i);
   const headings = list => matches(list, /<h3>(.*?)<\/h3>/g);
-  assert.deepEqual(headings(main.match(/<ul>[\s\S]*?<\/ul>/)[0]),
-    ['Clínicas e estética', 'Cobrança', 'Escritórios contábeis', 'Serviços locais']);
+  const modules = main.match(/<ul>[\s\S]*?<\/ul>/)[0];
+  assert.deepEqual(headings(modules), [
+    'Ligação em 30s para novos leads',
+    'Cobrança amigável e reativação de orçamentos parados',
+    'Confirmação de agenda e resgate de faltas',
+    'Recepção 24/7 sem “digite 1”'
+  ]);
+  const descriptions = matches(modules, /<p>(.*?)<\/p>/g);
+  assert.match(descriptions[0], /meta do piloto.*30 segundos.*formulário ou anúncio.*qualifica.*agenda.*WhatsApp.*CRM/);
+  assert.match(descriptions[1], /boletos.*orçamentos.*negociações sensíveis.*humano/);
+  assert.match(descriptions[2], /Confirma.*remarca horários automaticamente.*vagas abertas/);
+  assert.match(descriptions[3], /PABX atual.*linguagem natural.*CRM.*transfere/);
   const steps = main.match(/<ol>[\s\S]*?<\/ol>/)[0];
   assert.deepEqual(headings(steps), ['Modo sombra', 'Supervisionado', 'Autonomia']);
   assert.match(text(steps), /escuta.*roteiros.*sem que o agente fale sozinho.*revisa.*aprovação.*24\/7.*CRM.*alertas de exceção/i);
@@ -722,7 +735,30 @@ test('AgentCore Voz conserva a identidade visual e a prévia oficial de comparti
   const meta = Object.fromEntries(Array.from(
     html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)"/g), m => [m[1], m[2]]
   ));
+  assert.equal(meta.robots, 'noindex, nofollow');
   assert.match(meta.description, /piloto supervisionado/i);
   assert.equal(meta['og:url'], base + 'voz/');
   for (const key of ['og:image', 'twitter:image']) assert.equal(meta[key], base + 'cenas/compartilhar.jpg');
+});
+
+test('Voz ocupa a esquerda do quarto andar em frente a Marketing e usa o tour compartilhado', () => {
+  const pins = page.match(/<div class="pins">([\s\S]*?)<\/div>/)[1];
+  const rooms = matches(pins, /data-enter="([^"]+)"/g);
+  assert.deepEqual(rooms, ['voz','marketing','desenvolvimento','vendas','financeiro','atendimento','operacoes','ti']);
+  assert.match(pins, /class="pin pin7" href="#sala-voz" data-enter="voz".*?M12 5v14M5 12h14.*?<span>Voz<\/span>/);
+  assert.match(pins, /class="pin pin0" href="#sala-marketing"/);
+  assert.match(page, /\.pin7,\.pin0\{top:23%\}/);
+  assert.deepEqual(matches(page, /\.pin7,\.pin1,\.pin3,\.pin5\{left:([^;}]+)/g), ['-3%','0','1.6%']);
+  const dialog = page.match(/<dialog id="tour"[\s\S]*?<\/dialog>/)[0];
+  assert.deepEqual(matches(dialog, /<option value="([^"]+)"/g).sort(), rooms.sort());
+  assert.match(dialog, /data-approve>Aprovar/);
+  assert.match(code(page), /enter\(link.dataset.enter,link\)/);
+  assert.match(code(page), /stage.append\(card\)[\s\S]*tour.showModal\(\)/);
+  const voice = page.match(/<article id="sala-voz"[\s\S]*?<\/article>/)[0];
+  assert.match(text(voice), /Ligação simulada · Transcrição.*Agente:.*Cliente:/);
+  assert.match(voice, /data-choice="1">Transferir para humano/);
+  assert.match(voice, /data-outcome="0".*registrou automaticamente.*CRM.*WhatsApp/);
+  assert.match(voice, /data-outcome="1".*Ligação transferida.*sem alterar a agenda nem enviar mensagem/);
+  for (const route of ['voz','agendar']) assert.ok(voice.includes('href="/agentcore/'+route+'/"'));
+  assert.doesNotMatch(page, /(?:R|US)\$/i);
 });
