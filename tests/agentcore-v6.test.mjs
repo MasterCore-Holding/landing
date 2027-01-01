@@ -321,6 +321,18 @@ test('A estimativa mostra só a carga atual e não tem transporte de dados', () 
   assert.match(page,/id="direct"/);
 });
 
+test('Os cards de ventures apontam para o topo de cada página', () => {
+  const ventures=page.match(/<div class="ventures">((?:\s*<div\b[^>]*>[\s\S]*?<\/div>)+)\s*<\/div>/);
+  assert.ok(ventures);
+  const cards=Array.from(ventures[1].matchAll(/<div id="([^"]+)"><a class="stamp" href="([^"]+)">([\s\S]*?)<\/a>/g),
+    ([,id,href,label])=>[id,text(label),href]);
+  assert.deepEqual(cards,[
+    ['produto','PeptiCore','https://pepticore.app/'],
+    ['pesquisa','RadarCore','https://mastercore.app/radarcore/'],
+    ['supervisao','MasterCore','https://mastercore.app/']
+  ]);
+});
+
 test('A experiência interna apresenta fontes do grupo e as oito rotinas preservam o escopo', () => {
   const refs=page.split('id="grupo"')[1].split('</section>')[0];
   for(const name of ['EngineCore','PeptiCore','RadarCore','MasterCore','Que caixa é essa?'])assert.ok(refs.includes(name));
