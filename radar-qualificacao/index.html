@@ -289,10 +289,10 @@
         <div class="hero-pill"><span class="dot"></span> RADAR PLATFORM · MASTERCORE</div>
         <h1 class="hero-title">
           Sua ideia no radar.<br>
-          <span>Resposta em 48 horas.</span>
+          <span>Triagem pela MasterCore.</span>
         </h1>
         <p class="hero-subtitle">
-          Conte sua ideia em 5 passos rápidos. Nosso radar analisa o potencial, cruza com o que já está em construção no grupo e devolve um veredito honesto — sem enrolação e sem compromisso.
+          Conte sua ideia em 5 passos rápidos. A equipe avalia como a proposta se encaixa nos projetos do grupo. O envio não garante retorno.
         </p>
         <button id="btn-start" class="cta-btn" type="button">
           Começar agora
@@ -306,7 +306,7 @@
           <span>•</span>
           <span>2 minutos</span>
           <span>•</span>
-          <span>Resposta em até 48h</span>
+          <span>Triagem interna</span>
         </div>
         <p class="lgpd-note">Seus dados são tratados com segurança, conforme a LGPD.</p>
       </div>
@@ -355,7 +355,7 @@
           </div>
           <div class="step-hint">
             <span>🎯</span>
-            <span>Quanto mais específico o público, mais preciso o veredito do radar.</span>
+            <span>Descreva quem enfrenta esse problema no dia a dia.</span>
           </div>
         </div>
 
@@ -405,8 +405,8 @@
         <!-- PASSO 5: CONTATO -->
         <div class="step-content view-hidden" id="step-pane-5">
           <div class="step-header">
-            <span class="step-badge">Passo 5 de 5 — Onde respondemos</span>
-            <h2 class="step-question">Para onde mandamos o veredito?</h2>
+            <span class="step-badge">Passo 5 de 5 — Contato</span>
+            <h2 class="step-question">Como podemos falar com você?</h2>
           </div>
           <div class="form-group">
             <label for="rq-nome" class="input-label">Seu Nome *</label>
@@ -427,7 +427,7 @@
             <input type="checkbox" id="rq-lgpd">
             <span>Autorizo o contato da MasterCore sobre esta ideia e concordo com o tratamento dos meus dados conforme a LGPD. *</span>
           </label>
-          <div class="err-msg" id="err-lgpd">O consentimento LGPD é obrigatório para enviarmos o veredito.</div>
+          <div class="err-msg" id="err-lgpd">O consentimento LGPD é obrigatório para enviar a ideia.</div>
         </div>
 
         <p id="send-error" role="alert" hidden style="color:#fda4af">
@@ -462,12 +462,12 @@
         </div>
         <h2 class="result-title">Sua ideia entrou no radar</h2>
         <p class="result-subtitle" id="result-greeting">
-          Análise em preparo — resposta em até 48 horas.
+          Ideia recebida para triagem interna da MasterCore.
         </p>
         <div class="result-next">
           <strong>O que acontece agora:</strong><br>
-          1. O radar cruza sua ideia com os critérios do grupo MasterCore.<br>
-          2. Você recebe o veredito (e o próximo passo, se houver) em até 48h — no e-mail e WhatsApp informados.<br>
+          1. A equipe compara sua proposta com os projetos do grupo.<br>
+          2. Se houver interesse, a MasterCore poderá entrar em contato por e-mail ou WhatsApp.<br>
           3. Sem spam, sem compromisso.
         </div>
       </div>
@@ -629,7 +629,7 @@
           gtag('event', 'generate_lead', { origem: 'radar-qualificacao' });
           var first = state.data.nome.split(' ')[0] || '';
           document.getElementById('result-greeting').textContent =
-            (first ? first + ', sua' : 'Sua') + ' análise está em preparo — resposta em até 48 horas.';
+            (first ? first + ', sua' : 'Sua') + ' ideia foi recebida para triagem interna da MasterCore.';
           showView(viewResult);
         }).catch(function() {
           state.sent = false;

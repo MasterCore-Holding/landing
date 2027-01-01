@@ -1,6 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(process.env.RADARCORE_HTML||__dirname+'/../../radarcore/real/index.html','utf8');
-const code=html.split('<script>')[1].split('</script>')[0];
+const code=Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi), m=>m[1])
+ .find(s=>!s.includes('dataLayer') && s.includes('function onCred('));
+assert.ok(code,'Script inline do RadarCore ausente');
 new vm.Script(code);
 function harness(responses=[]){
  const els=new Map(),storage=new Map(),calls=[],timers=[];
@@ -28,6 +30,41 @@ const data={meta:{atualizado:'2026-10-22T16:45:00Z'},mesa:{frentes:[]},feed:{},v
  h=harness([{body:{ok:true,email:'authorized@example.test'}},{body:{ok:true,data:'broken'}},{body:{ready:false}}]);await h.ctx.onCred({credential:valid});assert.equal(h.el('panel').style.display,'none');assert.equal(h.storage.size,0);
  h=harness([{body:{ready:false}}]);await h.ctx.onCred({credential:token(1)});assert.equal(h.calls.length,1);assert.equal(h.el('panel').style.display,'none');
  h=harness([{body:{ok:true,email:'authorized@example.test'}},{body:{ok:true,data:JSON.stringify(data)}},{body:{ready:true,client_id:'test'}}]);await h.ctx.onCred({credential:valid});h.ctx.sair();assert.equal(h.el('panel').style.display,'none');assert.equal(h.storage.size,0);
+ const live={
+  tech:{registros:[
+   {empresa:'MasterCore',estagio:'Em triagem'},
+   {empresa:'PeptiCore',estagio:'Em prova sandbox 7d'},
+   {empresa:'MasterCore',estagio:'Incorporado',nome:'Teste',recibo:{antes:'40 min',depois:'30 min'}},
+   {empresa:'Interno',estagio:'Impacto real',nome:'<exemplo>'}
+  ]},
+  vektor:{oportunidades:[
+   {empresa:'MasterCore',iniciativa:'No corte',vektorScore:70},
+   {empresa:'MasterCore',iniciativa:'Abaixo',score:69},
+   {empresa:'AgentCore',iniciativa:'Outra',VektorScore:91}
+  ]}
+ };
+ h=harness([{body:{ok:true}},{body:{ok:true,data:live}},{body:{ready:false}}]);
+ await h.ctx.onCred({credential:valid});
+ assert.equal(JSON.parse(h.calls[1].opts.body).action,'data');
+ assert.equal(h.el('kpis').innerHTML.match(/<b>1<\/b>/g).length,4);
+ assert.match(h.el('rate').textContent,/50%/);
+ assert.match(h.el('receipts').innerHTML,/40 min → 30 min/);
+ assert.match(h.el('receipts').innerHTML,/&lt;exemplo&gt;/);
+ assert.match(h.el('tb').innerHTML,/Outra/);
+ h.el('company').value='MasterCore';h.ctx.render();
+ assert.match(h.el('tb').innerHTML,/No corte/);
+ assert.doesNotMatch(h.el('tb').innerHTML,/Abaixo|Outra/);
+ assert.doesNotMatch(h.el('receipts').innerHTML,/exemplo/);
+ h.el('company').value='Frota/Interno';h.ctx.render();
+ assert.match(h.el('rate').textContent,/100%/);
+ h.ctx.sair();
+ assert.equal(h.ctx.DATA,null);
+ const legacy={vektor:{registros:[{titular:'EngineCore',iniciativa:'Histórico'}]}};
+ h=harness([{body:{ok:true}},{body:{ok:true,data:legacy}}]);
+ await h.ctx.onCred({credential:valid});
+ h.el('company').value='EngineCore';h.ctx.render();
+ assert.match(h.el('tb').innerHTML,/Sem VektorScore confirmado.*Histórico/);
+ console.log('PASS: Tech, recibos, filtros por empresa, corte VektorScore e registros legados.');
  assert.ok(!code.includes("fetch('/radar-data"));assert.ok(!code.includes('12*3600'));assert.ok(code.includes("await callGate(cred,'data')"));
  console.log('PASS: syntax; malformed/expired credential; denied account; server revalidation; protected data only; stale data warning; expiry clears panel; data denial; malformed payload; logout. Mocked runtime: real Google login still unverified.');
 })().catch(e=>{console.error(e);process.exitCode=1});

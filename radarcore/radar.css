@@ -1,0 +1,78 @@
+:root {
+  color-scheme:dark;
+  --ink:#E2E9F6;
+  --mint:#9AF3A9;
+  --muted:#ADB9CD;
+  --line:#253144;
+  --surface:#060B16;
+  --raised:#0B1324;
+}
+* {box-sizing:border-box}
+body {
+  margin:auto;
+  width:min(1160px,90%);
+  color:var(--muted);
+  background-color:#02050D;
+  background-image:linear-gradient(#e2e9f609 1px,transparent 1px),linear-gradient(90deg,#e2e9f609 1px,transparent 1px);
+  background-size:64px 64px;
+  font:16px/1.6 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+a,em,small,summary {color:var(--mint);font-style:normal}
+a {text-underline-offset:5px}
+a:hover {color:white}
+header,footer,.bar,.brand {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header {padding:22px 0;border-bottom:1px solid var(--line)}
+footer {margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px}
+footer a {color:var(--muted)}
+.brand {gap:7px;font-size:23px;font-weight:650;letter-spacing:-1px;text-decoration:none;color:var(--ink)}
+.button,select,button {
+  font:600 14px/1.5 system-ui,sans-serif;
+  border:1px solid var(--mint);
+  background:var(--surface);
+  color:var(--mint);
+  padding:10px 16px;
+  border-radius:8px;
+  text-decoration:none;
+  cursor:pointer;
+}
+.button:hover,button:hover {background:var(--mint);color:var(--surface)}
+:focus-visible {outline:2px solid var(--mint);outline-offset:4px}
+h1,h2,b {color:var(--ink)}
+h1,h2 {line-height:1.08;letter-spacing:-.05em;margin:18px 0}
+h1 {font-size:clamp(36px,5.2vw,68px)}
+h2 {font-size:clamp(30px,4vw,44px)}
+small {font:600 12px/1.6 monospace;letter-spacing:.1em;text-transform:uppercase}
+.hero,.motors,.metrics {display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero {grid-template-columns:1.6fr 1fr;align-items:center;padding:48px 0}
+.hero p {max-width:52ch;font-size:18px;margin:22px 0 30px}
+.scope {width:100%;color:var(--mint)}
+section:not(.hero) {background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,40px)}
+ol {list-style:decimal-leading-zero;padding-left:32px}
+li {border-top:1px solid var(--line);padding:13px 0 13px}
+li::marker {color:var(--mint);font:14px monospace}
+li b,.metrics b {display:block}
+.rule,#freshness {background:var(--raised);padding:16px;border-left:2px solid var(--mint);color:var(--ink)}
+#entrega,#panel section {margin:20px 0}
+.metrics {grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px;margin:20px 0}
+.metrics div {background:var(--raised);padding:16px;border-radius:8px;font-size:14px}
+.metrics b {font-size:30px;color:var(--mint);font-variant-numeric:tabular-nums}
+#gate {max-width:540px;text-align:center;margin:clamp(40px,9vw,130px) auto}
+#gate h1 {font-size:42px}
+#gbtn {display:flex;justify-content:center;min-height:44px;margin-top:30px}
+#panel {margin-top:42px}
+#who,#freshness,#meta,#gate a {font-size:14px}
+details {border-top:1px solid var(--line);padding:16px 0}
+summary {cursor:pointer}
+details p {margin:8px 0}
+@media(max-width:800px) {
+  .motors,.hero {grid-template-columns:1fr}
+  .scope {width:min(72%,300px);margin:auto}
+  .hero {padding:36px 0 22px}
+  .hero p {font-size:16px}
+  .brand {font-size:20px}
+  .brand svg {width:32px}
+  .button,button {padding:9px 11px}
+  #gate h1 {font-size:34px}
+  #kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
