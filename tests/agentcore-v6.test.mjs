@@ -583,3 +583,30 @@ test('AgentCore ignora origem interna e registra apenas o domínio externo na pr
   visit('');
   assert.equal(memory.get('mc_inbound_attribution'),'ref=legado');
 });
+
+test('AgentCore publica a prévia de agendamento e abre a mesma agenda pelos três caminhos', () => {
+  const html = read('agentcore/agendar/index.html');
+  const head = html.split('</head>')[0];
+  const image = base + 'cenas/compartilhar.jpg';
+  const agenda = 'https://calendar.app.google/6xmSfBJbbZ9Xi7qPA';
+  const meta = Object.fromEntries(Array.from(
+    head.matchAll(/<meta (?:property|name|http-equiv)="([^"]+)" content="([^"]+)"/g),
+    match => [match[1], match[2]]
+  ));
+
+  assert.equal(meta['og:url'], base + 'agendar/');
+  assert.equal(meta['og:title'], 'AgentCore — Conversa de Diagnóstico (15 min)');
+  assert.match(meta['og:description'], /agende.*diagnóstico.*15 minutos.*AgentCore/i);
+  assert.equal(meta['og:image'], image);
+  assert.equal(meta['twitter:image'], image);
+  assert.equal(meta.robots, 'noindex, nofollow');
+  assert.ok(head.includes(page.match(/<link rel="icon"[^>]+>/)[0]));
+
+  assert.equal(meta.refresh, '0;url=' + agenda);
+  const redirects = [];
+  runInNewContext(head.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    window: { location: { replace: url => redirects.push(url) } }
+  });
+  assert.deepEqual(redirects, [agenda]);
+  assert.equal(html.match(/<a href="([^"]+)">[^<]+<\/a>/)[1], agenda);
+});
