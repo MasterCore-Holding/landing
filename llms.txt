@@ -25,6 +25,7 @@ A AgentCore é a agência de agentes de IA da MasterCore. Implanta e opera rotin
 
 - [AgentCore](https://mastercore.app/agentcore/)
 - [Atendimento e reativação de clientes](https://mastercore.app/agentcore/atendimento/)
+- [AgentCore Voz: Agentes de Voz com IA no Telefone e CRM](https://mastercore.app/agentcore/voz/)
 - [Diagnóstico de um processo](https://mastercore.app/agentcore/diagnostico/)
 
 ### Artigos da AgentCore

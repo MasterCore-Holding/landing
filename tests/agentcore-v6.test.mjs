@@ -9,6 +9,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const base = 'https://mastercore.app/agentcore/';
 const page = read('agentcore/index.html');
 const form = read('agentcore/diagnostico/index.html');
+const voicePage = read('agentcore/voz/index.html');
 const player = read('agentcore/voz/player.js');
 const policy = read('agentcore/privacidade/index.html');
 const code = html => html.split('</head>').at(-1).match(/<script>\s*([\s\S]*?)<\/script>/)[1];
@@ -34,7 +35,7 @@ test('Uma oferta no HTML inicial, sem depender do script', () => {
 
 test('Canônica, compartilhamento e sitemap seguem a rota final', () => {
   const map = matches(read('sitemap.xml'), /<loc>(.*?)<\/loc>/g);
-  for (const [html, url] of [[page,base],[form,base+'diagnostico/']]) {
+  for (const [html, url] of [[page,base],[form,base+'diagnostico/'],[voicePage,base+'voz/']]) {
     assert.deepEqual(matches(html, /<link rel="canonical" href="([^"]+)"/g),[url]);
     assert.equal(map.filter(x=>x===url).length,1);
     assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/);
@@ -795,9 +796,11 @@ test('AgentCore Voz apresenta escopo, módulos, implantação gradual e limites 
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
   const hero = text(main.split('</section>')[0]);
   assert.match(hero, /Piloto supervisionado · Lista prioritária com demonstração assistida/);
-  assert.match(hero, /Voz \+ WhatsApp \+ CRM.*PABX.*não precisa trocar de número.*não é operadora de telefonia nem fornece PABX/i);
-  assert.match(hero, /AgentCore Voz.*telefônico 24\/7/i);
-  assert.match(hero, /qualifica leads.*agenda e remarca horários.*faltar.*nova data.*automaticamente no CRM.*humano/i);
+  const integration = text(main.split('id="integracao"')[1].split('</section>')[0]);
+  assert.match(hero, /Agentes de voz com IA integrados ao telefone, WhatsApp e CRM.*sem trocar seu PABX atual/);
+  assert.match(integration, /PABX.*não precisa trocar de número.*não é operadora de telefonia nem fornece PABX/i);
+  assert.match(integration, /AgentCore Voz.*telefônico 24\/7/i);
+  assert.match(integration, /qualifica leads.*agenda e remarca horários.*faltar.*nova data.*automaticamente no CRM.*humano/i);
   const headings = list => matches(list, /<h3>(.*?)<\/h3>/g);
   const modules = main.match(/<ul>[\s\S]*?<\/ul>/)[0];
   assert.deepEqual(headings(modules), [
@@ -833,8 +836,10 @@ test('AgentCore Voz conserva a identidade visual e a prévia oficial de comparti
   const meta = Object.fromEntries(Array.from(
     html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)"/g), m => [m[1], m[2]]
   ));
-  assert.equal(meta.robots, 'noindex, nofollow');
-  assert.match(meta.description, /piloto supervisionado/i);
+  assert.equal(meta.robots, 'index, follow');
+  assert.equal(meta.description, 'Agentes de voz com IA integrados ao telefone, PABX, WhatsApp e CRM que sua empresa já usa. Ligação em 30s, confirmação de agenda, cobrança e recepção 24/7.');
+  assert.equal(meta['og:description'], meta.description);
+  assert.equal(meta['twitter:description'], meta.description);
   assert.equal(meta['og:url'], base + 'voz/');
   for (const key of ['og:image', 'twitter:image']) assert.equal(meta[key], base + 'cenas/compartilhar.jpg');
 });
@@ -878,7 +883,8 @@ test('A oferta principal traz os quatro módulos, implantação, limites e três
 test('Service e FAQPage da oferta identificam a AgentCore e refletem o texto visível', () => {
   for (const html of [page, read('agentcore/voz/index.html')]) {
     assert.match(html,/<title>[^<]*AgentCore[^<]*<\/title>/);
-    assert.match(html,/<meta name="description" content="[^"]*piloto supervisionado/i);
+    if (html === page) assert.match(html,/<meta name="description" content="[^"]*piloto supervisionado/i);
+    assert.match(html,/Piloto supervisionado · Lista prioritária com demonstração assistida/);
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(schema['@context'],'https://schema.org');
     const nodes = schema['@graph'];
@@ -912,4 +918,57 @@ test('Os dois players usam as mesmas cinco falas locais sem autoplay', () => {
   assert.match(player,/clip.onpause = clip.onended = clip.onwaiting/);
   assert.match(player,/if \(muted\) pause\(\)/);
   assert.match(code(page),/function returnCard\(\) \{\s*clearTimeout\(timer\);\s*voice\?\.stop\(\)/);
+});
+
+test('AgentCore Voz tem resposta direta, quatro seções, trilha e sete perguntas indexáveis', () => {
+  const title = 'AgentCore Voz: Agentes de Voz com IA no Telefone e CRM';
+  assert.deepEqual(matches(voicePage, /<title>(.*?)<\/title>/g), [title]);
+  for (const tag of ['og:title','twitter:title']) assert.ok(voicePage.includes('="'+tag+'" content="'+title+'"'));
+  assert.deepEqual(matches(voicePage, /<h1\b[^>]*>(.*?)<\/h1>/g),
+    ['Agentes de voz com IA integrados ao telefone, WhatsApp e CRM que sua empresa já usa']);
+  const answer = voicePage.match(/<\/h1>\s*<p[^>]*>(.*?)<\/p>/)[1];
+  assert.equal(answer, 'O AgentCore Voz é uma camada de agentes de voz com inteligência artificial que liga e atende clientes pelo telefone sem trocar seu PABX atual. Conectado ao WhatsApp e ao CRM da empresa, ele liga em até 30 segundos para novos leads, confirma agendas, cobra com educação e atende 24 horas sem menu de "digite 1", começando em piloto supervisionado.');
+  assert.deepEqual(matches(voicePage, /<h2\b[^>]*>(.*?)<\/h2>/g), [
+    'O que o agente de voz faz na prática',
+    'Funciona com o PABX, WhatsApp e CRM que você já tem',
+    'Como funciona o piloto supervisionado',
+    'Perguntas frequentes sobre o AgentCore Voz'
+  ]);
+  const nodes = JSON.parse(voicePage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert.equal(nodes.find(n=>n['@type']==='Service').areaServed,'BR');
+  assert.deepEqual(nodes.find(n=>n['@type']==='BreadcrumbList').itemListElement, [
+    {'@type':'ListItem', position:1, name:'MasterCore', item:'https://mastercore.app/'},
+    {'@type':'ListItem', position:2, name:'AgentCore', item:base},
+    {'@type':'ListItem', position:3, name:'AgentCore Voz', item:base+'voz/'}
+  ]);
+  const faq = nodes.find(n=>n['@type']==='FAQPage').mainEntity;
+  assert.equal(faq.length,7);
+  assert.deepEqual(faq.map(n=>n.name), [
+    'O que é o AgentCore Voz?',
+    'O AgentCore Voz é uma operadora de telefonia ou substitui o meu PABX?',
+    'Em quanto tempo o agente liga para um novo lead?',
+    'Quais rotinas de telefone o AgentCore Voz consegue assumir?',
+    'Como funciona a integração entre ligação de voz, WhatsApp e CRM?',
+    'O agente sabe passar a ligação para um humano quando precisa?',
+    'Como contratar e por que o projeto começa com piloto supervisionado?'
+  ]);
+  assert.equal(read('llms.txt').split(base+'voz/').length-1,1);
+});
+
+test('Voz carrega o GA4 do diagnóstico só em produção, sem conversão ou visitas de QA', () => {
+  const snippet = voicePage.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.ok(form.includes(snippet.slice(snippet.indexOf('  function gtag'))));
+  assert.doesNotMatch(voicePage,/generate_lead|gtag\('event'/);
+  for (const [origin,search,live] of [
+    ['https://mastercore.app','',true],
+    ['https://mastercore.app','?ref=qa-voz',false],
+    ['https://mastercore.app','?ref=ac10-voz',false],
+    ['http://localhost','',false]
+  ]) {
+    const scripts = [], window = {};
+    runInNewContext(snippet,{location:{origin,search},URLSearchParams,window,
+      document:{createElement:()=>({}),head:{append:s=>scripts.push(s)}}});
+    assert.equal(scripts.length,live?1:0);
+    assert.deepEqual(Array.from(window.dataLayer||[],args=>args[0]),live?['js','config']:[]);
+  }
 });

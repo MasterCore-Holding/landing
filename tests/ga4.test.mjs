@@ -15,13 +15,14 @@ for (const file of readdirSync(root, { recursive: true })) {
   test(`GA4 em /${file}`, () => {
     const html = readFileSync(join(root, file), 'utf8');
     const diagnostic = file === join('agentcore', 'diagnostico', 'index.html');
-    if ((directory === 'agentcore' && !diagnostic) || file === 'agentcore.html' || directory === 'oauth') {
+    const voice = file === join('agentcore', 'voz', 'index.html');
+    if ((directory === 'agentcore' && !diagnostic && !voice) || file === 'agentcore.html' || directory === 'oauth') {
       assert.doesNotMatch(html, /googletagmanager|G-V3GXE7T33Q|gtag/i);
       return;
     }
 
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
-    if (diagnostic) {
+    if (diagnostic || voice) {
       assert.ok(head.includes("if (liveDiagnosticVisit && !testVisit) {"));
       assert.ok(head.includes("analytics.async = true;"));
       assert.ok(head.includes(`analytics.src = 'https://www.googletagmanager.com/gtag/js?id=${id}'`));
