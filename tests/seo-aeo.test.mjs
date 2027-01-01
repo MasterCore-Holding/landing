@@ -17,7 +17,7 @@ const wave = [
   'conteudo/venture-studio-aceleradora-ou-incubadora/',
 ];
 const master = [wave[4], 'solucoes/', 'qualificacao/', 'conteudo/venture-studio-ia-brasil/'];
-const agent = ['agentcore/atendimento/', ...articles];
+const agent = ['agentcore/atendimento/', 'agentcore/voz/', ...articles];
 
 function asset(url) {
   assert.equal(new URL(url).origin, origin);

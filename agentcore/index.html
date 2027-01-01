@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agência de agentes de IA para empresas | AgentCore</title>
-<meta name="description" content="A AgentCore assume rotinas da sua empresa com agentes de IA. Simule um processo, veja o que delegar e como comparar as entregas com o seu histórico.">
+<meta name="description" content="Simule rotinas em oito departamentos e conheça o AgentCore Voz, piloto supervisionado que integra telefone, WhatsApp e CRM sem trocar de número.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#100f0e">
 <link rel="canonical" href="https://mastercore.app/agentcore/">
@@ -14,14 +14,14 @@
 <meta property="og:site_name" content="AgentCore">
 <meta property="og:url" content="https://mastercore.app/agentcore/">
 <meta property="og:title" content="Agência de agentes de IA para empresas | AgentCore">
-<meta property="og:description" content="A AgentCore assume rotinas da sua empresa com agentes de IA. Simule um processo, veja o que delegar e como comparar as entregas com o seu histórico.">
+<meta property="og:description" content="Simule rotinas em oito departamentos e conheça o AgentCore Voz, piloto supervisionado que integra telefone, WhatsApp e CRM sem trocar de número.">
 <meta property="og:image" content="https://mastercore.app/agentcore/cenas/compartilhar.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Empresa virtual com sete departamentos, do estúdio de marketing à sala de TI.">
+<meta property="og:image:alt" content="Empresa virtual com oito departamentos, do estúdio de marketing à sala de TI.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Agência de agentes de IA para empresas | AgentCore">
-<meta name="twitter:description" content="A AgentCore assume rotinas da sua empresa com agentes de IA. Simule um processo, veja o que delegar e como comparar as entregas com o seu histórico.">
+<meta name="twitter:description" content="Simule rotinas em oito departamentos e conheça o AgentCore Voz, piloto supervisionado que integra telefone, WhatsApp e CRM sem trocar de número.">
 <meta name="twitter:image" content="https://mastercore.app/agentcore/cenas/compartilhar.jpg">
 <script type="application/ld+json">
 {
@@ -60,11 +60,23 @@
       "description": "A AgentCore é a agência de agentes de inteligência artificial da MasterCore. Você pode contratar a implantação e a operação de uma rotina com uma entrega definida, regras de supervisão e um indicador de resultado."
     },
     {
+      "@type": "Service",
+      "@id": "https://mastercore.app/agentcore/voz/#servico",
+      "name": "AgentCore Voz",
+      "url": "https://mastercore.app/agentcore/voz/",
+      "areaServed": "BR",
+      "serviceType": "Atendimento por voz integrado ao WhatsApp e ao CRM",
+      "description": "Piloto supervisionado de atendimento por voz no telefone ou PABX atual, com qualificação de leads, cobrança amigável, reativação de orçamentos e gestão da agenda.",
+      "provider": {
+        "@id": "https://mastercore.app/agentcore/#agencia"
+      }
+    },
+    {
       "@type": "WebPage",
       "@id": "https://mastercore.app/agentcore/#pagina",
       "url": "https://mastercore.app/agentcore/",
       "name": "Agência de agentes de IA para empresas | AgentCore",
-      "description": "A AgentCore assume rotinas da sua empresa com agentes de IA. Simule um processo, veja o que delegar e como comparar as entregas com o seu histórico.",
+      "description": "Simule rotinas em oito departamentos e conheça o AgentCore Voz, piloto supervisionado que integra telefone, WhatsApp e CRM sem trocar de número.",
       "inLanguage": "pt-BR",
       "about": {
         "@id": "https://mastercore.app/agentcore/#agencia"
@@ -104,7 +116,7 @@
           "name": "Posso começar por outra área da empresa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sim. As sete áreas são exemplos. Escolha “Outro” no diagnóstico e descreva o trabalho. Avaliamos se a tarefa se repete, se temos como acessar os dados necessários e se a entrega pode ser conferida."
+            "text": "Sim. As oito áreas são exemplos. Escolha “Outro” no diagnóstico e descreva o trabalho. Avaliamos se a tarefa se repete, se temos como acessar os dados necessários e se a entrega pode ser conferida."
           }
         },
         {
@@ -145,6 +157,7 @@
 }
 </script>
 <link rel="stylesheet" href="/agentcore/base.css">
+<link rel="stylesheet" href="/agentcore/voz/player.css">
 <style>
 /* A empresa em corte */
 .btn{gap:.75em}
@@ -207,8 +220,8 @@ h1 em{color:var(--amber);font-size:1.075em;line-height:1.1}
 @media(max-width:355px){.from:before{display:none}.buttons a{font-size:.95rem}.btn{padding-inline:1.05em}}
 
 .pin0,.pin2,.pin4,.pin6{right:-3%}
-.pin1,.pin3,.pin5{left:-3%;flex-direction:row-reverse;padding:.36em .38em .36em 1.04em}
-.pin0{top:23%}.pin1,.pin2{top:44.3%}.pin3,.pin4{top:63.2%}.pin5,.pin6{top:82.8%}
+.pin7,.pin1,.pin3,.pin5{left:-3%;flex-direction:row-reverse;padding:.36em .38em .36em 1.04em}
+.pin7,.pin0{top:23%}.pin1,.pin2{top:44.3%}.pin3,.pin4{top:63.2%}.pin5,.pin6{top:82.8%}
 .plot figcaption{color:#e0d8cd;display:flex;align-items:center;justify-content:center;gap:.52em;font-size:clamp(.92rem,1.06vw,1.14rem);line-height:1.35;text-align:center;margin:.35em 0 2em}
 .plot figcaption svg{color:var(--amber);width:1.18em;height:1.18em}
 .strip{border-top:1px solid #ffffff38;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1.75rem 2rem}
@@ -216,8 +229,8 @@ h1 em{color:var(--amber);font-size:1.075em;line-height:1.1}
 .strip a,.stamp{display:flex;gap:.5em;align-items:center;text-decoration:none;font-weight:700;letter-spacing:-.035em;font-size:clamp(1.12rem,1.6vw,1.72rem)}
 .strip a{min-height:44px}.strip svg,.stamp svg{height:1.35em;width:1.35em}
 @media(min-width:961px){.hero{padding-top:calc(var(--bar) + 1.6rem)}.pitch{padding-top:2rem;padding-bottom:4.6rem}.plot{margin-left:2%}.buttons{gap:min(1.6vw,1.7rem)}.pin{font-size:clamp(.9rem,1.065vw,1.12rem)}}
-@media(max-width:960px){.pin0,.pin2,.pin4,.pin6{right:0}.pin1,.pin3,.pin5{left:0}.strip{display:grid;grid-template-columns:1fr 1fr;gap:.95rem;justify-items:center;padding-block:1.6rem 2.2rem}.strip strong{grid-column:span 2}.strip a{font-size:clamp(1rem,3.6vw,1.35rem);min-height:2rem}}
-@media(max-width:595px){.pin1,.pin3,.pin5{left:1.6%;padding:.36em .36em .36em .8em}.pin0,.pin2,.pin4,.pin6{right:1.6%}.plot figcaption{font-size:.89rem}.pitch{padding-top:1.33rem}.from{margin-bottom:.87rem}.plot{margin-top:-.2rem}.watch{font-size:.95rem}}
+@media(max-width:960px){.pin0,.pin2,.pin4,.pin6{right:0}.pin7,.pin1,.pin3,.pin5{left:0}.strip{display:grid;grid-template-columns:1fr 1fr;gap:.95rem;justify-items:center;padding-block:1.6rem 2.2rem}.strip strong{grid-column:span 2}.strip a{font-size:clamp(1rem,3.6vw,1.35rem);min-height:2rem}}
+@media(max-width:595px){.pin7,.pin1,.pin3,.pin5{left:1.6%;padding:.36em .36em .36em .8em}.pin0,.pin2,.pin4,.pin6{right:1.6%}.plot figcaption{font-size:.89rem}.pitch{padding-top:1.33rem}.from{margin-bottom:.87rem}.plot{margin-top:-.2rem}.watch{font-size:.95rem}}
 
 .pins{position:absolute;inset:0 0 auto;aspect-ratio:1}
 .plot{isolation:auto}
@@ -232,6 +245,18 @@ h1 em{color:var(--amber);font-size:1.075em;line-height:1.1}
  .buttons{gap:0}
  .watch{min-height:2.9rem!important}
 }
+#voz{border-top:1px solid #fff3;padding-block:clamp(3rem,6vw,6rem)}
+#voz em{display:inline;color:var(--amber)}
+#voz p{max-width:69ch;margin-top:.8rem;color:#e3dcd3;font-size:1.08rem}
+#voz .introtext{font-size:clamp(1.15rem,1.55vw,1.45rem)}
+#voz .label{color:var(--amber);margin-bottom:0}
+#voz ul,#voz ol{display:grid;gap:1.8rem;margin:2.4rem 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+#voz li{border-top:1px solid #fff4;padding-top:1.2rem}
+#voz li h3{font-size:clamp(1.3rem,1.7vw,1.75rem)}
+#voz ol{counter-reset:etapa}
+#voz ol li:before{counter-increment:etapa;content:"Passo " counter(etapa);display:block;color:var(--amber);font:.9rem Mono,monospace;margin-bottom:.6rem}
+#voz .buttons{flex-wrap:wrap;gap:1.2rem 2rem;margin-top:2rem}
+@media(min-width:961px){#voz ul{grid-template-columns:repeat(4,1fr)}}
 .chapter{padding-block:clamp(5rem,8.1vw,9rem)}
 h2{font-size:clamp(2.8rem,4.9vw,5.65rem);letter-spacing:-.065em;text-wrap:balance}
 h2 em{display:block}
@@ -345,6 +370,7 @@ select{cursor:pointer}
 .instructions h3{font-size:clamp(1.9rem,2.51vw,2.34rem);line-height:1.09;margin:.57em 0 .52em;letter-spacing:-.049em;text-wrap:balance}
 .instructions h3:focus,.resolution:focus,#plan:focus{outline:none;box-shadow:none}
 .done{line-height:1.48;color:#e4ded7;font-size:1.09rem;padding-bottom:1.65em}
+.voice-links{color:var(--amber);margin-bottom:1rem}
 .metric{gap:.94rem;align-items:start;margin-top:auto;padding-top:1.25rem;border-top:1px solid #fff3;font-size:1rem;color:#e4ded7;line-height:1.43}
 .metric .i{color:var(--amber);margin-top:.1em}
 .metric b{display:block;color:#fff;margin-bottom:.27em}
@@ -706,7 +732,18 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 }
 .interactive .branchmeasure{display:none}
 #library .branchmeasure{font-size:1rem;margin-top:1rem}
-#thread>b{color:var(--copper);font-size:.92rem}
+.stage .done{display:none}
+.stage .simulation{min-width:0}
+.thread-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.thread-head{color:var(--copper);font-size:.92rem}
+[data-reset-tour]{min-height:44px;text-decoration:underline;text-underline-offset:.22em;color:#492f19}
+#thread:has([data-call]:not([hidden])){display:contents}
+#thread [data-call]{position:sticky;top:4.6rem;z-index:2}
+#thread .transcript{max-height:clamp(12rem,38dvh,25rem);overflow:auto;overscroll-behavior:contain;padding:.2rem}
+#thread .pending{color:#6b5846;font-style:italic}
+#thread .choices button{overflow-wrap:anywhere}
+#thread [data-replies] button{flex:auto}
+.stage .resolution{scroll-margin-top:5rem}
 #thread .step{color:var(--copper);background:none;border:none;font-weight:700;padding-left:0}
 #thread .choices button:first-child{background:var(--amber);color:var(--coal)}
 .stage .decision h4{display:none}
@@ -733,7 +770,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
   </div>
   <figure class="plot">
     <img src="cenas/empresa.webp" height="1254" width="1254" alt="Empresa virtual em corte, com estúdio no topo, escritórios, expedição e sala de servidores." fetchpriority="high">
-    <div class="pins"><a class="pin pin0" href="#sala-marketing" data-enter="marketing" aria-label="Entrar em Marketing" title="Lançar uma campanha"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Marketing</span></a><a class="pin pin1" href="#sala-desenvolvimento" data-enter="desenvolvimento" aria-label="Entrar em Desenvolvimento" title="Criar uma página de reservas"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Desenvolvimento</span></a><a class="pin pin2" href="#sala-vendas" data-enter="vendas" aria-label="Entrar em Vendas" title="Retomar uma proposta"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Vendas</span></a><a class="pin pin3" href="#sala-financeiro" data-enter="financeiro" aria-label="Entrar em Financeiro" title="Acompanhar uma fatura vencida"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Financeiro</span></a><a class="pin pin4" href="#sala-atendimento" data-enter="atendimento" aria-label="Entrar em Atendimento" title="Resolver uma dúvida de entrega"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Atendimento</span></a><a class="pin pin5" href="#sala-operacoes" data-enter="operacoes" aria-label="Entrar em Operações" title="Conferir uma nota fiscal"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Operações</span></a><a class="pin pin6" href="#sala-ti" data-enter="ti" aria-label="Entrar em TI" title="Restabelecer um acesso"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>TI</span></a></div>
+    <div class="pins"><a class="pin pin7" href="#sala-voz" data-enter="voz" aria-label="Entrar em Voz" title="Remarcar uma visita"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Voz</span></a><a class="pin pin0" href="#sala-marketing" data-enter="marketing" aria-label="Entrar em Marketing" title="Lançar uma campanha"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Marketing</span></a><a class="pin pin1" href="#sala-desenvolvimento" data-enter="desenvolvimento" aria-label="Entrar em Desenvolvimento" title="Criar uma página de reservas"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Desenvolvimento</span></a><a class="pin pin2" href="#sala-vendas" data-enter="vendas" aria-label="Entrar em Vendas" title="Retomar uma proposta"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Vendas</span></a><a class="pin pin3" href="#sala-financeiro" data-enter="financeiro" aria-label="Entrar em Financeiro" title="Acompanhar uma fatura vencida"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Financeiro</span></a><a class="pin pin4" href="#sala-atendimento" data-enter="atendimento" aria-label="Entrar em Atendimento" title="Resolver uma dúvida de entrega"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Atendimento</span></a><a class="pin pin5" href="#sala-operacoes" data-enter="operacoes" aria-label="Entrar em Operações" title="Conferir uma nota fiscal"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Operações</span></a><a class="pin pin6" href="#sala-ti" data-enter="ti" aria-label="Entrar em TI" title="Restabelecer um acesso"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>TI</span></a></div>
     <figcaption><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Escolha um departamento para entrar</figcaption>
   </figure>
 </div>
@@ -750,7 +787,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 <p class="introtext">Uma proposta sem resposta. Uma campanha pronta que ainda não foi ao ar. Escolha uma tarefa e veja o que o agente resolve e quando a sua equipe entra.</p>
 <p class="aside">Situações fictícias. <span class="with-js">Você escolhe o desfecho.</span> Estas são algumas das rotinas que podemos assumir.</p>
 <a class="inline" href="#diagnosticar">Simular minha rotina</a></div>
-<div class="jobs"><a class="job" id="marketing" href="#sala-marketing" data-enter="marketing"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5l11-5v16L8 15H3V9Zm5 0v6m-3 0 1.5 5H10l-1.5-5M22 10v4"/></svg><span><b>Marketing</b><span>Lançar uma campanha</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="desenvolvimento" href="#sala-desenvolvimento" data-enter="desenvolvimento"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/></svg><span><b>Desenvolvimento</b><span>Criar uma página de reservas</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="vendas" href="#sala-vendas" data-enter="vendas"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h17M8 15l4-5 3 2 5-7"/></svg><span><b>Vendas</b><span>Retomar uma proposta</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="financeiro" href="#sala-financeiro" data-enter="financeiro"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9h19L12 3 2.5 9ZM5 12v5m5-5v5m4-5v5m5-5v5M3 20h18"/></svg><span><b>Financeiro</b><span>Acompanhar uma fatura vencida</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><span id="whatsapp"></span><span id="reativacao-clientes"></span><a class="job" id="atendimento" href="#sala-atendimento" data-enter="atendimento"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11c0 4.7-3.5 8-8.5 8a10 10 0 0 1-3.6-.7L3 20l1.4-4.7A7.7 7.7 0 0 1 3 11c0-4.5 3.8-8 8.5-8s8.5 3.5 8.5 8Z"/><path d="M8 10h7M8 13h4"/></svg><span><b>Atendimento</b><span>Resolver uma dúvida de entrega</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="operacoes" href="#sala-operacoes" data-enter="operacoes"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a1 1 0 0 1 1-1h5l2.5 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 10h18"/></svg><span><b>Operações</b><span>Conferir uma nota fiscal</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="ti" href="#sala-ti" data-enter="ti"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span><b>TI</b><span>Restabelecer um acesso</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a></div></div>
+<div class="jobs"><a class="job" id="rotina-voz" href="#sala-voz" data-enter="voz"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C9 20 4 15 3 5c0-1 1-2 2-2Z"/></svg><span><b>Voz</b><span>Remarcar uma visita</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="marketing" href="#sala-marketing" data-enter="marketing"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5l11-5v16L8 15H3V9Zm5 0v6m-3 0 1.5 5H10l-1.5-5M22 10v4"/></svg><span><b>Marketing</b><span>Lançar uma campanha</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="desenvolvimento" href="#sala-desenvolvimento" data-enter="desenvolvimento"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/></svg><span><b>Desenvolvimento</b><span>Criar uma página de reservas</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="vendas" href="#sala-vendas" data-enter="vendas"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h17M8 15l4-5 3 2 5-7"/></svg><span><b>Vendas</b><span>Retomar uma proposta</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="financeiro" href="#sala-financeiro" data-enter="financeiro"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9h19L12 3 2.5 9ZM5 12v5m5-5v5m4-5v5m5-5v5M3 20h18"/></svg><span><b>Financeiro</b><span>Acompanhar uma fatura vencida</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><span id="whatsapp"></span><span id="reativacao-clientes"></span><a class="job" id="atendimento" href="#sala-atendimento" data-enter="atendimento"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11c0 4.7-3.5 8-8.5 8a10 10 0 0 1-3.6-.7L3 20l1.4-4.7A7.7 7.7 0 0 1 3 11c0-4.5 3.8-8 8.5-8s8.5 3.5 8.5 8Z"/><path d="M8 10h7M8 13h4"/></svg><span><b>Atendimento</b><span>Resolver uma dúvida de entrega</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="operacoes" href="#sala-operacoes" data-enter="operacoes"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a1 1 0 0 1 1-1h5l2.5 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 10h18"/></svg><span><b>Operações</b><span>Conferir uma nota fiscal</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a><a class="job" id="ti" href="#sala-ti" data-enter="ti"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span><b>TI</b><span>Restabelecer um acesso</span></span><svg aria-hidden="true" class="play" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.8 6.6 4.2-6.6 4.2z"/></svg></a></div></div>
 <div id="library"><article id="sala-marketing" data-room="marketing" aria-labelledby="titulo-marketing" tabindex="-1">
 <div class="brief">
  <div class="room-photo" aria-hidden="true" style="--px:-60%;--py:-23%"></div>
@@ -863,14 +900,49 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
  <div class="resolution" tabindex="-1" aria-live="polite"><div data-outcome="0"><p class="branchname">Voltar ao meu perfil</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><strong>Acesso de vendedor confirmado</strong></div><h4>Acesso restabelecido</h4><p>Pelo fluxo autorizado, o agente iniciou a recuperação e confirmou o acesso do vendedor. As permissões foram mantidas.</p><dl class="change"><div><dt>Antes</dt><dd>Conta bloqueada</dd></div><div><dt>Agora</dt><dd>Acesso restaurado, perfil mantido</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Tempo até o acesso confirmado e chamados reabertos.</p></div><div data-outcome="1"><p class="branchname">Virar administrador</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M17 6l4 4-4 4m4-4h-7"/></svg><strong>Perfil adicional pendente</strong></div><h4>Aprovação solicitada</h4><p>O agente enviou o pedido de novo perfil ao responsável por TI. As permissões permanecem iguais até a decisão.</p><dl class="change"><div><dt>Antes</dt><dd>Novo perfil solicitado</dd></div><div><dt>Agora</dt><dd>Aprovação pendente, perfil mantido</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Tempo de análise e pedidos que ficaram sem aprovação registrada.</p></div></div>
  <div class="next"><button type="button" class="btn small" data-assess>Avaliar essa rotina</button><a class="btn small" data-dx="ti" href="https://mastercore.app/agentcore/diagnostico/?ref=agentcore_ti&amp;processo=ti">Continuar no diagnóstico</a><button type="button" data-restart><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg>Refazer</button></div>
 </div>
+</article>
+<article id="sala-voz" data-room="voz" aria-labelledby="titulo-voz" tabindex="-1">
+<div class="brief">
+ <div class="room-photo" aria-hidden="true" style="--px:-28%;--py:-23%"></div>
+ <div class="instructions">
+ <p class="eyeline"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C9 20 4 15 3 5c0-1 1-2 2-2Z"/></svg>Voz</p>
+ <h3 id="titulo-voz" tabindex="-1">Agende uma conversa de diagnóstico.</h3>
+ <div class="done"><b>Ligação simulada · Transcrição</b>
+ <p>Agente: “Vi que você pediu contato no site. Posso reservar uma conversa de diagnóstico?”</p>
+ <p>Cliente: “Sim, pode me confirmar pelo WhatsApp?”</p></div>
+ <p class="voice-links"><a href="/agentcore/voz/">Conhecer o AgentCore Voz</a> · <a href="/agentcore/agendar/">Agendar conversa</a></p>
+ <div class="metric"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C9 20 4 15 3 5c0-1 1-2 2-2Z"/></svg><p><b>O que medir</b><span data-indicator>Comparecimento após a confirmação.</span></p></div>
+ </div>
+</div>
+<div class="simulation">
+ <div class="output"><div class="calendar"><small>Agenda · Amanhã</small><p>10h · Horário disponível</p></div></div>
+ <div class="decision"><h4>O horário das 10h está livre. Posso reservar e confirmar pelo WhatsApp ou transfiro a ligação?</h4><div class="choices"><button type="button" data-choice="0">Aprovar reserva</button><button type="button" data-choice="1">Transferir para humano</button></div></div>
+ <div class="resolution" tabindex="-1" aria-live="polite"><div data-outcome="0"><p class="branchname">Aprovar reserva</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><strong>Amanhã · 10h</strong></div><h4>Diagnóstico agendado</h4><p>O agente registrou automaticamente o diagnóstico no CRM e enviou o resumo pelo WhatsApp: “Sua conversa foi agendada para amanhã às 10h. Até lá!”</p><dl class="change"><div><dt>Antes</dt><dd>Novo pedido de contato</dd></div><div><dt>Agora</dt><dd>CRM atualizado e confirmação no WhatsApp</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Conversas realizadas após a confirmação.</p></div><div data-outcome="1"><p class="branchname">Transferir para humano</p><div class="status"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M17 6l4 4-4 4m4-4h-7"/></svg><strong>Atendimento humano</strong></div><h4>Ligação transferida</h4><p>O agente registrou no CRM o pedido de contato e a vaga das 10h. Transferiu a ligação com esse resumo, sem alterar a agenda nem enviar mensagem.</p><dl class="change"><div><dt>Antes</dt><dd>Pedido de contato</dd></div><div><dt>Agora</dt><dd>Atendente com o histórico da ligação</dd></div></dl><p class="branchmeasure"><b>O que medir</b> Tempo até o atendente assumir a ligação.</p></div></div>
+ <div class="next"><button type="button" class="btn small" data-assess>Avaliar essa rotina</button><a class="btn small" data-dx="voz" href="https://mastercore.app/agentcore/diagnostico/?ref=agentcore_voz&amp;processo=atendimento">Continuar no diagnóstico</a><button type="button" data-restart><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg>Refazer</button></div>
+</div>
 </article></div>
 </div></section>
 <dialog id="tour" aria-label="Empresa virtual">
-<div class="toolrow"><div><select aria-label="Trocar departamento" id="trocar"><option value="marketing">Marketing</option><option value="desenvolvimento">Desenvolvimento</option><option value="vendas">Vendas</option><option value="financeiro">Financeiro</option><option value="atendimento">Atendimento</option><option value="operacoes">Operações</option><option value="ti">TI</option></select><small>Simulação · Dados fictícios</small></div><button type="button" aria-label="Fechar demonstração" data-exit><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
+<div class="toolrow"><div><select aria-label="Trocar departamento" id="trocar"><option value="marketing">Marketing</option><option value="desenvolvimento">Desenvolvimento</option><option value="vendas">Vendas</option><option value="financeiro">Financeiro</option><option value="atendimento">Atendimento</option><option value="operacoes">Operações</option><option value="ti">TI</option><option value="voz">Voz</option></select><small>Simulação · Dados fictícios</small></div><button type="button" aria-label="Fechar demonstração" data-exit><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
 <div class="stage"></div>
-<div id="thread"><b>AgentCore · Assistente virtual</b>
-<div class="transcript" role="log" aria-live="polite" aria-label="Conversa com o agente" tabindex="-1"></div>
-<div class="choices" hidden><button type="button" data-approve>Aprovar</button><button type="button">Recusar</button></div>
+<div id="thread">
+<div class="thread-head"><b>AgentCore · Assistente virtual</b><button type="button" data-reset-tour>Reiniciar</button></div>
+<div data-call hidden>
+<b data-status>Chamada simulada</b>
+<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<time role="timer" aria-label="Duração da chamada">00:00</time>
+<button type="button" data-sound aria-label="Som da chamada" aria-pressed="true">Som</button>
+<audio preload="none" data-src="/agentcore/audio/voz-01-saudacao.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-02-qualificacao.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-03-acao-crm.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-04-fechamento.mp3"></audio>
+<audio preload="none" data-src="/agentcore/audio/voz-05-transferencia.mp3"></audio>
+</div>
+<label data-ring hidden><input type="checkbox"> Toque ao iniciar a chamada</label>
+<p data-audio-note role="status"></p>
+<div class="transcript" role="log" aria-live="polite" aria-label="Transcrição da conversa com o agente" tabindex="0"></div>
+<div class="choices" data-replies hidden></div>
+<div class="choices" data-approval hidden><button type="button" data-approve>Aprovar</button><button type="button">Recusar</button></div>
 </div>
 </dialog>
 <section class="proof chapter" id="grupo" aria-labelledby="uso"><div class="wrap">
@@ -924,7 +996,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 </div>
 <div class="worksheet">
 <form id="calc" autocomplete="off">
-<label for="area">Departamento</label><select id="area" required><option value="">Selecione a área</option><option value="marketing">Marketing</option><option value="desenvolvimento">Desenvolvimento</option><option value="vendas">Vendas</option><option value="financeiro">Financeiro</option><option value="atendimento">Atendimento</option><option value="operacoes">Operações</option><option value="ti">TI</option><option value="outro">Outra área</option></select>
+<label for="area">Departamento</label><select id="area" required><option value="">Selecione a área</option><option value="marketing">Marketing</option><option value="desenvolvimento">Desenvolvimento</option><option value="vendas">Vendas</option><option value="financeiro">Financeiro</option><option value="atendimento">Atendimento</option><option value="operacoes">Operações</option><option value="ti">TI</option><option value="voz">Voz</option><option value="outro">Outra área</option></select>
 <div id="variantes" hidden><label for="task">Rotina</label><select id="task"></select></div>
 <label for="tool">Onde a rotina acontece hoje?</label><select id="tool" required><option value="">Selecione a opção principal</option><option value="planilha">Planilha</option><option value="sistema">Sistema da empresa</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="parceiro">Agência ou terceirizado</option><option value="outra">Outra forma ou manual</option></select>
 <div class="pair"><label><span id="qtd">Tarefas por mês</span><input id="volume" required type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="Quantidade"></label>
@@ -954,9 +1026,32 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
 <div class="copybox" hidden><label for="portable">Selecione e copie seu plano</label><textarea rows="5" id="portable" readonly></textarea></div>
 <p role="status" id="copied"></p></div>
 </div></div></div></section>
+<section class="wrap" id="voz" aria-labelledby="oferta-voz">
+<h2 id="oferta-voz">AgentCore <em>Voz</em></h2>
+<p class="introtext">Voz + WhatsApp + CRM no telefone ou PABX que você já usa. Atenda 24/7 sem trocar de número. A AgentCore conecta os canais, registra a conversa e encaminha o próximo passo. Não somos operadora de telefonia nem vendemos PABX.</p>
+<p class="label">Piloto supervisionado · Lista prioritária com demonstração assistida</p>
+<ul>
+<li><h3>Ligação em 30s para novos leads</h3><p>A meta do piloto é ligar em até 30 segundos após o pedido de contato. O agente qualifica o lead, agenda a conversa e registra o resumo no CRM.</p></li>
+<li><h3>Cobrança amigável e reativação de orçamentos parados</h3><p>O agente acompanha boletos e propostas, registra a resposta e encaminha negociações sensíveis à equipe.</p></li>
+<li><h3>Confirmação de agenda e resgate de faltas</h3><p>Confirma a presença, oferece uma nova data a quem faltou e avisa quem aguarda uma vaga.</p></li>
+<li><h3>Recepção 24/7 sem “digite 1”</h3><p>No PABX atual, o agente conversa em linguagem natural, identifica o assunto e transfere a ligação para a pessoa certa.</p></li>
+</ul>
+<h3>Como funciona a implantação</h3>
+<ol>
+<li><h3>Modo sombra</h3><p>O agente escuta. Sua equipe valida os roteiros antes de qualquer atendimento autônomo.</p></li>
+<li><h3>Supervisionado</h3><p>A equipe acompanha as ligações, revisa as respostas e define quando deve assumir.</p></li>
+<li><h3>Autonomia</h3><p>Após aprovação, o agente atende 24/7, registra as ligações no CRM e alerta a equipe sobre exceções.</p></li>
+</ol>
+<h3>Limites do atendimento</h3>
+<p>Transferência imediata para um atendente humano a pedido ou fora do roteiro. O agente não faz promessas nem orienta condutas clínicas ou jurídicas.</p>
+<p>Antes de gravar, avisamos sobre a gravação e explicamos sua finalidade. O tratamento de dados deve seguir a LGPD.</p>
+<div class="buttons"><a class="btn" href="/agentcore/agendar/">Agendar conversa</a>
+<a href="/agentcore/diagnostico/">Iniciar diagnóstico</a>
+<a href="/agentcore/voz/">Conhecer o AgentCore Voz</a></div>
+</section>
 <section id="faq" class="faq chapter" aria-labelledby="perguntas">
 <div class="wrap"><h2 id="perguntas">Perguntas <em>frequentes</em></h2>
-<div class="faqs"><details><summary>O que posso contratar da AgentCore?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>A AgentCore é a agência de agentes de inteligência artificial da MasterCore. Você pode contratar a implantação e a operação de uma rotina com uma entrega definida, regras de supervisão e um indicador de resultado.</p></details><details><summary>Como começa o diagnóstico?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Em “Diagnosticar um processo”, você recebe uma orientação inicial no navegador, sem cadastro. Se quiser nossa avaliação, abra o formulário de contato. Ao aceitar e avançar na primeira etapa, você já envia seu contato à MasterCore. Com o diagnóstico completo, avaliamos o escopo e o indicador e respondemos pelo canal escolhido.</p></details><details><summary>Posso começar por outra área da empresa?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Sim. As sete áreas são exemplos. Escolha “Outro” no diagnóstico e descreva o trabalho. Avaliamos se a tarefa se repete, se temos como acessar os dados necessários e se a entrega pode ser conferida.</p></details><details><summary>O agente pode agir sem aprovação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Só dentro dos limites definidos com você. Descontos fora da regra, dados divergentes e alterações que exigem aprovação ficam com a pessoa responsável. Sua equipe pode assumir a qualquer momento.</p></details><details><summary>É possível criar um produto digital do zero?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Sim, quando conseguimos usar componentes reutilizáveis. A rotina pode incluir evolução de sistemas, testes, manutenção e operação de um produto novo. Antes do piloto, definimos entregas, integrações e critérios de aceite.</p></details><details><summary>Como funciona a contratação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>O modelo combina implantação e uma parcela variável por êxito ou por processo concluído. A proposta define escopo, valores, prazo, responsabilidades e como comprovar a entrega antes do início do piloto.</p></details><details><summary>Como decidir se vale ampliar a operação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Comparamos o mesmo indicador em condições semelhantes, considerando também o custo, o trabalho da equipe e os erros. Com esses dados, você decide se quer ajustar, encerrar ou ampliar a operação.</p></details></div></div></section>
+<div class="faqs"><details><summary>O que posso contratar da AgentCore?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>A AgentCore é a agência de agentes de inteligência artificial da MasterCore. Você pode contratar a implantação e a operação de uma rotina com uma entrega definida, regras de supervisão e um indicador de resultado.</p></details><details><summary>Como começa o diagnóstico?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Em “Diagnosticar um processo”, você recebe uma orientação inicial no navegador, sem cadastro. Se quiser nossa avaliação, abra o formulário de contato. Ao aceitar e avançar na primeira etapa, você já envia seu contato à MasterCore. Com o diagnóstico completo, avaliamos o escopo e o indicador e respondemos pelo canal escolhido.</p></details><details><summary>Posso começar por outra área da empresa?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Sim. As oito áreas são exemplos. Escolha “Outro” no diagnóstico e descreva o trabalho. Avaliamos se a tarefa se repete, se temos como acessar os dados necessários e se a entrega pode ser conferida.</p></details><details><summary>O agente pode agir sem aprovação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Só dentro dos limites definidos com você. Descontos fora da regra, dados divergentes e alterações que exigem aprovação ficam com a pessoa responsável. Sua equipe pode assumir a qualquer momento.</p></details><details><summary>É possível criar um produto digital do zero?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Sim, quando conseguimos usar componentes reutilizáveis. A rotina pode incluir evolução de sistemas, testes, manutenção e operação de um produto novo. Antes do piloto, definimos entregas, integrações e critérios de aceite.</p></details><details><summary>Como funciona a contratação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>O modelo combina implantação e uma parcela variável por êxito ou por processo concluído. A proposta define escopo, valores, prazo, responsabilidades e como comprovar a entrega antes do início do piloto.</p></details><details><summary>Como decidir se vale ampliar a operação?<svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><p>Comparamos o mesmo indicador em condições semelhantes, considerando também o custo, o trabalho da equipe e os erros. Com esses dados, você decide se quer ajustar, encerrar ou ampliar a operação.</p></details></div></div></section>
 <section id="contato" class="contact chapter" aria-labelledby="fim"><div class="wrap">
 <h2 id="fim">O que você quer <em>delegar primeiro?</em></h2>
 <div><p>Conte qual rotina consome tempo da sua equipe hoje. Ao avançar na primeira etapa, você envia seus dados de contato.</p>
@@ -1032,7 +1127,38 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     return display(total / 60) + ' h por mês';
   }
 
+  function diagnosticProcess(key) {
+    if (key==='voz') return 'atendimento';
+    return key==='financeiro'?'cobranca':key;
+  }
   const catalog = {
+  "voz": {
+    "name": "Voz",
+    "unit": "ligações",
+    "plans": [
+      [
+        "Agendar uma conversa de diagnóstico",
+        "Reservar o horário aprovado, atualizar o CRM e confirmar pelo WhatsApp.",
+        "Sua equipe valida a disponibilidade antes do envio.",
+        "Conversas realizadas após a confirmação.",
+        "Compare o comparecimento em agendas semelhantes."
+      ],
+      [
+        "Transferir uma ligação",
+        "Registrar o pedido no CRM e transferir a ligação com o histórico.",
+        "O atendente assume a conversa e decide o próximo passo.",
+        "Tempo até o atendente assumir a ligação.",
+        "Compare o tempo de espera para o mesmo tipo de pedido."
+      ],
+      [
+        "Avaliar outra rotina por voz",
+        "Mapear o roteiro e testar as respostas em modo sombra.",
+        "Sua equipe aprova os limites antes de atender clientes.",
+        "Ligações que exigem intervenção humana.",
+        "Revise as exceções com a equipe."
+      ]
+    ]
+  },
   "marketing": {
     "name": "Marketing",
     "unit": "campanhas",
@@ -1282,7 +1408,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       context:item.name+' · '+where[tool],title,hours:workload(volume,minutes),
       calculation:display(volume)+' × '+display(minutes)+' min. Carga informada, antes do piloto.',
       verdict,scope:scope+' '+gate,limit,measure,pilot,integration:integrations[tool],rationale,
-      band, process:key==='financeiro'?'cobranca':key, task:unknown?'':title,
+      band, process:diagnosticProcess(key), task:unknown?'':title,
       solution:intake[tool]||'',volume
     };
   }
@@ -1324,7 +1450,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       if(!selectedArea && !shortcut.dataset.touched) return;
       shortcut.dataset.touched='1';
       const dest=new URL(shortcut.dataset.dest||shortcut.href);
-      if(selectedArea) dest.searchParams.set('processo', selectedArea==='financeiro'?'cobranca':selectedArea);
+      if(selectedArea) dest.searchParams.set('processo', diagnosticProcess(selectedArea));
       else dest.searchParams.delete('processo');
       if(shortcut.dataset.dest) {
         shortcut.dataset.dest=dest.href;
@@ -1406,33 +1532,160 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
         ['Essa mudança exige autorização de TI.', 'Solicitação preparada sem alterar permissões', 'enviar o pedido ao responsável']
       ]
     };
+    const introductions = {
+      marketing: {
+        opening: 'Olá, quero lançar nossa luminária no Instagram.',
+        question: 'O que você quer destacar na campanha?',
+        paths: [
+          ['Leitura à noite', 'Posso mostrar a luminária ao lado de um livro. Para onde levo quem clicar?', 'Para a página da luminária'],
+          ['Conforto no quarto', 'Vou usar uma cena de leitura antes de dormir. Posso incluir o link da loja?', 'Sim, use o link do produto']
+        ],
+        check: 'Foto selecionada e página do produto localizada no catálogo.'
+      },
+      desenvolvimento: {
+        opening: 'Olá, preciso de uma página para marcar horários.',
+        question: 'Que tipo de reserva você recebe?',
+        paths: [
+          ['Visitas à loja', 'Qual é a duração de uma visita?', 'Meia hora por visita'],
+          ['Demonstrações online', 'Quanto tempo devo reservar para cada demonstração?', 'Uma hora por demonstração']
+        ],
+        check: 'Agenda de teste conectada e horários ocupados removidos.'
+      },
+      vendas: {
+        opening: 'Olá, quero retomar uma proposta de luminárias para um hotel.',
+        question: 'Quem recebeu a proposta?',
+        paths: [
+          ['A equipe de compras', 'Achei a conversa com Compras no CRM. Quando podemos apresentar a proposta?', 'Terça à tarde'],
+          ['A gerência do hotel', 'Encontrei a gerente no CRM. Posso sugerir uma reunião na terça à tarde?', 'Sim, nesse horário']
+        ],
+        check: 'Proposta localizada no CRM. O hotel respondeu ao convite.'
+      },
+      financeiro: {
+        opening: 'Olá, preciso conferir uma fatura vencida.',
+        question: 'Onde está o registro da cobrança?',
+        paths: [
+          ['No sistema financeiro', 'Localizei uma fatura de ontem. Posso conferir o extrato e lembrar o cliente se estiver em aberto?', 'Sim, confira antes de lembrar'],
+          ['Na planilha de vencimentos', 'Encontrei uma pendência. Posso enviar um lembrete se não houver crédito no extrato?', 'Sim, só se ainda estiver aberta']
+        ],
+        check: 'Extrato consultado. Sem crédito na primeira conferência.'
+      },
+      atendimento: {
+        opening: 'Olá, gostaria de saber onde está minha encomenda.',
+        question: 'Você fez a compra pelo site ou pelo aplicativo?',
+        paths: [
+          ['Pelo site', 'Na sua conta verificada, encontrei dois pedidos. Qual deles você quer acompanhar?', 'O mais recente'],
+          ['Pelo aplicativo', 'Encontrei uma compra de ontem na sua conta verificada. É essa?', 'Sim, a de ontem']
+        ],
+        check: 'Pedido localizado e previsão atualizada pela transportadora.'
+      },
+      operacoes: {
+        opening: 'Olá, chegou uma entrega no depósito. Pode conferir a nota?',
+        question: 'Como você recebeu a nota fiscal?',
+        paths: [
+          ['Por e-mail', 'Encontrei a nota das luminárias na caixa de entrada. É a entrega de hoje?', 'Sim, a entrega de hoje'],
+          ['Junto com a entrega', 'O documento digitalizado indica uma remessa de luminárias. Confere?', 'Sim, são as luminárias']
+        ],
+        check: 'Fornecedor, itens e quantidades comparados com o pedido de compra.'
+      },
+      ti: {
+        opening: 'Olá, não consigo entrar no sistema da loja.',
+        question: 'O que aparece na tela de acesso?',
+        paths: [
+          ['Conta bloqueada', 'Você já confirmou sua identidade pelo canal corporativo?', 'Sim, pelo aplicativo da empresa'],
+          ['Falha ao entrar', 'Vejo tentativas recentes. Você consegue validar o acesso pelo canal corporativo?', 'Sim, validação concluída']
+        ],
+        check: 'Identidade confirmada no canal corporativo. Perfil consultado sem alterar permissões.'
+      },
+    };
     const thread = find('#thread');
     const log = thread.querySelector('[role="log"]');
-    const approval = thread.querySelector('.choices');
-    let timer;
+    const approval = thread.querySelector('[data-approval]');
+    const replies = thread.querySelector('[data-replies]');
+    const call = thread.querySelector('[data-call]');
+    let timer, voice;
+    function connectVoice({createPlayer}) {
+      voice = createPlayer(thread, () => {
+        const decision = active.querySelector('.decision');
+        decision.hidden = false;
+        decision.scrollIntoView({block:'nearest'});
+      });
+      if (active?.dataset.room==='voz') voice.reset();
+    }
     function bubble(message, style='') {
       const line = document.createElement('p');
       line.className = style;
       line.textContent = message;
       log.append(line);
+      log.scrollTop = log.scrollHeight;
       return line;
     }
+    function respond(card, message, next) {
+      const pending = bubble(card.dataset.room==='voz' ? 'Falando…' : 'Digitando…', 'pending');
+      timer = setTimeout(() => {
+        pending.remove();
+        bubble(message, message.startsWith('✓') ? 'step' : '');
+        next();
+      }, 550);
+    }
     function begin(card) {
+      const room = card.dataset.room;
+      const intro = introductions[room];
+      const decision = card.querySelector('.decision');
       card.querySelector('.simulation').prepend(thread);
       log.replaceChildren();
-      approval.hidden = true;
-      bubble(card.querySelector('.decision h4').textContent);
+      approval.hidden = replies.hidden = decision.hidden = true;
+      call.hidden = room!=='voz';
+      thread.querySelector('[data-audio-note]').textContent = '';
+      thread.querySelector('[data-ring]').hidden = true;
+      if (!call.hidden) {
+        voice?.reset();
+        return;
+      }
+      function prompt(options, answer) {
+        replies.replaceChildren();
+        for (const option of options) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = option;
+          button.onclick = () => {
+            replies.hidden = true;
+            log.focus({preventScroll:true});
+            bubble(option, 'user');
+            answer(option);
+          };
+          replies.append(button);
+        }
+        replies.hidden = false;
+        replies.scrollIntoView({block:'nearest'});
+      }
+      function showDecision() {
+        bubble(decision.querySelector('h4').textContent);
+        decision.hidden = false;
+        decision.scrollIntoView({block:'nearest'});
+      }
+      function checkContext() {
+        respond(card, '✓ ' + intro.check, showDecision);
+      }
+      function followUp(option) {
+        const [,question,confirmation] = intro.paths.find(path=>path[0]===option);
+        respond(card, question, () => prompt([confirmation], checkContext));
+      }
+      bubble(intro.opening, 'user');
+      respond(card, 'Olá! Sou o assistente virtual da AgentCore. ' + intro.question, () => {
+        prompt(intro.paths.map(path=>path[0]), followUp);
+      });
     }
     function request(card, button) {
+      const decision = card.querySelector('.decision');
+      if (decision.hidden) return;
+      decision.hidden = true;
       const choice = button.dataset.choice;
-      const [reply, step, action] = scripts[card.dataset.room][choice];
-      card.querySelector('.decision').hidden = true;
       bubble(button.textContent, 'user');
-      const typing = bubble('Digitando…');
+      if (card.dataset.room==='voz') return decide(card, choice);
+      const [reply, step, action] = scripts[card.dataset.room][choice];
       log.focus({preventScroll:true});
       log.scrollIntoView({block:'nearest'});
-      function advance() {
-        typing.textContent = reply;
+      respond(card, reply, () => {
         timer = setTimeout(() => {
           bubble('✓ ' + step, 'step');
           timer = setTimeout(() => {
@@ -1441,8 +1694,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
             approval.scrollIntoView({block:'nearest'});
           }, 550);
         }, 650);
-      }
-      timer = setTimeout(advance, 600);
+      });
       approval.onclick = event => {
         if (approval.hidden || event.target.tagName !== 'BUTTON') return;
         approval.hidden = true;
@@ -1470,8 +1722,10 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       card.querySelector('.output').hidden = true;
       card.querySelector('[data-assess]').hidden = false;
       if (!reveal) begin(card);
-      else bubble('Aprovado', 'user');
-      if (reveal) {
+      else {
+        if (card.dataset.room==='voz') voice.finish(choice);
+        else bubble('Aprovado', 'user');
+        bubble('✓ ' + resolution.querySelector('[data-outcome="'+choice+'"] h4').textContent, 'step');
         resolution.focus({preventScroll:true});
         tour.scrollTop=0;
         if(card.querySelector('.next').getBoundingClientRect().bottom>tour.getBoundingClientRect().bottom) {
@@ -1481,6 +1735,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     }
     function returnCard() {
       clearTimeout(timer);
+      voice?.stop();
       if (active) library.append(active);
       active = null;
     }
@@ -1530,7 +1785,7 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     for (const link of all('#direct [data-dx]')) {
       link.addEventListener('click', event=>{
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const process = link.dataset.dx==='financeiro'?'cobranca':link.dataset.dx;
+        const process = diagnosticProcess(link.dataset.dx);
         if (!answer || answer.process!==process) return;
         const {volume,solution,task}=answer;
         try {
@@ -1546,8 +1801,11 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
         enter(link.dataset.enter,link);
       });
     }
+    import('/agentcore/voz/player.js').then(connectVoice);
+    find('[data-reset-tour]').addEventListener('click',()=>enter(switcher.value));
     switcher.addEventListener('change',()=>enter(switcher.value));
     find('[data-exit]').addEventListener('click',()=>leave());
+    tour.addEventListener('close',()=>{ if (!tour.open) voice?.stop(); });
     tour.addEventListener('cancel',e=>{e.preventDefault();leave();});
     tour.addEventListener('click',e=>{
       const b=tour.getBoundingClientRect();
