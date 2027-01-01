@@ -680,3 +680,49 @@ test('AgentCore publica a prévia de agendamento e abre a mesma agenda pelos tr�
   assert.deepEqual(redirects, [agenda]);
   assert.equal(html.match(/<a href="([^"]+)">[^<]+<\/a>/)[1], agenda);
 });
+
+test('AgentCore Voz tem seção própria depois do comparativo e antes das dúvidas', () => {
+  const block = page.match(/<section [^>]*id="voz"[^>]*>[\s\S]*?<\/section>/)[0];
+  assert.ok(page.indexOf(block) > page.indexOf('id="comparativo"'));
+  assert.ok(page.indexOf(block) < page.indexOf('id="faq"'));
+  assert.match(text(block), /AgentCore Voz.*telefone 24\/7.*piloto supervisionado.*lista prioritária.*demonstração assistida/i);
+  assert.match(block, /<a [^>]*href="\/agentcore\/voz\/"/);
+  assert.doesNotMatch(block, /<dialog|data-room=|(?:R|US)\$/i);
+});
+
+test('AgentCore Voz apresenta escopo, segmentos, implantação gradual e limites do piloto', () => {
+  const html = read('agentcore/voz/index.html');
+  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+  const hero = text(main.split('</section>')[0]);
+  assert.match(hero, /Piloto supervisionado · Lista prioritária com demonstração assistida/);
+  assert.match(hero, /AgentCore Voz.*telefônico 24\/7/i);
+  assert.match(hero, /qualifica leads.*agenda e remarca horários.*faltar.*nova data.*automaticamente no CRM.*humano/i);
+  const headings = list => matches(list, /<h3>(.*?)<\/h3>/g);
+  assert.deepEqual(headings(main.match(/<ul>[\s\S]*?<\/ul>/)[0]),
+    ['Clínicas e estética', 'Cobrança', 'Escritórios contábeis', 'Serviços locais']);
+  const steps = main.match(/<ol>[\s\S]*?<\/ol>/)[0];
+  assert.deepEqual(headings(steps), ['Modo sombra', 'Supervisionado', 'Autonomia']);
+  assert.match(text(steps), /escuta.*roteiros.*sem que o agente fale sozinho.*revisa.*aprovação.*24\/7.*CRM.*alertas de exceção/i);
+  const limits = text(main.split('id="limites"')[1]);
+  assert.match(limits, /transferência imediata para um atendente humano.*pedir.*sair do roteiro/i);
+  assert.match(limits, /não faz promessas nem orienta condutas clínicas ou jurídicas/i);
+  assert.match(limits, /antes de gravar.*avisamos.*LGPD/i);
+  const links = matches(main, /<a [^>]*href="([^"]+)"/g);
+  assert.deepEqual(new Set(links), new Set(['/agentcore/diagnostico/', '/agentcore/agendar/']));
+  for (const link of links) assert.ok(existsSync(new URL('.' + link + 'index.html', root)), link);
+  assert.doesNotMatch(html, /<form\b|(?:R|US)\$|mensalidade|tabela de preços|Logo_MasterCore/i);
+});
+
+test('AgentCore Voz conserva a identidade visual e a prévia oficial de compartilhamento', () => {
+  const html = read('agentcore/voz/index.html');
+  const reference = read('agentcore/atendimento/index.html');
+  assert.ok(html.includes(reference.match(/<link rel="icon"[^>]+>/)[0]));
+  assert.ok(html.includes('<link rel="stylesheet" href="/agentcore/base.css">'));
+  assert.deepEqual(matches(html, /<link rel="canonical" href="([^"]+)"/g), [base + 'voz/']);
+  const meta = Object.fromEntries(Array.from(
+    html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)"/g), m => [m[1], m[2]]
+  ));
+  assert.match(meta.description, /piloto supervisionado/i);
+  assert.equal(meta['og:url'], base + 'voz/');
+  for (const key of ['og:image', 'twitter:image']) assert.equal(meta[key], base + 'cenas/compartilhar.jpg');
+});
