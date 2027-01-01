@@ -39,17 +39,31 @@
       </label>
     </div>
     <section>
-      <small>01 / Tecnologia</small>
+      <small>01 / Olha para dentro</small>
       <h2>Tech</h2>
+      <p>Prova real em quatro estágios. A incorporação exige ganho ≥ 20% sem regressão.</p>
       <div class="metrics" id="kpis"></div>
       <p id="rate" aria-live="polite"></p>
       <h3>Recibos Antes × Depois</h3>
-      <p>Critério de incorporação ≥ 20% de ganho sem regressão.</p>
       <div id="receipts"></div>
     </section>
     <section>
-      <small>02 / Caixa e Fomento</small>
+      <small>02 / Olha para fora · 3 frentes</small>
       <h2>Vektor</h2>
+      <p>Novas ventures, atalhos de receita e desafios de inovação no Brasil e no exterior.</p>
+      <details>
+        <summary>Como avaliamos as três frentes</summary>
+        <ol>
+          <li><b>Novas ventures e verticais do studio</b>Buscamos nichos no Brasil e no exterior onde clientes já pagam para resolver uma dor, a concorrência é lenta ou cara e a solução pode ser replicada com uma frota de agentes.</li>
+          <li><b>Atalhos assimétricos de receita</b>Procuramos parceiros de distribuição com base pronta, grandes demandas B2B, pedidos de proposta (RFPs) e brechas que mudanças no mercado abrem para MasterCore, PeptiCore, EngineCore e AgentCore.</li>
+          <li><b>Editais e desafios de inovação</b>Monitoramos programas nacionais e internacionais como Hello Tomorrow, MIT Solve, InovAtiva e South Summit. Incluímos desafios de longevidade e healthtech para a PeptiCore, Open Innovation corporativo e créditos de IA e cloud.</li>
+        </ol>
+        <details>
+          <summary>Frente 3 · Critérios de seleção em 30 segundos (Kill Gate)</summary>
+          <p>O edital precisa aceitar o estágio e o CNPJ atuais da empresa, dar pelo menos 14 dias úteis até o prazo final e oferecer retorno assimétrico claro, muito superior ao esforço de participação.</p>
+          <p>Descartamos exigências de ICT, universidade, consórcio ou sede inviável. A seleção é totalmente independente da DAIS.</p>
+        </details>
+      </details>
       <p>VektorScore ≥ 70 · Até 3 por semana no grupo. Registros antigos sem pontuação aparecem separados.</p>
       <div id="tb" aria-live="polite"></div>
     </section>
@@ -109,10 +123,15 @@ function score(it){
   if(typeof value!=='number' && !(typeof value==='string' && value.trim()))return null;
   return Number(value)>=0 && Number(value)<=100 ? Number(value) : null;
 }
+const trilhas=new Map([
+  ['F1_novas_ventures','Frente 1 · Novas ventures e verticais do studio'],
+  ['F2_atalhos_receita','Frente 2 · Atalhos assimétricos de receita'],
+  ['F3_editais_desafios','Frente 3 · Editais e desafios de inovação']
+]);
 function rowRegistry(it){
   const fields=[['Evidência registrada',it.evidencia],['Próximo tratamento',it.proximo],['Aprovação necessária',it.gate],['Verificado em',it.verificado],['Resultado e limites',it.limite],['Motivo',it.motivo],['Fontes e dossiês',it.fonte]];
   const title=it.iniciativa || it.titulo || it.nome || it.id || 'Sem título';
-  const status=[companyOf(it),it.trilha,it.estado,it.prazo].filter(Boolean).join(' · ');
+  const status=[companyOf(it),trilhas.get(it.trilha) ?? it.trilha,it.estado,it.prazo].filter(Boolean).join(' · ');
   const info=fields.filter(([,value])=>value).map(([label,value])=>`<p><b>${label}</b> · ${esc(value)}</p>`).join('');
   return `<details><summary><b>${esc(title)}</b> · ${score(it) ?? 'Sem pontuação'}<br>${esc(status)}</summary>${info}${sourceLinks(it.fonte)}</details>`;
 }
