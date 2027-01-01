@@ -601,7 +601,7 @@ test('AgentCore ignora origem interna e registra apenas o domínio externo na pr
   assert.equal(memory.get('mc_inbound_attribution'),'ref=legado');
 });
 
-test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () => {
+test('Voz conclui em um clique e as demais salas aguardam aprovação e respeitam a recusa', () => {
   const script = code(page);
   const flow = script.slice(script.indexOf('const scripts ='),script.indexOf('function enter('));
   const rooms = matches(page,/data-room="([^"]+)"/g);
@@ -611,7 +611,7 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
     const headings = matches(story, /data-outcome="\d"[\s\S]*?<h4>(.*?)<\/h4>/g);
     const question = story.match(/class="decision"><h4>(.*?)<\/h4>/)[1];
     for (const choice of ['0','1']) {
-      for (const approve of [false,true]) {
+      for (const approve of room==='voz' ? [true] : [false,true]) {
         const tasks = [];
         const node = () => ({
           dataset:{}, children:[], classList:{add(){},remove(){}},
@@ -624,7 +624,8 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
         const lines=log.children;
         const sound=node(), note=node(), loads=[];
         sound.setAttribute=(key,value)=>sound[key]=value;
-        const clips=Array.from({length:5},(_,i)=>({dataset:{src:String(i)},pause(){}}));
+        const clips=matches(page,/<audio preload="none" data-src="([^"]+)"/g)
+          .map(src=>({dataset:{src},pause(){}}));
         const thread={querySelectorAll:()=>clips,querySelector:s=>({
           '[role="log"]':log, '[data-approval]':approval, '[data-replies]':replies, '[data-call]':call,
           '[data-ring]':{querySelector:()=>({checked:false})},'[data-status]':status,'time':duration,'[data-sound]':sound,'[data-audio-note]':note
@@ -671,7 +672,7 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
           assert.equal(replies.children.length,3);
           replies.children[2].onclick();
           assert.match(lines.at(-1).textContent,/registrei tudo no CRM.*quinze minutos.*dez horas.*WhatsApp/);
-          assert.deepEqual(loads,['0','1','2']);
+          assert.deepEqual(loads,clips.slice(0,3).map(clip=>clip.dataset.src));
         } else {
           assert.equal(tick,undefined);
           assert.match(lines[0].textContent,/^Olá,/);
@@ -691,20 +692,31 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
           assert.equal(lines.at(-1).textContent,question);
         }
         assert.equal(decision.hidden,false);
-        demo.request(card,{dataset:{choice},textContent:'Ação'});
-        assert.equal(lines.at(-1).textContent,pending);
-        tasks.shift()();
-        assert.doesNotMatch(lines.at(-1).textContent,/Digitando|Falando/);
-        tasks.shift()();
-        assert.match(lines.at(-1).textContent,/^✓/);
-        assert.equal(approval.hidden,true);
-        tasks.shift()();
-        assert.match(lines.at(-1).textContent,/aprovação/);
-        assert.equal(approval.hidden,false);
-        assert.equal(resolution.hidden,true);
-        const click = {target:{tagName:'BUTTON',hasAttribute:()=>approve}};
-        approval.onclick(click);
-        approval.onclick(click);
+        const label = matches(story,/<button type="button" data-choice="\d">(.*?)<\/button>/g)[choice];
+        const button = {dataset:{choice},textContent:label};
+        demo.request(card,button);
+        if (room==='voz') {
+          assert.equal(label,choice==='0'?'Aprovar reserva':'Transferir para humano');
+          assert.equal(resolution.hidden,false);
+          assert.equal(approval.hidden,true);
+          assert.equal(decision.hidden,true);
+          assert.equal(tasks.length,0);
+          demo.request(card,button);
+        } else {
+          assert.equal(lines.at(-1).textContent,pending);
+          tasks.shift()();
+          assert.doesNotMatch(lines.at(-1).textContent,/Digitando|Falando/);
+          tasks.shift()();
+          assert.match(lines.at(-1).textContent,/^✓/);
+          assert.equal(approval.hidden,true);
+          tasks.shift()();
+          assert.match(lines.at(-1).textContent,/aprovação/);
+          assert.equal(approval.hidden,false);
+          assert.equal(resolution.hidden,true);
+          const click = {target:{tagName:'BUTTON',hasAttribute:()=>approve}};
+          approval.onclick(click);
+          approval.onclick(click);
+        }
         assert.equal(resolution.hidden,!approve);
         assert.equal(next.hidden,false);
         assert.equal(tick,undefined);
@@ -712,12 +724,13 @@ test('Cada ação aguarda aprovação humana e a recusa impede o desfecho', () =
         assert.deepEqual(outcomes.filter(o=>!o.hidden).map(o=>o.dataset.outcome),approve?[choice]:[]);
         if(approve) {
           assert.equal(lines.at(-1).textContent,'✓ '+headings[choice]);
-          assert.equal(lines.filter(line=>line.textContent==='Aprovado').length,1);
+          assert.equal(lines.filter(line=>line.textContent===(room==='voz'?label:'Aprovado')).length,1);
         } else assert.match(lines.at(-1).textContent,/Recusado/);
         if(room==='voz') {
-          assert.equal(status.textContent,approve && choice==='1'?'Chamada transferida':'Chamada encerrada');
-          assert.deepEqual(loads,approve?['0','1','2',choice==='1'?'4':'3']:['0','1','2']);
-          if(approve) assert.match(lines.at(-2).textContent,choice==='1'?/especialista humano/:/Horário reservado/);
+          assert.equal(status.textContent,choice==='1'?'Chamada transferida':'Chamada encerrada');
+          assert.equal(loads.length,4);
+          assert.equal(loads.at(-1),choice==='1'?'/agentcore/audio/voz-05-transferencia.mp3':'/agentcore/audio/voz-04-fechamento.mp3');
+          assert.match(lines.at(-2).textContent,choice==='1'?/especialista humano/:/Horário reservado/);
         } else assert.deepEqual(loads,[]);
         demo.decide(card);
         assert.equal(lines.length,room==='voz'?0:2);

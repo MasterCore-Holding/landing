@@ -1503,10 +1503,6 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       }
     }
     const scripts = {
-      voz: [
-        ['Vou conferir a agenda de amanhã.', 'Horário das 10h disponível', 'reservar, atualizar o CRM e confirmar pelo WhatsApp'],
-        ['Vou preparar o resumo da ligação.', 'Histórico pronto para a equipe', 'registrar o pedido no CRM e transferir para um atendente humano']
-      ],
       marketing: [
         ['Vou conferir o destino do anúncio.', 'Link da loja validado', 'publicar a peça no Instagram'],
         ['Vou testar uma abertura mais curta.', 'Nova legenda pronta: “Acenda a luz. Abra um livro. Esqueça a hora.”', 'substituir o rascunho sem publicar']
@@ -1680,11 +1676,13 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       });
     }
     function request(card, button) {
-      if (card.dataset.room==='voz') voice.pause();
+      const decision = card.querySelector('.decision');
+      if (decision.hidden) return;
+      decision.hidden = true;
       const choice = button.dataset.choice;
-      const [reply, step, action] = scripts[card.dataset.room][choice];
-      card.querySelector('.decision').hidden = true;
       bubble(button.textContent, 'user');
+      if (card.dataset.room==='voz') return decide(card, choice);
+      const [reply, step, action] = scripts[card.dataset.room][choice];
       log.focus({preventScroll:true});
       log.scrollIntoView({block:'nearest'});
       respond(card, reply, () => {
@@ -1703,7 +1701,6 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
         if (event.target.hasAttribute('data-approve')) {
           decide(card, choice);
         } else {
-          if (card.dataset.room==='voz') voice.stop();
           bubble('Recusado. A ação foi cancelada e nada mudou.', 'step');
           card.querySelector('.next').hidden = false;
           card.querySelector('[data-assess]').hidden = true;
@@ -1726,8 +1723,8 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
       card.querySelector('[data-assess]').hidden = false;
       if (!reveal) begin(card);
       else {
-        bubble('Aprovado', 'user');
         if (card.dataset.room==='voz') voice.finish(choice);
+        else bubble('Aprovado', 'user');
         bubble('✓ ' + resolution.querySelector('[data-outcome="'+choice+'"] h4').textContent, 'step');
         resolution.focus({preventScroll:true});
         tour.scrollTop=0;
