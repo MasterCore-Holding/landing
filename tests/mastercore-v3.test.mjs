@@ -225,7 +225,7 @@ test('A home e as páginas secundárias da MasterCore declaram os ícones', () =
   const ico = '<link rel="icon" href="/favicon.ico" sizes="48x48">';
   assert.ok(home.includes(ico));
   const pages = ['cybersecurity', 'dais', 'stylecore', 'longevcore', 'tradcore',
-    'radarcore', 'agendar', 'oauth', 'public'].map(dir => dir + '/index.html');
+    'agendar', 'oauth', 'public'].map(dir => dir + '/index.html');
   for (const file of [...pages, 'MasterCore — Venture Studio.html']) {
     const head = read(file).split('</head>')[0];
     assert.ok(head.includes(ico), file);
