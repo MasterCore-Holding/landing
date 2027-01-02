@@ -25,4 +25,52 @@
   <url><loc>https://mastercore.app/agentcore/conteudo/rastreio-de-pedidos-e-entregas/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://mastercore.app/conteudo/venture-studio-aceleradora-ou-incubadora/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://mastercore.app/radarcore/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url>
+    <loc>https://mastercore.app/agentcore/conteudo/agente-de-voz-ia-vs-ura-telefone/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/agentcore/conteudo/ligacao-em-30-segundos-para-leads/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/agentcore/conteudo/confirmacao-de-agenda-e-resgate-de-faltas-por-voz/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/agentcore/conteudo/integrar-agente-de-voz-ia-pabx-whatsapp-crm/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/agentcore/conteudo/qualificacao-de-leads-whatsapp-crm-ia/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/conteudo/como-validar-ferramentas-de-ia-sem-modismos/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/conteudo/radar-inteligencia-mercado-ciencia-regulacao/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mastercore.app/conteudo/editais-e-desafios-de-inovacao-aberta-com-ia/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>

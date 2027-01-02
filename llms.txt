@@ -7,6 +7,9 @@
 - [Apresente uma ideia de negócio](https://mastercore.app/qualificacao/)
 - [Venture studio de IA no Brasil](https://mastercore.app/conteudo/venture-studio-ia-brasil/)
 - [Venture studio, aceleradora ou incubadora?](https://mastercore.app/conteudo/venture-studio-aceleradora-ou-incubadora/)
+- [Como validar ferramentas de IA sem modismos](https://mastercore.app/conteudo/como-validar-ferramentas-de-ia-sem-modismos/): Aprenda a validar ferramentas e modelos de IA na empresa com teste controlado de 7 dias, critério de ganho mínimo de 20% e medição Antes x Depois.
+- [Radar de mercado, ciência e regulação](https://mastercore.app/conteudo/radar-inteligencia-mercado-ciencia-regulacao/): Entenda como estruturar um radar contínuo de mercado, ciência e regulação com IA, fontes primárias auditáveis e revisão humana para decisões sem ruído.
+- [Editais e desafios de inovação aberta com IA](https://mastercore.app/conteudo/editais-e-desafios-de-inovacao-aberta-com-ia/): Saiba como identificar editais e desafios de inovação aberta com IA, evitar pilotos que ficam na gaveta e estruturar projetos de P&D com evidência real.
 - [Privacidade](https://mastercore.app/privacidade/)
 
 ## Empresas e iniciativas
@@ -41,3 +44,8 @@ A AgentCore é a agência de agentes de IA da MasterCore. Implanta e opera rotin
 - [Chamados de acesso e senha em TI](https://mastercore.app/agentcore/conteudo/chamados-de-acesso-ti-com-ia/)
 - [Rastreio de pedidos e entregas](https://mastercore.app/agentcore/conteudo/rastreio-de-pedidos-e-entregas/)
 - [Montar um agente de IA ou contratar o processo pronto](https://mastercore.app/agentcore/conteudo/montar-agente-ia-sozinho-ou-pronto/)
+- [Agente de voz com IA vs URA](https://mastercore.app/agentcore/conteudo/agente-de-voz-ia-vs-ura-telefone/): Compare agente de voz com IA e URA de digite 1 no telefone da empresa. Entenda como atender 24/7 sem trocar o PABX, integrar ao CRM e passar para humanos.
+- [Ligação em 30 segundos para leads](https://mastercore.app/agentcore/conteudo/ligacao-em-30-segundos-para-leads/): Veja como ligar em até 30 segundos para novos leads usando agente de voz com IA integrado ao CRM e WhatsApp. Qualifique, agende e entregue o resumo ao time.
+- [Confirmação de agenda e resgate de faltas](https://mastercore.app/agentcore/conteudo/confirmacao-de-agenda-e-resgate-de-faltas-por-voz/): Reduza faltas (no-show) combinando ligação de voz com IA e WhatsApp integrados à agenda e ao CRM. Confirme presença, remarque horários e resgate ausências.
+- [Integrar agente de voz ao PABX e CRM](https://mastercore.app/agentcore/conteudo/integrar-agente-de-voz-ia-pabx-whatsapp-crm/): Entenda como integrar agentes de voz e WhatsApp com IA ao PABX e CRM que sua empresa já usa, sem trocar de número e começando por piloto supervisionado.
+- [Qualificação de leads B2B no WhatsApp e CRM](https://mastercore.app/agentcore/conteudo/qualificacao-de-leads-whatsapp-crm-ia/): Estruture a qualificação de leads B2B no WhatsApp com IA integrada ao CRM, sem perder follow-up e passando o contato ao vendedor com resumo pronto.
