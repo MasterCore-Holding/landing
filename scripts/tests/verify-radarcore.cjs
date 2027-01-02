@@ -50,13 +50,16 @@ function verifyImpactAndRadar() {
   assert.ok(impact.includes('<div class="measure">Fluxo orquestrado por agentes <b>9 min</b></div>'));
   assert.ok(impact.includes('<p>Exemplo ilustrativo de pesquisa, triagem e resposta executadas por agentes com supervisão humana. Critério do RadarCore: 7 dias de teste lado a lado e ganho mínimo de 20%.</p>'));
   assert.match(css, /\.measure\s*\+\s*\.measure\s*\{[^}]*var\(--mint\)[^}]*bottom\s*\/\s*20%\s/);
-  assert.ok(landing.includes('href="/radarcore/radar.css?v=2"'));
+  const baseCss = css.replace(/@media[^{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g, '');
+  assert.doesNotMatch(css, /\.scan\b[^{}]*\{[^}]*(?:display:\s*none|visibility:\s*hidden|animation(?:-name)?:\s*none|animation-play-state:\s*paused)/i);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^@]*?\.sculpture\s+\.scan\s*\{[^}]*--period:\s*8s\b/);
+  for (const page of [landing, html]) assert.ok(page.includes('href="/radarcore/radar.css?v=3"'));
   assert.ok(landing.includes('src="/radarcore/hero.js?v=2"'));
-  assert.match(css, /\.sculpture\s+\.scan\s*\{[^}]*display:\s*block/);
+  assert.match(baseCss, /\.sculpture\s+\.scan\s*\{[^}]*display:\s*block/);
   assert.doesNotMatch(css, /:has\(\s*canvas\s*\)[^{}]*\.scan\b/);
   assert.match(landing, /class="scan">(?:\s*<i><\/i>){4}\s*<\/div>/);
-  assert.match(css, /\.scan::before\s*\{[^}]*animation:\s*sweep\b/);
-  assert.match(css, /\.scan i::after\s*\{[^}]*animation:\s*ping\b/);
+  assert.match(baseCss, /\.scan::before\s*\{[^}]*animation:\s*sweep\b/);
+  assert.match(baseCss, /\.scan i::after\s*\{[^}]*animation:\s*ping\b/);
   console.log('PASS: impacto, barras, cache e varredura independente do canvas.');
 }
 
