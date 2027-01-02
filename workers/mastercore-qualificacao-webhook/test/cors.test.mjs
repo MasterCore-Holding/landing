@@ -12,7 +12,12 @@ const env = {
 };
 
 const lead = JSON.stringify({email:"fixture@example.invalid",origem:"EngineCore",status:"completo"});
-const lookup = url => url.endsWith("/details") ? Response.json({portalId:52439324}) : Response.json({id:"123"});
+function crm(url, init) {
+  if (url.endsWith("/associations/notes?limit=100")) return Response.json({results:[]});
+  if (url.endsWith("/objects/notes")) return Response.json({id:"456"},{status:201});
+  if (init.method === "GET") return lookup(url);
+}
+const lookup = url => url.endsWith("/details") ? Response.json({portalId:52439324}) : Response.json({id:"123",properties:{}});
 function request(method, origin, body = lead) {
   return new Request("https://worker.example", {
     method,
@@ -39,9 +44,9 @@ for (const method of ["OPTIONS", "POST"]) {
     [engine, undefined, false],
   ]) {
     test(`${method} ${origin ?? "sem Origin"} | ${allowed ?? "padrão"}`, async t => {
-      const upstream = t.mock.method(globalThis, "fetch", async (url, init) => init.method === "GET" ? lookup(url) : Response.json({id:"123"}));
+      const upstream = t.mock.method(globalThis, "fetch", async (url, init) => crm(url, init) ?? Response.json({id:"123"}));
       const response = await worker.fetch(request(method, origin), { ...env, ALLOWED_ORIGIN: allowed });
-      assert.equal(upstream.mock.callCount(), accepted && method === "POST" ? 3 : 0);
+      assert.equal(upstream.mock.callCount(), accepted && method === "POST" ? 6 : 0);
       if (accepted) {
         assert.equal(response.status, method === "OPTIONS" ? 204 : 200);
         checkCors(response, origin);
@@ -72,7 +77,7 @@ test("POST mantém a origem validada nas respostas de erro", async t => {
 
 test("HTTP 2xx não mascara rejeição explícita do destino", async t => {
   for (const payload of [{ok:false}, {success:false}, {error:"detalhe privado"}]) {
-    const upstream = t.mock.method(globalThis, "fetch", async (url, init) => init.method === "GET" ? lookup(url) : Response.json({id:"123",...payload}, {status:200}));
+    const upstream = t.mock.method(globalThis, "fetch", async (url, init) => crm(url, init) ?? Response.json({id:"123",...payload}, {status:200}));
     const response = await worker.fetch(request("POST", master), env);
     assert.equal(response.status, 502);
     checkCors(response, master);
@@ -82,7 +87,7 @@ test("HTTP 2xx não mascara rejeição explícita do destino", async t => {
 });
 
 test("JSON malformado com HTTP 200 não confirma envio", async t => {
-  t.mock.method(globalThis,"fetch", async (url, init) => init.method === "GET" ? lookup(url) : new Response("{", {headers:{"Content-Type":"application/json"}}));
+  t.mock.method(globalThis,"fetch", async (url, init) => crm(url, init) ?? new Response("{", {headers:{"Content-Type":"application/json"}}));
   const response = await worker.fetch(request("POST", engine), env);
   assert.equal(response.status,502);
   checkCors(response,engine);
@@ -95,7 +100,7 @@ test("ack explícito, 204 e resposta vazia nunca confirmam", async t => {
     () => new Response(null,{status:204}),
     () => new Response("",{headers:{"Content-Type":"application/json"}})
   ]) {
-    const upstream=t.mock.method(globalThis,"fetch",async(url, init)=>init.method === "GET" ? lookup(url) : make());
+    const upstream=t.mock.method(globalThis,"fetch",async(url, init)=>crm(url, init) ?? make());
     const response=await worker.fetch(request("POST",engine),env);
     assert.equal(response.status,502);
     assert.deepEqual(await response.json(),{ok:false,state:"unverified"});
