@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const radar = new URL('../radarcore/', import.meta.url);
 
 test('RadarCore tem SVG e fallbacks PNG nas dimensões esperadas', () => {
@@ -31,19 +32,35 @@ for (const page of ['index.html', 'real/index.html']) {
 }
 
 test('RadarCore usa azul safira nas referências do grupo', () => {
-  const read = file => readFileSync(new URL('../' + file, radar), 'utf8');
   assert.match(read('assets/mastercore-v3/site.css'), /--radar:\s*#60A5FA/i);
   assert.match(read('assets/mastercore-v3/sequence.js'), /'96,165,250'\s*\]/);
   assert.match(read('assets/mastercore-v3/catalog.css'), /\.group-list article:nth-child\(4\)\{--color:var\(--radar\)/);
+});
+
+test('AgentCore mantém marcas brancas na faixa e no caso interno, com setas laranja', () => {
   const agent = read('agentcore/index.html');
-  assert.match(agent, /#pesquisa \.stamp\{color:#60A5FA/i);
+  const base = read('agentcore/base.css');
+  assert.doesNotMatch(agent, /#60a5fa|#pesquisa\s+\.stamp/i);
+  assert.match(agent, /\.strip a,\.stamp\{[^}]*color:#fff\b/i);
+  assert.match(base, /--amber:#ffb765\b/i);
+  assert.match(agent, /\.stamp \.i\{[^}]*color:var\(--amber\)/);
+  const cards = [...agent.matchAll(/<a class="stamp" href="[^"]+">([\s\S]*?)<\/a>/g)];
+  assert.deepEqual(cards.map(([, html]) => html.replace(/<[^>]*>/g, '').trim()), ['PeptiCore', 'RadarCore', 'MasterCore']);
+  for (const [, html] of cards) {
+    const [logo, arrow] = html.split('</svg>');
+    assert.match(logo, /(?:stroke|fill)="currentColor"/);
+    assert.match(arrow, /class="i"[^>]*stroke="currentColor"/);
+  }
   assert.doesNotMatch(agent, /\.strip a\[href="#pesquisa"\]/);
   const strip = agent.match(/<nav class="wrap strip"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const logo = strip.match(/<a href="#pesquisa">([\s\S]*?)RadarCore<\/a>/)[1];
   assert.match(logo, /stroke="currentColor"/);
   assert.match(logo, /fill="currentColor"/);
   assert.doesNotMatch(strip, /#60A5FA/i);
+});
+
+test('Links da RadarCore na TowerCore herdam a cor local', () => {
   const links = read('towercore/index.html').match(/<a [^>]*href="\/radarcore\/"[^>]*>[\s\S]*?<\/a>/g);
   assert.equal(links.length, 2);
-  for (const link of links) assert.match(link, /#60A5FA/i);
+  for (const link of links) assert.match(link, /currentColor/);
 });
