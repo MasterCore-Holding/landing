@@ -792,7 +792,7 @@ test('AgentCore publica a prévia de agendamento e abre a mesma agenda pelos tr�
   ));
 
   assert.equal(meta['og:url'], base + 'agendar/');
-  assert.equal(meta['og:title'], 'AgentCore — Conversa de Diagnóstico (15 min)');
+  assert.equal(meta['og:title'], 'AgentCore | Conversa de Diagnóstico (15 min)');
   assert.match(meta['og:description'], /agende.*diagnóstico.*15 minutos.*AgentCore/i);
   assert.equal(meta['og:image'], image);
   assert.equal(meta['twitter:image'], image);
@@ -948,7 +948,7 @@ test('Os dois players usam as mesmas cinco falas locais sem autoplay', () => {
 });
 
 test('AgentCore Voz tem resposta direta, quatro seções, trilha e sete perguntas indexáveis', () => {
-  const title = 'AgentCore Voz: Agentes de Voz com IA no Telefone e CRM';
+  const title = 'AgentCore Voz | Agentes de Voz com IA no Telefone e CRM';
   assert.deepEqual(matches(voicePage, /<title>(.*?)<\/title>/g), [title]);
   for (const tag of ['og:title','twitter:title']) assert.ok(voicePage.includes('="'+tag+'" content="'+title+'"'));
   assert.deepEqual(matches(voicePage, /<h1\b[^>]*>(.*?)<\/h1>/g),

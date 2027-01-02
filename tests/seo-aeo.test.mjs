@@ -227,6 +227,18 @@ test('Onda 1 tem entradas contextuais, CTAs e destinos HTTP 200 para Googlebot',
   }
 });
 
+for (const [route, title] of Object.entries({
+  'agentcore/': 'AgentCore | Agência de agentes de IA para empresas',
+  'agentcore/voz/': 'AgentCore Voz | Agentes de Voz com IA no Telefone e CRM',
+  'agentcore/agendar/': 'AgentCore | Conversa de Diagnóstico (15 min)',
+  'radarcore/': 'RadarCore | Inteligência de IA, Ciência e Mercado',
+})) {
+  test('Título exato e único em /' + route, () => {
+    const head = page(route).split('</head>')[0];
+    assert.deepEqual(head.match(/<title>[^<]*<\/title>/g), ['<title>' + title + '</title>']);
+  });
+}
+
 const agency = origin + '/agentcore/';
 for (const [path, label] of [['', null], ['voz/', 'AgentCore Voz'], ['diagnostico/', 'Diagnóstico']]) {
   const route = 'agentcore/' + path;
