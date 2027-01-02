@@ -175,6 +175,16 @@
     gtag('config','G-V3GXE7T33Q');
   }
 </script>
+<script type="text/javascript">
+  if (liveDiagnosticVisit && !testVisit) {
+    const tracker = import('/agentcore/tracking.js').then(m => m.initTracking()).catch(() => null);
+    document.addEventListener('agentcore:funil', ({ detail }) => tracker.then(t => t?.funnel(detail)));
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href], button, [data-cta]');
+      if (link) tracker.then(t => t?.click(link));
+    }, true);
+  }
+</script>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgY29sb3I9IiNmZmI3NjUiPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgc3Ryb2tlPSJub25lIiBkPSJNMiA0MSAyMCA3aDhMMTAgNDF6bTE0IDBMMzAgMTVsMTYgMjZIMzVsLTYtMTEtNiAxMXoiLz48L3N2Zz4=" type="image/svg+xml">
 <meta name="theme-color" content="#100f0e">
 <link rel="stylesheet" href="/agentcore/base.css">

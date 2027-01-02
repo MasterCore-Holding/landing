@@ -784,6 +784,16 @@ h4{margin:0;font-size:clamp(1.36rem,1.92vw,1.68rem);line-height:1.15;letter-spac
     gtag('config','G-V3GXE7T33Q');
   }
 </script>
+<script type="text/javascript">
+  if (liveDiagnosticVisit && !testVisit) {
+    const tracker = import('/agentcore/tracking.js').then(m => m.initTracking()).catch(() => null);
+    document.addEventListener('agentcore:funil', ({ detail }) => tracker.then(t => t?.funnel(detail)));
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href], button, [data-cta]');
+      if (link) tracker.then(t => t?.click(link));
+    }, true);
+  }
+</script>
 </head>
 <body>
 <a class="skip" href="#principal">Pular para o conteúdo</a>
