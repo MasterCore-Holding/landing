@@ -797,7 +797,8 @@ test('AgentCore publica a pr√©via de agendamento e abre a mesma agenda pelos tr√
   assert.equal(meta['og:image'], image);
   assert.equal(meta['twitter:image'], image);
   assert.equal(meta.robots, 'noindex, nofollow');
-  assert.ok(head.includes(page.match(/<link rel="icon"[^>]+>/)[0]));
+  const logo = Buffer.from(read('agentcore/logo.svg').trim()).toString('base64');
+  assert.ok(head.includes(`<link rel="icon" href="data:image/svg+xml;base64,${logo}" type="image/svg+xml">`));
 
   assert.equal(meta.refresh, '0;url=' + agenda);
   const redirects = [];
