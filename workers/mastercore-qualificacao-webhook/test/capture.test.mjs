@@ -187,3 +187,82 @@ test("PATCH com ID divergente não confirma nem avisa",async t=>{
   assert.equal((await send({},{LEAD_NOTIFY_INTERNAL:"on"}))[0],502);
   assert.deepEqual(calls.map(c=>c.url),[details,lookup,update]);
 });
+
+const n2 = { AGENTCORE_N2_ENABLED:"on", AGENTCORE_BOOKING_URL:"https://agenda.invalid/?a=1&b=2",
+  UPSTREAM_URL:"" };
+const diagnostic = { origem:"agentcore-diagnostico", receipt_version:1, aceite:true, test_mode:false,
+  journey_id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", event_id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  empresa:"A & B", processo:"vendas", pessoas:3, volume:120, gargalo:"<fila>", prazo:"30 dias" };
+const readMessage = update + "?properties=message";
+
+test("N2 após parcial, preserva edições e deduplica por jornada, não por contato ou evento", async t => {
+  let message = "  Histórico\r\ncom espaços  \n";
+  const {send,calls,jobs} = setup(t,{
+    [readMessage]:()=>Response.json({id:"987",properties:{message}}),
+    [brevo]:()=>{
+      message += "nota durante o envio  ";
+      return Response.json({messageId:"<id>"},{status:201});
+    },
+    [update]:()=>{
+      const {properties} = calls.at(-1).body;
+      if ("message" in properties) message = properties.message;
+      return Response.json({id:"987"});
+    },
+  });
+  await send({...diagnostic,status:"parcial",event_id:crypto.randomUUID()},n2);
+  assert.equal(jobs.length,0);
+  const prefix = message + "nota durante o envio  \n[agentcore_n2_sent:" + diagnostic.journey_id + " messageId=<id> at=";
+  assert.equal((await send(diagnostic,n2))[1].state,"confirmed");
+  assert.equal(jobs.length,1);
+  assert.deepEqual(calls.slice(-5).map(c=>c.url),[update,readMessage,brevo,readMessage,update]);
+  assert.equal(calls.at(-1).method,"PATCH");
+  assert.deepEqual(calls.at(-1).body,{properties:{message}});
+  assert.ok(message.startsWith(prefix));
+  assert.equal(message,prefix + new Date(message.slice(prefix.length,-1)).toISOString() + "]");
+  const mail = calls.at(-3);
+  assert.equal(mail.method,"POST");
+  assert.equal(mail.redirect,"manual");
+  assert.equal(mail.headers["api-key"],env.BREVO_API_KEY);
+  assert.deepEqual(mail.body.sender,{name:"AgentCore",email:"contato@mastercore.app"});
+  assert.deepEqual(mail.body.to,[{email:lead.email}]);
+  assert.equal(mail.body.subject,"Seu diagnóstico da A & B (vendas)");
+  assert.ok(mail.body.textContent.startsWith("Olá, Contato Exemplo, tudo bem?\n\n"));
+  assert.match(mail.body.textContent,/3 na equipe lidando com 120, com o principal gargalo em <fila> e horizonte de 30 dias/);
+  assert.ok(mail.body.textContent.includes(n2.AGENTCORE_BOOKING_URL));
+  assert.match(mail.body.htmlContent,/A &amp; B/);
+  assert.match(mail.body.htmlContent,/&lt;fila&gt;/);
+  assert.ok(mail.body.htmlContent.includes('<a href="https://agenda.invalid/?a=1&amp;b=2">https://agenda.invalid/?a=1&amp;b=2</a>'));
+  await send({...diagnostic,event_id:crypto.randomUUID()},n2);
+  assert.equal(calls.filter(c=>c.url===brevo).length,1);
+  await send({...diagnostic,journey_id:crypto.randomUUID()},n2);
+  assert.equal(calls.filter(c=>c.url===brevo).length,2);
+});
+
+test("N2 bloqueado por flag, agenda vazia, teste, QA ou outra origem", async t => {
+  const {send,jobs} = setup(t);
+  for (const config of [{AGENTCORE_N2_ENABLED:"off"},{AGENTCORE_BOOKING_URL:" "},{DIAGNOSTIC_QA:"true"}])
+    await send(diagnostic,{...n2,...config});
+  await send({...diagnostic,test_mode:true},n2);
+  await send({...diagnostic,receipt_version:undefined,origem:"EngineCore"},n2);
+  assert.equal(jobs.length,0);
+});
+
+test("N2 respeita marcador curto e não envia sem leitura válida", async t => {
+  let response = Response.json({id:"987",properties:{message:"[agentcore_n2_sent:"+diagnostic.journey_id+"]"}});
+  const {send,calls} = setup(t,{[readMessage]:()=>response});
+  await send(diagnostic,n2);
+  response = new Response(null,{status:403});
+  await send(diagnostic,n2);
+  assert.equal(calls.filter(c=>c.url===readMessage).length,2);
+  assert.ok(!calls.some(c=>c.url===brevo));
+});
+
+test("N2 com redirecionamento do Brevo não grava marcador nem invalida recibo", async t => {
+  const {send,calls} = setup(t,{
+    [readMessage]:()=>Response.json({id:"987",properties:{message:null}}),
+    [brevo]:()=>Response.redirect("https://other.invalid/",307),
+  });
+  assert.equal((await send(diagnostic,n2))[1].state,"confirmed");
+  assert.equal(calls.at(-1).url,brevo);
+  assert.equal(calls.at(-1).redirect,"manual");
+});
