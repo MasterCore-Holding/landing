@@ -91,3 +91,21 @@ test('nenhum HTML mantém copyright de 2026 ou Holding Societária no rodapé', 
     }
   }
 });
+
+for (const [file, email] of [
+  ['agentcore/index.html', 'agentcore@mastercore.app'],
+  ['agentcore/voz/index.html', 'agentcore@mastercore.app'],
+  ['agentcore/atendimento/index.html', 'agentcore@mastercore.app'],
+  ['radarcore/index.html', 'contato@mastercore.app'],
+  ['radarcore/real/index.html', 'contato@mastercore.app'],
+]) {
+  test(file + ' oferece contato por e-mail no rodapé', () => {
+    assert.ok(footer(file).includes(`<a href="mailto:${email}">${email}</a>`));
+  });
+}
+
+test('Placar oferece contato com o RadarCore e aponta para a seção de qualificação', () => {
+  const read = path => readFileSync(new URL('../radarcore/' + path, import.meta.url), 'utf8');
+  assert.ok(read('real/index.html').includes('<a class="btn" href="/radarcore/#qualificacao">Falar sobre o RadarCore</a>'));
+  assert.match(read('index.html'), /<section id="qualificacao"/);
+});
