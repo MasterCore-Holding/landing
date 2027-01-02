@@ -34,14 +34,15 @@ const pages = [
 
 for (const page of pages) {
   const brand = page.startsWith('agentcore/') ? 'agentcore' : 'radarcore';
+  const version = brand === 'radarcore' ? 2 : 1;
   test(`${brand} usa apenas os ícones versionados em ${page}`, () => {
     const html = readFileSync(new URL(page, root), 'utf8');
     const head = html.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
     assert.ok(head);
     assert.deepEqual(head.match(/<link\b[^>]*\brel=["'](?:shortcut icon|icon|apple-touch-icon)["'][^>]*>/gi), [
-      `<link rel="icon" type="image/svg+xml" href="/${brand}/favicon.svg?v=1">`,
-      `<link rel="icon" type="image/png" sizes="32x32" href="/${brand}/favicon-32x32.png?v=1">`,
-      `<link rel="apple-touch-icon" sizes="180x180" href="/${brand}/apple-touch-icon.png?v=1">`,
+      `<link rel="icon" type="image/svg+xml" href="/${brand}/favicon.svg?v=${version}">`,
+      `<link rel="icon" type="image/png" sizes="32x32" href="/${brand}/favicon-32x32.png?v=${version}">`,
+      `<link rel="apple-touch-icon" sizes="180x180" href="/${brand}/apple-touch-icon.png?v=${version}">`,
     ]);
   });
 }

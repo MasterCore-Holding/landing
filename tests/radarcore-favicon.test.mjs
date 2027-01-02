@@ -6,7 +6,8 @@ const radar = new URL('../radarcore/', import.meta.url);
 
 test('RadarCore tem SVG e fallbacks PNG nas dimensões esperadas', () => {
   const svg = readFileSync(new URL('favicon.svg', radar), 'utf8');
-  assert.match(svg, /#9AF3A9/);
+  assert.match(svg, /stroke="#60A5FA"/);
+  assert.match(svg, /fill="#60A5FA"/);
   assert.match(svg, /#02050D/);
   for (const [file, size] of [['favicon-32x32.png', 32], ['apple-touch-icon.png', 180]]) {
     const png = readFileSync(new URL(file, radar));
@@ -22,9 +23,20 @@ for (const page of ['index.html', 'real/index.html']) {
     const head = html.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
     assert.ok(head);
     assert.deepEqual(head.match(/<link\b[^>]*\brel=["'](?:shortcut icon|icon|apple-touch-icon)["'][^>]*>/gi), [
-      '<link rel="icon" type="image/svg+xml" href="/radarcore/favicon.svg?v=1">',
-      '<link rel="icon" type="image/png" sizes="32x32" href="/radarcore/favicon-32x32.png?v=1">',
-      '<link rel="apple-touch-icon" sizes="180x180" href="/radarcore/apple-touch-icon.png?v=1">',
+      '<link rel="icon" type="image/svg+xml" href="/radarcore/favicon.svg?v=2">',
+      '<link rel="icon" type="image/png" sizes="32x32" href="/radarcore/favicon-32x32.png?v=2">',
+      '<link rel="apple-touch-icon" sizes="180x180" href="/radarcore/apple-touch-icon.png?v=2">',
     ]);
   });
 }
+
+test('RadarCore usa azul safira nas referências do grupo', () => {
+  const read = file => readFileSync(new URL('../' + file, radar), 'utf8');
+  assert.match(read('assets/mastercore-v3/site.css'), /--radar:\s*#60A5FA/i);
+  assert.match(read('assets/mastercore-v3/sequence.js'), /'96,165,250'\s*\]/);
+  assert.match(read('assets/mastercore-v3/catalog.css'), /\.group-list article:nth-child\(4\)\{--color:var\(--radar\)/);
+  assert.match(read('agentcore/index.html'), /\.strip a\[href="#pesquisa"\],#pesquisa \.stamp\{color:#60A5FA/i);
+  const links = read('towercore/index.html').match(/<a [^>]*href="\/radarcore\/"[^>]*>[\s\S]*?<\/a>/g);
+  assert.equal(links.length, 2);
+  for (const link of links) assert.match(link, /#60A5FA/i);
+});

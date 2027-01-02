@@ -42,6 +42,9 @@ const data={meta:{atualizado:'2026-10-22T16:45:00Z'},mesa:{frentes:[]},feed:{},v
 const landing = fs.readFileSync(path.join(root, 'radarcore/index.html'), 'utf8');
 function verifyImpactAndRadar() {
   const css = fs.readFileSync(path.join(root, 'radarcore/radar.css'), 'utf8');
+  assert.match(css, /--sapphire:\s*#60A5FA\b/i);
+  for (const page of [landing, html]) assert.match(page, /color="#60A5FA"/);
+  assert.doesNotMatch([landing, html, css].join('\n'), /#(?:9af3a9|7ce890)|rgba?\(\s*154,\s*243,\s*169\b/i);
   const impact = landing.match(/<section id="impacto">([\s\S]*?)<\/section>/)?.[1];
   assert.ok(impact, 'Seção #impacto ausente');
   assert.ok(impact.includes('<p>Nenhuma tecnologia entra na operação por promessa. Comparamos o fluxo atual com agentes de IA orquestrados nas mesmas tarefas reais — a troca só vira padrão quando o ganho passa de 20% sem perder qualidade.</p>'));
@@ -49,11 +52,11 @@ function verifyImpactAndRadar() {
   assert.ok(impact.includes('<div class="measure">Processo manual sem agentes <b>45 min</b></div>'));
   assert.ok(impact.includes('<div class="measure">Fluxo orquestrado por agentes <b>9 min</b></div>'));
   assert.ok(impact.includes('<p>Exemplo ilustrativo de pesquisa, triagem e resposta executadas por agentes com supervisão humana. Critério do RadarCore: 7 dias de teste lado a lado e ganho mínimo de 20%.</p>'));
-  assert.match(css, /\.measure\s*\+\s*\.measure\s*\{[^}]*var\(--mint\)[^}]*bottom\s*\/\s*20%\s/);
+  assert.match(css, /\.measure\s*\+\s*\.measure\s*\{[^}]*var\(--sapphire\)[^}]*bottom\s*\/\s*20%\s/);
   const baseCss = css.replace(/@media[^{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g, '');
   assert.doesNotMatch(css, /\.scan\b[^{}]*\{[^}]*(?:display:\s*none|visibility:\s*hidden|animation(?:-name)?:\s*none|animation-play-state:\s*paused)/i);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^@]*?\.sculpture\s+\.scan\s*\{[^}]*--period:\s*8s\b/);
-  for (const page of [landing, html]) assert.ok(page.includes('href="/radarcore/radar.css?v=3"'));
+  for (const page of [landing, html]) assert.ok(page.includes('href="/radarcore/radar.css?v=4"'));
   assert.ok(landing.includes('src="/radarcore/hero.js?v=2"'));
   assert.match(baseCss, /\.sculpture\s+\.scan\s*\{[^}]*display:\s*block/);
   assert.doesNotMatch(css, /:has\(\s*canvas\s*\)[^{}]*\.scan\b/);
