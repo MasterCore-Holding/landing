@@ -315,6 +315,12 @@ header{position:absolute;inset:0 0 auto;z-index:8}
 .btn:hover{background:#ffcf93;color:#181009}
 .btn.compact{background:#130d0640;backdrop-filter:blur(16px);border:1px solid #ffffff95;color:#fff;min-height:2.95rem;font-size:clamp(.94rem,1.08vw,1.125rem);font-weight:400;padding:.65em 1.45em}
 .btn.compact:hover{background:var(--milk);color:var(--coal)}
+.voice-actions{display:flex;flex-wrap:wrap;align-items:center;gap:1.125rem;margin-top:1.75rem}
+.voice-actions .btn{min-height:max(44px,3.25rem);text-align:center}
+@media(max-width:640px){
+ .voice-actions{flex-direction:column}
+ .voice-actions .btn{width:100%}
+}
 .watch{font-weight:400;gap:.66em;color:white}
 .watch .i{height:1.66em;width:1.66em;stroke-width:1.3}
 .menu,.menu:not([open]) .close-ico,.menu[open] .open-ico{display:none}
