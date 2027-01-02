@@ -8,7 +8,7 @@
     return u * u * (3 - 2 * u);
   }
   const tau = 2 * Math.PI;
-  const light = ['51,242,211', '184,118,255', '255,157,55', '93,248,129'];
+  const light = ['51,242,211', '184,118,255', '255,157,55', '96,165,250'];
   const materials = [0, 1, 1, 2];
   // Coordinates below are from the centre of the stage, in units of its side.
   const artwork = [
@@ -46,6 +46,17 @@
       const pixels = g.getImageData(0, 0, n, n);
       const a = pixels.data;
       for (let p = 0; p < a.length; p += 4) {
+        // O quarto quadrante do atlas traz a luz verde do radar original.
+        // Mapeia essa luz para o azul da marca e preserva os reflexos neutros.
+        if (i === 3) {
+          const neutral = Math.max(a[p], a[p + 2]);
+          const green = a[p + 1] - neutral;
+          if (green > 0) {
+            a[p] = neutral + green * 96 / 255;
+            a[p + 1] = neutral + green * 165 / 255;
+            a[p + 2] = neutral + green * 250 / 255;
+          }
+        }
         const peak = Math.max(a[p], a[p + 1], a[p + 2]);
         if (peak < 4) a[p + 3] = 0;
         else if (peak < 54) {

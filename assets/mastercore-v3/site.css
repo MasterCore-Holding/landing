@@ -1,6 +1,6 @@
 @font-face{font-family:DM;src:url("DMSans_400Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:DM;src:url("DMSans_700Bold.ttf") format("truetype");font-weight:700;font-display:swap}
-:root{color-scheme:dark;--bg:#02050d;--dim:#b3becd;--rule:#c0d3ff31;--ice:#97e7ff;--pepti:#6dedd8;--engine:#d1aaff;--agent:#ffb765;--radar:#9af3a9}
+:root{color-scheme:dark;--bg:#02050d;--dim:#b3becd;--rule:#c0d3ff31;--ice:#97e7ff;--pepti:#6dedd8;--engine:#d1aaff;--agent:#ffb765;--radar:#60A5FA}
 *,*:before,*:after{box-sizing:border-box}
 *{margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:0;scrollbar-color:#526073 var(--bg);background:var(--bg);-webkit-text-size-adjust:100%}
@@ -39,7 +39,8 @@ a,button,summary{cursor:pointer;-webkit-tap-highlight-color:transparent;transiti
 .sculpture{width:96%;justify-self:center;aspect-ratio:1;background:url('acervo.webp') top left / 200% 200% no-repeat;mix-blend-mode:screen;mask-image:linear-gradient(to right,transparent,black 2%,black 98%,transparent),linear-gradient(transparent,black 2%,black 98%,transparent);mask-composite:intersect}
 #engine-view .sculpture{background-position:right top;mask-image:linear-gradient(to right,transparent,black 7%,black 75%,transparent)}
 #agent-view .sculpture{background-position:left bottom}
-#radar-view .sculpture{background-position:right bottom}
+#radarcore svg{color:var(--radar)}
+#radar-view .sculpture{background-position:right bottom;filter:hue-rotate(95deg)}
 @media(prefers-reduced-motion:no-preference){
   .sculpture{animation:light-in .68s cubic-bezier(.2,.76,.32,1) both}
   .vcopy{animation:copy-in .48s ease-out both}
