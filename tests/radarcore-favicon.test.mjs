@@ -35,7 +35,14 @@ test('RadarCore usa azul safira nas referências do grupo', () => {
   assert.match(read('assets/mastercore-v3/site.css'), /--radar:\s*#60A5FA/i);
   assert.match(read('assets/mastercore-v3/sequence.js'), /'96,165,250'\s*\]/);
   assert.match(read('assets/mastercore-v3/catalog.css'), /\.group-list article:nth-child\(4\)\{--color:var\(--radar\)/);
-  assert.match(read('agentcore/index.html'), /\.strip a\[href="#pesquisa"\],#pesquisa \.stamp\{color:#60A5FA/i);
+  const agent = read('agentcore/index.html');
+  assert.match(agent, /#pesquisa \.stamp\{color:#60A5FA/i);
+  assert.doesNotMatch(agent, /\.strip a\[href="#pesquisa"\]/);
+  const strip = agent.match(/<nav class="wrap strip"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const logo = strip.match(/<a href="#pesquisa">([\s\S]*?)RadarCore<\/a>/)[1];
+  assert.match(logo, /stroke="currentColor"/);
+  assert.match(logo, /fill="currentColor"/);
+  assert.doesNotMatch(strip, /#60A5FA/i);
   const links = read('towercore/index.html').match(/<a [^>]*href="\/radarcore\/"[^>]*>[\s\S]*?<\/a>/g);
   assert.equal(links.length, 2);
   for (const link of links) assert.match(link, /#60A5FA/i);
