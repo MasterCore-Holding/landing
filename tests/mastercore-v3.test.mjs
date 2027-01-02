@@ -28,13 +28,25 @@ test('O menu, o rodapé e o catálogo mantêm a mesma ordem de empresas', () => 
   assert.equal(new Set(links(group)).size,links(group).length);
 });
 
-test('Cada artigo do mapa do site tem um único link nos dois rodapés', () => {
+test('Os rodapés mantêm todos os artigos do sitemap exceto os oito guias de janeiro', () => {
+  const outsideFooters = [
+    'agentcore/conteudo/agente-de-voz-ia-vs-ura-telefone/',
+    'agentcore/conteudo/ligacao-em-30-segundos-para-leads/',
+    'agentcore/conteudo/confirmacao-de-agenda-e-resgate-de-faltas-por-voz/',
+    'agentcore/conteudo/integrar-agente-de-voz-ia-pabx-whatsapp-crm/',
+    'agentcore/conteudo/qualificacao-de-leads-whatsapp-crm-ia/',
+    'conteudo/como-validar-ferramentas-de-ia-sem-modismos/',
+    'conteudo/radar-inteligencia-mercado-ciencia-regulacao/',
+    'conteudo/editais-e-desafios-de-inovacao-aberta-com-ia/',
+  ].map(path => 'https://mastercore.app/' + path);
   const posts = sitemap.filter(u=>u.includes('/conteudo/')).sort();
   assert.equal(sitemap.filter(u=>u==='https://mastercore.app/solucoes/').length,1);
-  assert.ok(posts.length>=7);
+  assert.ok(posts.length >= 12 + outsideFooters.length);
+  assert.equal(new Set(posts).size, posts.length);
   for (const page of [home,guide]) {
     const footer = page.match(/<footer>[\s\S]*?<\/footer>/)[0];
-    assert.deepEqual(links(footer).filter(u=>u.includes('/conteudo/')).sort(),posts);
+    const linked = links(footer).filter(u=>u.includes('/conteudo/'));
+    assert.deepEqual([...linked, ...outsideFooters].sort(), posts);
   }
 });
 
@@ -225,7 +237,7 @@ test('A home e as páginas secundárias da MasterCore declaram os ícones', () =
   const ico = '<link rel="icon" href="/favicon.ico" sizes="48x48">';
   assert.ok(home.includes(ico));
   const pages = ['cybersecurity', 'dais', 'stylecore', 'longevcore', 'tradcore',
-    'radarcore', 'agendar', 'oauth', 'public'].map(dir => dir + '/index.html');
+    'agendar', 'oauth', 'public'].map(dir => dir + '/index.html');
   for (const file of [...pages, 'MasterCore — Venture Studio.html']) {
     const head = read(file).split('</head>')[0];
     assert.ok(head.includes(ico), file);

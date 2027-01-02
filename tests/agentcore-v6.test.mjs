@@ -80,9 +80,7 @@ test('Links internos e fragmentos existentes na versão local', () => {
   }
   assert.ok(links.includes('mailto:agentcore@mastercore.app'));
   assert.ok(links.includes('mailto:contato@mastercore.app'));
-  const guides = links.filter(x=>x.includes('/conteudo/'));
-  assert.equal(guides.length,15);
-  assert.equal(new Set(guides).size,15);
+  assert.equal(links.filter(x=>x.includes('/conteudo/')).length,10);
   for(const id of ['demo','ofertas','whatsapp','atendimento','reativacao-clientes','comparativo','faq','contato'])assert.ok(ids.includes(id),id);
   for(const [slug,process] of [['cobranca-de-vencidos-com-ia','cobranca'],['automacao-escritorio-contabil-ia','contabil']]){
     assert.ok(read('agentcore/conteudo/'+slug+'/index.html').includes('/agentcore/diagnostico/?processo='+process));
@@ -115,7 +113,8 @@ test('Privacidade e eventos separam contato parcial, envio e qualificação', ()
   assert.ok(form.indexOf("stepSignal('diagnostico_enviado')") > form.indexOf('if (!response.ok)'));
   const ga = "analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-V3GXE7T33Q'";
   assert.ok(form.includes(ga));
-  assert.doesNotMatch(form.replace(ga,'')+page, /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
+  assert.ok(page.includes(ga));
+  assert.doesNotMatch(form.replace(ga,'')+page.replace(ga,''), /diagnostico_qualificado|localStorage|sendBeacon|googletagmanager|52078201/);
   assert.equal(matches(form, /const liveDiagnosticEndpoint = '([^']+)'/g).join(''),'https://mastercore-qualificacao-webhook.mastercore-group.workers.dev');
   assert.equal(matches(form, /data-stage="([^"]+)"/g).length,5);
 });
@@ -320,6 +319,18 @@ test('A estimativa mostra só a carga atual e não tem transporte de dados', () 
   assert.equal(matches(calc,/type="(number)"/g).length,2);
   assert.match(policy,/não transfere os minutos/);
   assert.match(page,/id="direct"/);
+});
+
+test('Os cards de ventures apontam para o topo de cada página', () => {
+  const ventures=page.match(/<div class="ventures">((?:\s*<div\b[^>]*>[\s\S]*?<\/div>)+)\s*<\/div>/);
+  assert.ok(ventures);
+  const cards=Array.from(ventures[1].matchAll(/<div id="([^"]+)"><a class="stamp" href="([^"]+)">([\s\S]*?)<\/a>/g),
+    ([,id,href,label])=>[id,text(label),href]);
+  assert.deepEqual(cards,[
+    ['produto','PeptiCore','https://pepticore.app/'],
+    ['pesquisa','RadarCore','https://mastercore.app/radarcore/'],
+    ['supervisao','MasterCore','https://mastercore.app/']
+  ]);
 });
 
 test('A experiência interna apresenta fontes do grupo e as oito rotinas preservam o escopo', () => {

@@ -25,7 +25,7 @@ for (const e of routes) {
   ids.add(e.id);
   const link=new URL(e.acao.url);
   if(link.origin!=='https://mastercore.app' || link.pathname!=='/agentcore/diagnostico/' ||
-    (e.id==='orcamentos' ? link.searchParams.get('processo')!=='vendas' : !['cobranca','atendimento','contabil'].includes(link.searchParams.get('processo'))) ||
+    !['cobranca','atendimento','contabil'].includes(link.searchParams.get('processo')) ||
     link.searchParams.get('utm_content')!=='v3_guia_'+e.id) throw Error('Verificar diagnóstico de '+e.id);
 }
 for(const [,id] of home.matchAll(/href="\/solucoes\/#([^"]+)"/g)){
@@ -50,18 +50,13 @@ const examples={
  }))
 };
 const caseLinks=routes.map(e=>`<li><a href="#${e.id}">${safe(e.processo)}</a></li>`).join('\n');
-const pilotGuides={
-  orcamentos: '<a class="under" href="/agentcore/conteudo/retomada-de-propostas-e-orcamentos/">Guia de retomada de propostas</a>',
-  cobranca: '<a class="under" href="/agentcore/conteudo/cobranca-de-vencidos-com-ia/">Guia de cobrança de vencidos com IA</a>'
-};
 const caseDetails=routes.map(e=>`
     <article class="pilot" id="${e.id}" aria-labelledby="q-${e.id}">
       <p class="category">${safe(e.processo)}</p>
       <h3 id="q-${e.id}">${safe(e.pergunta)}</h3>
       <p>${safe(e.entrega)}</p>
       <dl><dt>Como medir</dt><dd>${safe(e.indicador)}</dd></dl>
-      ${jump(e.acao)}${pilotGuides[e.id]?`
-      ${pilotGuides[e.id]}`: ''}
+      ${jump(e.acao)}
     </article>`).join('\n');
 const links=data.solucoes.map(s=>`<a href="#${s.id}">${safe(s.nome)}</a>`).join('\n');
 const section=(s)=>`
@@ -74,11 +69,9 @@ const section=(s)=>`
     ${s.id==='operacoes'?`<dt>Exemplos de piloto</dt><dd><ul class="pilot-links">${caseLinks}</ul></dd>`:
       `<dt>O que medir</dt><dd>${s.exemplos.map(e=>`<div class="ex"><strong>${safe(e.processo)}</strong> ${safe(e.entrega)}<span>${safe(e.indicador)}</span></div>`).join('')}</dd>`}
     <dt>Condições</dt><dd>${safe(s.condicoes)}</dd>
-    <dt>Integrações</dt><dd>${safe(s.integracoes)}</dd>${s.id==='operacoes'?`
-    <dt>Outras rotinas</dt><dd>Veja quando a equipe assume a <a href="/agentcore/conteudo/conferencia-de-nota-fiscal-e-pedidos/">conferência de notas fiscais</a>, os <a href="/agentcore/conteudo/chamados-de-acesso-ti-com-ia/">chamados de acesso em TI</a> e o <a href="/agentcore/conteudo/rastreio-de-pedidos-e-entregas/">rastreio de entregas</a>.</dd>`:''}
+    <dt>Integrações</dt><dd>${safe(s.integracoes)}</dd>
     <dt>Decisão humana</dt><dd>${safe(s.supervisao)}</dd>
-  </dl>${s.id==='parceria'?`
-  <p><a class="under" href="/conteudo/venture-studio-aceleradora-ou-incubadora/">Compare venture studio, aceleradora e incubadora</a></p>`:''}
+  </dl>
   <div class="acts">${jump(s.acao,'mc-primary')}${jump(s.referencia)}</div>
 ${s.id==='operacoes'?`  <div class="pilots">${caseDetails}</div>`:''}
 </section>`;
@@ -97,12 +90,7 @@ writeFileSync(file('solucoes/index.html'),`<!doctype html>
 <link rel="canonical" href="https://mastercore.app/solucoes/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guia de soluções | MasterCore</title>
-<meta name="description" content="Compare pilotos de cobrança, qualificação no WhatsApp, retomada de orçamentos e coleta de documentos com agentes de IA. Veja marketing e parcerias.">
-<meta property="og:image" content="https://mastercore.app/assets/mastercore-v3/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://mastercore.app/assets/mastercore-v3/og-image.png">
+<meta name="description" content="Compare pilotos de cobrança, qualificação de contatos no WhatsApp, retomada de orçamentos e coleta de documentos com agentes de IA. Veja também marketing e parcerias.">
 <link rel="icon" href="/assets/mastercore-v3/logo.svg" type="image/svg+xml">
 <link rel="alternate" type="application/json" href="/solucoes.json" title="Catálogo de soluções da MasterCore">
 <link rel="stylesheet" href="/assets/mastercore-v3/site.css">
