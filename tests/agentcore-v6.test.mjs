@@ -999,3 +999,25 @@ test('Voz carrega o GA4 do diagnóstico só em produção, sem conversão ou vis
     assert.deepEqual(Array.from(window.dataLayer||[],args=>args[0]),live?['js','config']:[]);
   }
 });
+
+test('CTAs de voz mantêm ações secundárias com área de toque e espaçamento no celular', () => {
+  const home = page.split('<h3>Limites do atendimento</h3>')[1].split('</section>')[0];
+  const intro = voicePage.split('<section aria-labelledby="promessa">')[1].split('</section>')[0];
+  for (const block of [home, intro]) {
+    const actions = block.match(/<\/p>\s*<div class="voice-actions">([\s\S]*?)<\/div>/)[1];
+    const links = [...actions.matchAll(/<a class="([^"]+)" href="([^"]+)">([^<]+)<\/a>/g)];
+    const expected = [
+      ['btn', '/agentcore/agendar/', 'Agendar conversa'],
+      ['btn compact', '/agentcore/diagnostico/', 'Iniciar diagnóstico'],
+    ];
+    if (block === home) expected.push(['btn compact', '/agentcore/voz/', 'Conhecer o AgentCore Voz']);
+    assert.deepEqual(links.map(link => link.slice(1)), expected);
+  }
+  const css = read('agentcore/base.css');
+  const layout = css.match(/\.voice-actions\{([^}]+)\}/)[1];
+  assert.match(layout, /display:flex/);
+  assert.match(layout, /gap:1\.125rem/);
+  assert.match(layout, /margin-top:1\.75rem/);
+  assert.match(css, /\.voice-actions \.btn\{[^}]*min-height:max\(44px,/);
+  assert.match(css, /@media\(max-width:640px\)\{\s*\.voice-actions\{flex-direction:column\}/);
+});
