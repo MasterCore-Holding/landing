@@ -50,6 +50,14 @@ for (const [brand, file] of [['MasterCore', 'index.html'], ['AgentCore', 'agentc
 
 test('Grupo MasterCore substitui a assinatura antiga no bloco legal', () => {
   const html = footer('index.html');
-  assert.doesNotMatch(html, /© 2026 MasterCore Holding Societária · São Paulo, Brasil/);
+  assert.doesNotMatch(html, /© [0-9]{4} MasterCore Holding Societária · São Paulo, Brasil/);
   assert.match(html, /<div class="legal">\s*<p>Grupo MasterCore<\/p>/);
+});
+
+test('rodapés com copyright datado usam 2027', () => {
+  for (const file of ['MasterCore — Venture Studio.html', 'public/index.html', 'solucoes/index.html']) {
+    const html = footer(file);
+    assert.match(html, /© 2027 MasterCore\b/, file);
+    assert.doesNotMatch(html, /© 2026/, file);
+  }
 });
