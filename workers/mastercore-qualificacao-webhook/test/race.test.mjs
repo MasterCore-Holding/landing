@@ -52,10 +52,11 @@ function fixture(t, mode, initial = {}) {
         if (key !== body.event_id) unexpected.push("key");
         posts.push(key);
         if (faults.reject) return new Response(null, {status:faults.reject});
+        if (faults.reply) return Response.json(faults.reply);
         done.add(key);
         processed.push(body.status);
         if (faults.lostResponse) throw Error("synthetic timeout");
-        return Response.json({});
+        return Response.json({event_id:key, processed:true});
       }
       if (url.origin === "https://api.brevo.com") {
         notices.push(body);
@@ -223,6 +224,39 @@ test("repetição tardia não restaura perfil anterior nem repete conversão", a
 });
 
 const finalStage = {...complete, event_id:"11111111-1111-4111-8111-111111111111"};
+for (const [scenario, fault, applied = false, confirmed = false] of [
+  ...[200, 201, 204, 202, 503].map(status => [status + " vazio", {reject:status}]),
+  ["outro evento", {reply:{event_id:lead.event_id, processed:true}}],
+  ["sem efeito", {reply:{event_id:finalStage.event_id, processed:false}}],
+  ["resposta perdida", {lostResponse:true}, true],
+  ["recibo durável", {}, true, true],
+]) {
+  test("conclusão com " + scenario + " preserva captura e conversão sem repetir POST", async t => {
+    const {send, faults, posts, queries, processed, notes} = fixture(t);
+    await send();
+    Object.assign(faults, fault);
+    const [status, proof] = await send(finalStage);
+    assert.equal(status, 200);
+    assert.equal(proof.state, "confirmed");
+    assert.equal(proof.receipt_id, "123");
+    assert.equal(proof.event_id, finalStage.event_id);
+    assert.equal(proof.conversion, true);
+    assert.equal(proof.processing, confirmed ? "confirmed" : "pending");
+
+    // A replay without authoritative evidence of absence cannot retry.
+    faults.unavailable = !confirmed;
+    const [, replay] = await send(finalStage);
+    assert.equal(replay.processing, proof.processing);
+    assert.equal(replay.receipt_id, proof.receipt_id);
+    assert.equal(replay.conversion, false);
+    assert.equal(replay.conversion_recovery, finalStage.event_id);
+    assert.equal(notes.length, 2);
+    assert.deepEqual(queries, [finalStage.event_id]);
+    assert.deepEqual(posts, [lead.event_id, finalStage.event_id]);
+    assert.deepEqual(processed, applied ? ["parcial", "completo"] : ["parcial"]);
+  });
+}
+
 for (const fault of ["lostNote", "limit", "ignore"]) {
   test("Nota completa sem aplicação por " + fault + " só confirma após recuperar o perfil", async t => {
     const {send, faults, notes, properties, patches, processed} = fixture(t);

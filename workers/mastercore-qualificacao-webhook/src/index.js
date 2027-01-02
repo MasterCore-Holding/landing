@@ -315,15 +315,18 @@ async function post(url, headers, data) {
     headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(data),
   });
   if (!response.ok) throw Error("POST failed");
-  return response.status;
+  return response;
 }
 
-// Live v1 receiver contract (no local delivery ledger):
-// GET the same UPSTREAM_URL with Bearer + Idempotency-Key, never cached.
-// Only 200 JSON {event_id, processed:boolean} is authoritative. False means
-// definitely absent, never in flight. POST must atomically deduplicate by that
-// key across isolates/retries and return 200/201/204 only after durable effect.
-// A queued request (202), conflict or unknown outcome remains pending.
+// Live v1: the authorized receiver must deduplicate by Idempotency-Key.
+// Only an exact event receipt attests to durable effect (true) or definitive
+// absence (false, never in flight). Only a replay GET can authorize a retry.
+async function readEffect(response, eventId) {
+  const result = await response.json();
+  if (result?.event_id === eventId && typeof result.processed === "boolean" &&
+      Object.keys(result).length === 2) return result.processed;
+}
+
 async function processEvent(url, headers, data, saved) {
   if (saved.superseded) return "superseded";
   if (saved.replayed) {
@@ -332,15 +335,15 @@ async function processEvent(url, headers, data, saved) {
       headers: { ...headers, "Cache-Control": "no-store" },
     });
     if (response.status !== 200) return "pending";
-    const result = await response.json();
-    if (result?.event_id !== data.event_id || typeof result.processed !== "boolean" ||
-        Object.keys(result).length !== 2) return "pending";
-    if (result.processed) return "confirmed";
+    const processed = await readEffect(response, data.event_id);
+    if (processed === undefined) return "pending";
+    if (processed) return "confirmed";
     // The processor lookup may have raced with PARAR or a newer revision.
     if (!await saved.stillCurrent().catch(() => false)) return pending;
   }
-  const status = await post(url, headers, data);
-  return [200, 201, 204].includes(status) ? "confirmed" : "pending";
+  const response = await post(url, headers, data);
+  if (![200, 201].includes(response.status)) return "pending";
+  return await readEffect(response, data.event_id) === true ? "confirmed" : "pending";
 }
 
 async function notify(key, origem, { brand, status, receipt_id }) {
