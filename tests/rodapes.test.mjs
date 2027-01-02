@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const networks = ['Instagram', 'Threads', 'Facebook', 'TikTok', 'YouTube', 'X'];
@@ -48,16 +48,46 @@ for (const [brand, file] of [['MasterCore', 'index.html'], ['AgentCore', 'agentc
   });
 }
 
-test('Grupo MasterCore substitui a assinatura antiga no bloco legal', () => {
-  const html = footer('index.html');
-  assert.doesNotMatch(html, /© [0-9]{4} MasterCore Holding Societária · São Paulo, Brasil/);
-  assert.match(html, /<div class="legal">\s*<p>Grupo MasterCore<\/p>/);
-});
+const root = new URL('../', import.meta.url);
+const guides = dir => readdirSync(new URL(dir, root), { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => dir + entry.name + '/index.html');
 
-test('rodapés com copyright datado usam 2027', () => {
-  for (const file of ['MasterCore — Venture Studio.html', 'public/index.html', 'solucoes/index.html']) {
-    const html = footer(file);
-    assert.match(html, /© 2027 MasterCore\b/, file);
-    assert.doesNotMatch(html, /© 2026/, file);
+const radarGuides = [
+  'conteudo/como-validar-ferramentas-de-ia-sem-modismos/index.html',
+  'conteudo/editais-e-desafios-de-inovacao-aberta-com-ia/index.html',
+  'conteudo/radar-inteligencia-mercado-ciencia-regulacao/index.html',
+];
+
+const pages = {
+  MasterCore: [
+    'index.html', 'MasterCore — Venture Studio.html', 'public/index.html', 'solucoes/index.html',
+    ...guides('conteudo/').filter(file => !radarGuides.includes(file)),
+  ],
+  AgentCore: [
+    'agentcore/index.html', 'agentcore/atendimento/index.html', 'agentcore/voz/index.html',
+    'agentcore/privacidade/index.html', ...guides('agentcore/conteudo/'),
+  ],
+  RadarCore: ['radarcore/index.html', 'radarcore/real/index.html', ...radarGuides],
+};
+
+for (const [brand, files] of Object.entries(pages)) {
+  test(brand + ' usa a assinatura de 2027 em cada rodapé', () => {
+    const expected = brand === 'MasterCore' ? '© 2027 Grupo MasterCore' : `© 2027 ${brand} · Grupo MasterCore`;
+    for (const file of files) {
+      const html = footer(file);
+      assert.ok(html.includes(expected), file);
+      if (file === 'index.html') assert.ok(html.includes(`<div class="legal"><p>${expected}</p>`));
+    }
+  });
+}
+
+test('nenhum HTML mantém copyright de 2026 ou Holding Societária no rodapé', () => {
+  for (const file of readdirSync(root, { recursive: true })) {
+    if (!file.endsWith('.html') || file.split(/[\\/]/).includes('node_modules')) continue;
+    const html = readFileSync(new URL(file, root), 'utf8');
+    for (const [block] of html.matchAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi)) {
+      assert.doesNotMatch(block, /(?:©|&copy;|&#169;)\s*2026|Holding\s+Societária/i, file);
+    }
   }
 });
